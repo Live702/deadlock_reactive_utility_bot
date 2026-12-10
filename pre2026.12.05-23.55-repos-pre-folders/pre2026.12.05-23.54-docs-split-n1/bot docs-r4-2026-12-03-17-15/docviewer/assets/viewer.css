@@ -1,0 +1,32 @@
+sup{font-size:75%;font-weight:400;font-style:normal;line-height:0;position:relative;vertical-align:baseline;top:-.5em;margin-left:.12em}
+:root{--bg:#fff;--fg:#1d1d1f;--mute:#666;--line:#ddd;--code:#f4f4f6;--link:#0b5fd1}
+@media (prefers-color-scheme:dark){:root{--bg:#16171a;--fg:#e6e6e8;--mute:#999;--line:#333;--code:#23252a;--link:#7ab3ff}}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif;margin:0}
+main{max-width:1000px;margin:0 auto;padding:16px 20px 80px 64px;position:relative}
+#g{position:absolute;left:0;top:0;width:48px} #g span{position:absolute;right:0;font:12px ui-monospace,monospace;color:var(--mute);user-select:none;display:flex;align-items:center}
+nav{font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);padding:8px 20px;position:sticky;top:0;z-index:10;background:var(--bg)}
+a{color:var(--link)} code{background:var(--code);padding:1px 4px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:10px;overflow:auto;border-radius:6px} pre code{padding:0}
+table{border-collapse:collapse;display:block;overflow:auto;margin:12px 0} th,td{border:1px solid var(--line);padding:5px 8px;vertical-align:top}
+.pn{position:fixed;top:auto;bottom:0;left:0;right:0;max-width:none;margin:0;padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--line);border-bottom:0;font-size:14px;background:var(--bg);z-index:10}
+.pn>a{min-width:0}.pn .pv,.pn .nx{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pn .nx{text-align:right}.pn .ct{flex:0 0 auto}
+th{background:var(--code)} blockquote{border-left:3px solid var(--line);margin:0;padding:2px 12px;color:var(--mute)}
+
+main img{max-width:100%;height:auto;display:block;margin:16px 0}
+
+
+/* Both navigation bars share destinations; the top one stays with the breadcrumbs. */
+.viewer-header{position:sticky;top:0;z-index:20;background:var(--bg)}
+.viewer-header>nav{position:static}
+.pn.pn-top{position:static;top:auto;bottom:auto;left:auto;right:auto;border-top:0;border-bottom:1px solid var(--line)}
+main :is(h1,h2,h3,h4,h5,h6){scroll-margin-top:calc(var(--viewer-header-height,80px) + 12px)}
+
+/* Copy button on code blocks */
+pre.has-copy{position:relative;padding-right:76px}
+pre .copy{position:absolute;top:6px;right:6px;font:12px system-ui,sans-serif;padding:3px 10px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--fg);cursor:pointer;user-select:none}
+pre .copy:hover{border-color:var(--link);color:var(--link)}
+pre.has-copy code{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.pn .ct{flex:1;text-align:center;font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.pn>span:not(.ct){flex:1}

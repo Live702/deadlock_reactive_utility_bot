@@ -1,0 +1,88 @@
+[
+  {
+    "rva": "0x84f6a0",
+    "label": "BrainNPCThinkVirtual370",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x84f6a0",
+        "end_rva_exclusive": "0x84f6bb"
+      }
+    ]
+  },
+  {
+    "rva": "0x6148f0",
+    "label": "ThinkScheduleSuppressionPredicate",
+    "boundary_source": "n4 exact3-byte false-return leaf",
+    "ranges": [
+      {
+        "start_rva": "0x6148f0",
+        "end_rva_exclusive": "0x6148f3"
+      }
+    ]
+  },
+  {
+    "rva": "0x836df0",
+    "label": "PostGatherVirtual407",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x836df0",
+        "end_rva_exclusive": "0x8372dd"
+      }
+    ]
+  },
+  {
+    "rva": "0x8040f0",
+    "label": "TaskCallbackMap",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x8040f0",
+        "end_rva_exclusive": "0x80415c"
+      }
+    ]
+  },
+  {
+    "rva": "0x60a330",
+    "label": "TaskNameCallbackDispatcher",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x60a330",
+        "end_rva_exclusive": "0x60a376"
+      },
+      {
+        "start_rva": "0x60a376",
+        "end_rva_exclusive": "0x60a433"
+      },
+      {
+        "start_rva": "0x60a433",
+        "end_rva_exclusive": "0x60a445"
+      }
+    ]
+  },
+  {
+    "rva": "0x7febc0",
+    "label": "PathEnemyGoalBuilder",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x7febc0",
+        "end_rva_exclusive": "0x7fedaa"
+      },
+      {
+        "start_rva": "0x7fedaa",
+        "end_rva_exclusive": "0x7ff1f3"
+      },
+      {
+        "start_rva": "0x7ff1f3",
+        "end_rva_exclusive": "0x7ff3ec"
+      },
+      {
+        "start_rva": "0x7ff3ec",
+        "end_rva_exclusive": "0x7ff42e"
+      }
+    ]
+  }
+]

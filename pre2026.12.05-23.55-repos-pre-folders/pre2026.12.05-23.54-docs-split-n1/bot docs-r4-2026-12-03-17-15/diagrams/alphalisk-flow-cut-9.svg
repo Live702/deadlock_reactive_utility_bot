@@ -1,0 +1,331 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="4956" viewBox="0 0 1440 4956" role="img" aria-labelledby="title desc">
+<title id="title">fig.2 — Alphalisk ideation, approval and development</title>
+<desc id="desc">Top-down flow in three columns: what USER does, what the instances do, and the Markdown records that persist. Dialogue and research build lasting records; ARCH turns intent and requirements into a ticket pool; a chug runs one or more sprints; USER reviews results; new information changes requirements, which ARCH re-plans; otherwise ARCH audits against the intent until it is fulfilled.</desc>
+<defs><marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-teal)" /></marker><marker id="sec" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-blue)" /></marker><marker id="fb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-violet)" /></marker><marker id="diag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-orange)" /></marker><marker id="done" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-moss)" /></marker></defs>
+<style>:root{--background-primary:#171716;--background-secondary:#191716;--background-tertiary:#202322;--background-panel:#303431;--background-elevated:#34332B;--background-hover:#41413A;--background-inset:#111817;--border-subtle:#343B35;--border-default:#55564E;--border-emphasis:#806047;--border-blue:#485D75;--border-green:#687D58;--text-primary:#E9E0CA;--text-secondary:#C9BEA5;--text-muted:#A89A78;--text-subtle:#85847A;--text-disabled:#62635C;--text-inverted:#171716;--accent-burgundy:#713D48;--accent-red:#A34F45;--accent-rose:#BD827A;--accent-gold:#B49759;--accent-mustard:#C3A65C;--accent-orange:#C17B45;--accent-copper:#A66E51;--accent-olive:#777A4B;--accent-moss:#687D58;--accent-sage:#91A17A;--accent-weathered-olive:#9AAB79;--accent-deep-teal:#416C69;--accent-teal:#69918A;--accent-blue:#617E94;--accent-slate-blue:#485D75;--accent-deep-blue-gray:#354B59;--accent-muted-violet:#75627F;--accent-violet:#89839A;--accent-dark-violet:#82768B;--accent-tobacco:#806047;--accent-ash:#9C9788;}text{font-family:Inter,"IBM Plex Sans",Arial,sans-serif;fill:var(--text-primary)}.title{font-size:28px;font-weight:700}.sub{font-size:17px;fill:var(--text-secondary)}.eyebrow{font-size:13px;font-weight:700;letter-spacing:1.6px;fill:var(--text-muted)}.lane{font-size:14px;font-weight:700;letter-spacing:1.4px;fill:var(--text-muted)}.head{font-size:19px;font-weight:650}.body{font-size:15px;fill:var(--text-secondary)}.type{font-family:"IBM Plex Mono",Consolas,monospace;font-size:14px;fill:var(--accent-gold)}.el{font-size:13.5px;fill:var(--text-secondary)}.yn{font-size:13.5px;font-weight:700;fill:var(--text-primary)}.e{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.main{stroke:var(--accent-teal);marker-end:url(#main)}.sec{stroke:var(--accent-blue);stroke-dasharray:7 6;marker-end:url(#sec)}.fb{stroke:var(--accent-violet);stroke-dasharray:5 6;marker-end:url(#fb)}.diag{stroke:var(--accent-orange);stroke-dasharray:7 6;marker-end:url(#diag)}.done{stroke:var(--accent-moss);marker-end:url(#done)}</style>
+<rect x="1" y="1" width="1438" height="4954" rx="18" fill="var(--background-primary)" stroke="var(--border-default)" />
+<text x="40" y="40" class="eyebrow">fig.2 · DEADLOCK BOT / ALPHALISK DEVELOPMENT FLOW</text>
+<text x="40" y="76" class="title">Alphalisk — Ideation, tasking &amp; CI approval</text>
+<text x="40" y="104" class="sub">USER changes the design and requirements. ARCH changes the tickets. Records persist so any instance can resume.</text>
+<path d="M32 124H1408" stroke="var(--border-subtle)" />
+<rect x="40" y="138" width="1360" height="76" rx="14" fill="var(--background-secondary)" stroke="var(--border-subtle)" />
+<g id="legend-items" transform="translate(94 6)">
+<path d="M60 170H106" class="e main" /><text x="116" y="175" class="el">forward work</text>
+<path d="M290 170H336" class="e sec" /><text x="346" y="175" class="el">voice</text>
+<path d="M470 170H516" class="e fb" /><text x="526" y="175" class="el">feedback &amp; records</text>
+<path d="M760 170H806" class="e diag" /><text x="816" y="175" class="el">intent not yet met</text>
+<path d="M1040 170H1086" class="e done" /><text x="1096" y="175" class="el">acceptance path</text>
+</g>
+<g id="development-flow" transform="translate(0 96)">
+<rect x="40" y="138" width="380" height="4700" rx="14" fill="var(--background-secondary)" stroke="var(--border-subtle)" />
+<text x="58" y="162" class="lane">1 / USER · at the desk or away</text>
+<rect x="450" y="138" width="490" height="4700" rx="14" fill="var(--background-secondary)" stroke="var(--border-subtle)" />
+<text x="468" y="162" class="lane">2 / INSTANCES · front man, ARCH &amp; fleet</text>
+<rect x="970" y="138" width="430" height="4700" rx="14" fill="var(--background-secondary)" stroke="var(--border-subtle)" />
+<text x="988" y="162" class="lane">3 / RECORDS · project knowledge</text>
+<style>.role{font-family:Consolas,monospace;font-size:13px;fill:var(--text-secondary)}.ref{font-family:Consolas,monospace;font-size:12px;fill:var(--text-subtle)}</style>
+<defs><marker id="fb-start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0L0 5L10 10Z" fill="var(--accent-violet)" /></marker></defs>
+<text x="60" y="190" class="ref">fig.1.1</text>
+<g class="card" id="dialogue" data-bounds="60,200,340,120"><rect x="60" y="200" width="340" height="120" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="60" y="215" width="3" height="90" fill="var(--accent-blue)" />
+<text x="78" y="230" font-size="19" font-weight="650">Dialogue</text>
+<text x="78" y="256" class="body">Explore goals &amp; observations.</text>
+<text x="78" y="268" class="role">attending developer</text>
+<text x="78" y="285" class="role">Codex Phone App (voice)</text>
+<text x="78" y="302" class="role">&amp; Claude Code terminal</text>
+</g>
+<text x="470" y="350" class="ref">fig.2.2</text>
+<g class="card" id="front" data-bounds="470,360,450,120"><rect x="470" y="360" width="450" height="120" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="470" y="375" width="3" height="90" fill="var(--accent-blue)" />
+<text x="488" y="390" font-size="19" font-weight="650">Front man &amp; ARCH</text>
+<text x="488" y="416" class="body">Follow the dialogue; coordinate the fleet.</text>
+<text x="488" y="462" class="role">front man ↔ ARCH · interlace</text>
+</g>
+<text x="60" y="590" class="ref">fig.3.1</text>
+<g class="card" id="supplied" data-bounds="60,600,340,110"><rect x="60" y="600" width="340" height="110" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="60" y="615" width="3" height="80" fill="var(--accent-blue)" />
+<text x="78" y="630" font-size="19" font-weight="650">Supply reference material</text>
+<text x="78" y="656" class="body">Add materials from this or other projects.</text>
+<text x="78" y="692" class="role">attending developer · file input</text>
+</g>
+<rect x="452" y="700" width="484" height="1340" rx="18" fill="none" stroke="var(--accent-gold)" stroke-dasharray="7 6" /><text x="470" y="720" class="lane">IDEATION</text>
+<text x="470" y="1345" class="ref">reasoning</text><text x="750" y="1345" class="ref">investigation</text>
+<text x="470" y="740" class="ref">fig.4.2</text>
+<g class="card" id="discuss" data-bounds="470,750,450,145"><rect x="470" y="750" width="450" height="145" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="470" y="765" width="3" height="115" fill="var(--accent-gold)" />
+<text x="488" y="780" font-size="19" font-weight="650">Discuss &amp; refine</text>
+<text x="488" y="806" class="body">Explore &amp; challenge the product conception.</text>
+<text x="488" y="826" class="body">Ask the fleet; consult accumulated knowledge.</text>
+<text x="488" y="877" class="role">front man &amp; ARCH, ARCH → fleet</text>
+</g>
+<text x="470" y="1380" class="ref">fig.7.2.1</text>
+<g class="card" id="investigate" data-bounds="470,1390,180,145"><rect x="470" y="1390" width="180" height="145" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="470" y="1405" width="3" height="115" fill="var(--accent-gold)" />
+<text x="488" y="1420" font-size="17" font-weight="650">Research</text>
+<text x="488" y="1443" font-size="17" font-weight="650">needed?</text>
+<text x="488" y="1469" class="body">USER &amp; agents</text>
+<text x="488" y="1489" class="body">decide together.</text>
+<text x="488" y="1517" class="role">joint discussion</text>
+</g>
+<text x="750" y="1380" class="ref">fig.7.2.2</text>
+<g class="card" id="research" data-bounds="750,1390,170,175"><rect x="750" y="1390" width="170" height="175" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="750" y="1405" width="3" height="145" fill="var(--accent-gold)" />
+<text x="768" y="1420" font-size="17" font-weight="650">Research / tech</text>
+<text x="768" y="1443" font-size="17" font-weight="650">spike</text>
+<text x="768" y="1469" class="body">Investigate the</text>
+<text x="768" y="1489" class="body">assigned question.</text>
+<text x="768" y="1509" class="body">Report findings.</text>
+<text x="768" y="1547" class="role">research servitor</text>
+</g>
+<text x="750" y="1630" class="ref">fig.8.2.2</text>
+<g class="card" id="findings" data-bounds="750,1640,170,150"><rect x="750" y="1640" width="170" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="750" y="1655" width="3" height="120" fill="var(--accent-gold)" />
+<text x="768" y="1670" font-size="17" font-weight="650">Review findings</text>
+<text x="768" y="1696" class="body">Bring answers into</text>
+<text x="768" y="1716" class="body">the conversation.</text>
+<text x="768" y="1738" class="role">interlace (voice)</text>
+<text x="768" y="1755" class="role">→ ARCH →</text>
+<text x="768" y="1772" class="role">research servitor</text>
+</g>
+<text x="470" y="1830" class="ref">fig.9.2.1</text>
+<g class="card" id="readiness" data-bounds="470,1840,180,180"><rect x="470" y="1840" width="180" height="180" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="470" y="1855" width="3" height="150" fill="var(--accent-gold)" />
+<text x="488" y="1870" font-size="17" font-weight="650">Implementation</text>
+<text x="488" y="1893" font-size="17" font-weight="650">attainable?</text>
+<text x="488" y="1919" class="body">Model evaluates</text>
+<text x="488" y="1939" class="body">the current intent.</text>
+<text x="488" y="2002" class="role">ARCH · readiness</text>
+</g>
+<rect id="coe" x="982" y="500" width="406" height="2290" rx="18" fill="var(--background-secondary)" stroke="var(--accent-gold)" stroke-dasharray="7 6" /><text x="1000" y="532" class="head">Center of excellence</text><text x="1000" y="557" class="role">shared project document library</text>
+<text x="998" y="590" class="ref">fig.3.3</text>
+<g class="card" id="materials" data-bounds="998,600,374,110"><rect x="998" y="600" width="374" height="110" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="998" y="615" width="3" height="80" fill="var(--accent-blue)" />
+<text x="1016" y="630" font-size="19" font-weight="650">Developer-supplied materials</text>
+<text x="1016" y="656" class="body">Starting documents, source code &amp; other files.</text>
+<text x="1016" y="692" class="type">developer-supplied reference material</text>
+</g>
+<text x="998" y="740" class="ref">fig.4.3</text>
+<g class="card" id="conv" data-bounds="998,750,374,145"><rect x="998" y="750" width="374" height="145" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="998" y="765" width="3" height="115" fill="var(--accent-blue)" />
+<text x="1016" y="780" font-size="19" font-weight="650">Conversation records</text>
+<text x="1016" y="806" class="body">Material, dialogue &amp; USER’s thinking.</text>
+<text x="1016" y="877" class="type">usercontent · baf · user-thinking</text>
+</g>
+<text x="998" y="1380" class="ref">fig.7.3</text>
+<g class="card" id="domain" data-bounds="998,1390,374,175"><rect x="998" y="1390" width="374" height="175" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="998" y="1405" width="3" height="145" fill="var(--accent-gold)" />
+<text x="1016" y="1420" font-size="19" font-weight="650">Research work product</text>
+<text x="1016" y="1446" class="body">Findings &amp; technical guidance.</text>
+<text x="1016" y="1466" class="body">Preserve the research outputs.</text>
+<text x="1016" y="1547" class="type">research · helper · hints</text>
+</g>
+<text x="998" y="940" class="ref">fig.5.3</text>
+<g class="card" id="learning" data-bounds="998,950,374,150"><rect x="998" y="950" width="374" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="998" y="965" width="3" height="120" fill="var(--accent-violet)" />
+<text x="1016" y="980" font-size="19" font-weight="650">Learnings &amp; redirections</text>
+<text x="1016" y="1006" class="body">Preserved findings that shape</text>
+<text x="1016" y="1026" class="body">the next revision.</text>
+<text x="1016" y="1082" class="type">research · user-thinking · helper</text>
+</g>
+<text x="998" y="1140" class="ref">fig.6.3</text>
+<g class="card" id="vision" data-bounds="998,1150,374,160"><rect x="998" y="1150" width="374" height="160" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="998" y="1165" width="3" height="130" fill="var(--accent-gold)" />
+<text x="1016" y="1180" font-size="19" font-weight="650">Product vision &amp; requirements</text>
+<text x="1016" y="1206" class="body">Conception, positioning &amp; design intent.</text>
+<text x="1016" y="1292" class="type">user-thinking · helper</text>
+</g>
+<text x="1000" y="2768" class="body">Shared project knowledge.</text>
+<rect id="tasking" x="44" y="2070" width="892" height="670" rx="18" fill="none" stroke="var(--accent-gold)" stroke-dasharray="7 6" /><text x="470" y="2100" class="lane">TASKING FLOW</text><text x="44" y="2060" class="ref">grp.3</text>
+<text x="60" y="2110" class="ref">fig.10.1</text>
+<g class="card" id="approval" data-bounds="60,2120,340,120"><rect x="60" y="2120" width="340" height="120" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="60" y="2135" width="3" height="90" fill="var(--accent-gold)" />
+<text x="78" y="2150" font-size="19" font-weight="650">Request a CI</text>
+<text x="78" y="2176" class="body">Ask ARCH to write the CI.</text>
+<text x="78" y="2188" class="role">attending developer</text>
+<text x="78" y="2205" class="role">Codex Phone App (voice)</text>
+<text x="78" y="2222" class="role">&amp; Claude Code terminal</text>
+</g>
+<text x="470" y="2280" class="ref">fig.11.2</text>
+<g class="card" id="draft_ci" data-bounds="470,2290,450,140"><rect x="470" y="2290" width="450" height="140" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="470" y="2305" width="3" height="110" fill="var(--accent-gold)" />
+<text x="488" y="2320" font-size="19" font-weight="650">Draft or revise the CI</text>
+<text x="488" y="2346" class="body">Prepare the draft or requested revision.</text>
+<text x="488" y="2412" class="role">ARCH · CI drafting</text>
+</g>
+<text x="998" y="2280" class="ref">fig.11.3</text>
+<g class="card" id="ci" data-bounds="998,2290,374,140"><rect x="998" y="2290" width="374" height="140" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="998" y="2305" width="3" height="110" fill="var(--accent-gold)" />
+<text x="1016" y="2320" font-size="19" font-weight="650">Commander’s intent (CI)</text>
+<text x="1016" y="2346" class="body">USER’s target goal &amp; intended outcome.</text>
+<text x="1016" y="2366" class="body">States where the work must lead.</text>
+<text x="1016" y="2386" class="body">Written by ARCH; editable by USER.</text>
+<text x="1016" y="2412" class="type">user-thinking · CI</text>
+</g>
+<text x="60" y="2530" class="ref">fig.12.1</text>
+<g class="card" id="ci_review" data-bounds="60,2540,340,160"><rect x="60" y="2540" width="340" height="160" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="60" y="2555" width="3" height="130" fill="var(--accent-gold)" />
+<text x="78" y="2570" font-size="19" font-weight="650">Approve the CI?</text>
+<text x="78" y="2596" class="body">Review, edit &amp; approve.</text>
+<text x="78" y="2648" class="role">attending developer</text>
+<text x="78" y="2665" class="role">Codex Phone App (voice)</text>
+<text x="78" y="2682" class="role">&amp; Claude Code terminal</text>
+</g>
+<path data-from="dialogue" data-to="front" d="M400 260H695V360" class="e sec" />
+<text x="500" y="252" class="el">speaks</text>
+<path data-from="front" data-to="discuss" d="M695 480V532" class="e main" style="marker-end:none" />
+<path id="ideation-input" d="M695 532V750" class="e main" /><circle cx="695" cy="532" r="3" fill="var(--accent-teal)" />
+<path data-from="supplied" data-to="materials" d="M400 655H998" class="e fb" />
+<path data-from="discuss" data-to="conv" d="M920 798H998" class="e main" />
+<path id="record-output-trunk" d="M958 798V1230" class="e main" style="marker-end:none" /><circle cx="958" cy="798" r="3" fill="var(--accent-teal)" /><circle cx="958" cy="1025" r="3" fill="var(--accent-teal)" />
+<path data-from="discuss" data-to="learning" d="M958 1025H998" class="e main" />
+<path data-from="discuss" data-to="vision" d="M958 1230H998" class="e main" />
+<path data-from="discuss" data-to="investigate" d="M560 895V1390" class="e main" />
+<path data-from="investigate" data-to="research" d="M650 1462H750" class="e main" />
+<text x="715" y="1452" class="el">YES</text>
+<path data-from="investigate" data-to="readiness" d="M560 1535V1840" class="e main" />
+<text x="570" y="1580" class="el">NO</text>
+<path data-from="research" data-to="findings" d="M835 1565V1640" class="e main" />
+<path data-from="research" data-to="domain" d="M920 1477H998" class="e main" />
+<path data-from="findings" data-to="discuss" d="M750 1715H695" class="e fb" style="marker-end:none" />
+<path data-from="readiness" data-to="discuss" d="M650 1930H695V895" class="e fb" />
+<text x="660" y="1920" class="el">NO</text>
+<circle cx="695" cy="1715" r="3" fill="var(--accent-violet)" /><circle cx="695" cy="1930" r="3" fill="var(--accent-violet)" />
+<text x="705" y="1850" class="el">return to discussion</text>
+<path data-from="coe" data-to="ideation" d="M982 532H695" class="e main" style="marker-end:none" />
+<text x="815" y="522" class="el">provides context</text>
+<path data-from="readiness" data-to="approval" d="M470 1930H230V2120" class="e main" />
+<text x="325" y="1922" class="el">YES</text>
+<path data-from="approval" data-to="draft_ci" d="M400 2180H695V2290" class="e main" />
+<text x="475" y="2172" class="el">request CI</text>
+<path data-from="draft_ci" data-to="ci" d="M920 2360H998" class="e main" />
+<path data-from="draft_ci" data-to="ci_review" d="M470 2337H230V2540" class="e main" />
+<text x="280" y="2329" class="el">review draft</text>
+<path data-from="ci_review" data-to="ci" d="M400 2593H1123V2430" class="e fb" marker-start="url(#fb-start)" />
+<text x="800" y="2585" class="el">review / edit</text>
+<path data-from="ci_review" data-to="draft_ci" d="M286 2540V2383H470" class="e fb" />
+<text x="295" y="2500" class="el">NO / revise with ARCH</text>
+<path data-from="ci_review" data-to="arch" d="M400 2647H577V2800" class="e main" />
+<text x="475" y="2639" class="el">YES / CI approved</text>
+<text x="470" y="2790" class="ref">fig.13.2</text>
+<g class="card" id="arch" data-bounds="470,2800,215,140"><rect x="470" y="2800" width="215" height="140" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" /><rect x="470" y="2815" width="3" height="110" fill="var(--accent-teal)" />
+<text x="488" y="2830" font-size="17" font-weight="650">ARCH plans</text>
+<text x="488" y="2856" class="body">Plan from approved CI.</text>
+<text x="488" y="2876" class="body">Use project knowledge.</text>
+<text x="488" y="2896" class="body">Organize the work.</text>
+<text x="488" y="2922" class="role">ARCH</text>
+</g>
+<text x="452" y="690" class="ref">grp.2</text><text x="982" y="490" class="ref">grp.1</text>
+<rect x="458" y="3010" width="474" height="330" rx="14" fill="none" stroke="var(--border-emphasis)" stroke-dasharray="6 5" />
+<text x="476" y="3034" class="lane">THE CHUG</text>
+<text x="712" y="3034" class="lane">ONE INTENT · 1+ SPRINTS</text>
+<text x="470" y="3041" class="el">fig.14.2</text>
+<g id="pool" class="card" data-bounds="470,3050,450,80">
+<rect x="470" y="3050" width="450" height="80" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="3064" width="3" height="52" rx="1.5" fill="var(--accent-teal)" />
+<text x="488" y="3080" class="head">Ticket pool</text>
+<text x="488" y="3104" class="body">each ticket states one checkable need</text>
+</g>
+<text x="470" y="3161" class="el">fig.15.2.1</text>
+<g id="s1" class="card" data-bounds="470,3170,215,150">
+<rect x="470" y="3170" width="215" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="3184" width="3" height="122" rx="1.5" fill="var(--accent-teal)" />
+<text x="488" y="3200" class="head">Sprint 1</text>
+<text x="488" y="3224" class="body">a batch of tickets;</text>
+<text x="488" y="3244" class="body">servitors build,</text>
+<text x="488" y="3264" class="body">test and run;</text>
+<text x="488" y="3284" class="body">command reviews</text>
+</g>
+<text x="705" y="3161" class="el">fig.15.2.2</text>
+<g id="s2" class="card" data-bounds="705,3170,215,150">
+<rect x="705" y="3170" width="215" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="705" y="3184" width="3" height="122" rx="1.5" fill="var(--accent-teal)" />
+<text x="723" y="3200" class="head">Sprint 2 …</text>
+<text x="723" y="3224" class="body">the next useful</text>
+<text x="723" y="3244" class="body">batch; findings</text>
+<text x="723" y="3264" class="body">carry forward</text>
+</g>
+<text x="990" y="3391" class="el">fig.16.3</text>
+<g id="memory" class="card" data-bounds="990,3400,390,200">
+<rect x="990" y="3400" width="390" height="200" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="990" y="3414" width="3" height="172" rx="1.5" fill="var(--accent-violet)" />
+<text x="1008" y="3430" class="head">Working memory</text>
+<text x="1008" y="3454" class="body">handoffs, calls made while blocked,</text>
+<text x="1008" y="3474" class="body">messages, gate receipts, indexes</text>
+<text x="1008" y="3498" class="type">session · missive · edex</text>
+<text x="1008" y="3518" class="type">instance-thinking · log</text>
+</g>
+<text x="470" y="3651" class="el">fig.17.2</text>
+<g id="evidence" class="card" data-bounds="470,3660,450,120">
+<rect x="470" y="3660" width="450" height="120" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="3674" width="3" height="92" rx="1.5" fill="var(--accent-ash)" />
+<text x="488" y="3690" class="head">Code, tests, runs, replays</text>
+<text x="488" y="3714" class="body">work and evidence, not record types;</text>
+<text x="488" y="3734" class="body">Markdown records point to them</text>
+</g>
+<text x="60" y="3831" class="el">fig.18.1</text>
+<g id="review" class="card" data-bounds="60,3840,340,170">
+<rect x="60" y="3840" width="340" height="170" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="60" y="3854" width="3" height="142" rx="1.5" fill="var(--accent-teal)" />
+<text x="78" y="3870" class="head">Test and review results</text>
+<text x="78" y="3894" class="body">at the desk: play the match or</text>
+<text x="78" y="3914" class="body">scrub the replay;</text>
+<text x="78" y="3934" class="body">away: through the voice front;</text>
+<text x="78" y="3954" class="body">USER HELP mail never blocks</text>
+</g>
+<text x="60" y="4061" class="el">fig.19.1</text>
+<g id="newinfo" class="card" data-bounds="60,4070,340,80">
+<rect x="60" y="4070" width="340" height="80" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="60" y="4084" width="3" height="52" rx="1.5" fill="var(--accent-violet)" />
+<text x="78" y="4100" class="head">New information?</text>
+<text x="78" y="4124" class="body">did the review change anything?</text>
+</g>
+<text x="60" y="4201" class="el">fig.20.1</text>
+<g id="change" class="card" data-bounds="60,4210,340,150">
+<rect x="60" y="4210" width="340" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="60" y="4224" width="3" height="122" rx="1.5" fill="var(--accent-violet)" />
+<text x="78" y="4240" class="head">Change design or requirements</text>
+<text x="78" y="4264" class="body">never the ticket pool;</text>
+<text x="78" y="4284" class="body">may need research or</text>
+<text x="78" y="4304" class="body">more dialogue</text>
+</g>
+<text x="470" y="4411" class="el">fig.21.2</text>
+<g id="audit" class="card" data-bounds="470,4420,450,110">
+<rect x="470" y="4420" width="450" height="110" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="4434" width="3" height="82" rx="1.5" fill="var(--accent-moss)" />
+<text x="488" y="4450" class="head">ARCH audits</text>
+<text x="488" y="4474" class="body">remaining work against the</text>
+<text x="488" y="4494" class="body">existing commander's intent</text>
+</g>
+<text x="470" y="4581" class="el">fig.22.2</text>
+<g id="fulfilled" class="card" data-bounds="470,4590,450,80">
+<rect x="470" y="4590" width="450" height="80" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="4604" width="3" height="52" rx="1.5" fill="var(--accent-moss)" />
+<text x="488" y="4620" class="head">Intent fulfilled?</text>
+<text x="488" y="4644" class="body">checked against the agreed outcome</text>
+</g>
+<text x="470" y="4721" class="el">fig.23.2</text>
+<g id="done" class="card" data-bounds="470,4730,450,90">
+<rect x="470" y="4730" width="450" height="90" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="4744" width="3" height="62" rx="1.5" fill="var(--accent-moss)" />
+<text x="488" y="4760" class="head">USER I THINK IM DONE</text>
+<text x="488" y="4784" class="body">acceptance stays USER's</text>
+</g>
+<text x="705" y="2995" class="el" text-anchor="start">implementation interface</text>
+<path d="M 577 3130 V 3170" class="e main" />
+<path d="M 812 3130 V 3170" class="e main" />
+<path d="M 685 3245 H 705" class="e main" />
+<path d="M 932 3210 H 1185 V 3400" class="e fb" />
+<text x="1040" y="3202" class="el" text-anchor="start">records</text>
+<path d="M 695 3340 V 3660" class="e main" />
+<text x="705" y="3630" class="el" text-anchor="start">produces</text>
+<path d="M 470 3720 H 230 V 3840" class="e main" />
+<text x="260" y="3712" class="el" text-anchor="start">results</text>
+<path d="M 230 4010 V 4070" class="e main" />
+<path d="M 230 4150 V 4210" class="e fb" />
+<text x="240" y="4185" class="yn">YES</text>
+<path d="M 400 4110 H 695 V 4420" class="e done" />
+<text x="452" y="4102" class="yn">NO</text>
+<text x="480" y="4102" class="el">accepted, nothing new</text>
+<path d="M 400 4285 H 438 V 2915 H 470" class="e fb" />
+<text x="448" y="4035" class="el" text-anchor="start">ARCH re-plans</text>
+<path d="M 1185 3600 V 4475 H 920" class="e fb" />
+<text x="1195" y="4260" class="el" text-anchor="start">what remains</text>
+<path d="M 695 4530 V 4590" class="e done" />
+<path d="M 920 4630 H 955 V 3290 H 932" class="e diag" />
+<text x="964" y="4626" class="yn">NO</text>
+<text x="964" y="4644" class="el">continue authorized work</text>
+<path d="M 695 4670 V 4730" class="e done" />
+<text x="705" y="4708" class="yn">YES</text>
+<path data-from="coe" data-to="arch" d="M1070 2790V2870H685" class="e main" />
+<text x="765" y="2860" class="el">project knowledge</text>
+<path data-from="coe" data-to="chug" d="M740 2870V3010" class="e main" />
+<circle cx="740" cy="2870" r="3" fill="var(--accent-teal)" />
+<path data-from="arch" data-to="pool" d="M577 2940V3050" class="e main" />
+<text x="458" y="3000" class="ref">grp.4</text>
+<path data-from="change" data-to="dialogue" d="M60 4260H20V235H60" class="e fb" />
+<path data-from="change" data-to="ideation" d="M60 4310H32V900H452" class="e fb" />
+<text x="70" y="892" class="el">return to ideation</text>
+</g></svg>

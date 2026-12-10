@@ -1,0 +1,2 @@
+native/botcore/*.cmd text eol=crlf
+native/botcore/*.sh text eol=lf

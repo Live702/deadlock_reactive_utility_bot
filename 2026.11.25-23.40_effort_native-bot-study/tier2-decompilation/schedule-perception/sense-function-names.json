@@ -1,0 +1,20 @@
+[
+  {
+    "name": "CAI_Senses",
+    "roots": [
+      "0x1805bd620"
+    ]
+  },
+  {
+    "name": "CAI_CitadelNPC::BestEnemy",
+    "roots": [
+      "0x180d2b430"
+    ]
+  },
+  {
+    "name": "CAI_CitadelNPC::FVisible",
+    "roots": [
+      "0x180d32ba0"
+    ]
+  }
+]

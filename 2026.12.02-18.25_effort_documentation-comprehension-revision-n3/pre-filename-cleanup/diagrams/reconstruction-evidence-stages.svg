@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="720" viewBox="0 0 1000 720" role="img" aria-labelledby="title description"><title id="title">What the reconstruction tests establish</title><desc id="description">Reading code, matching calculations and observing play answer different questions</desc><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8" fill="#34445c"/></marker></defs><style>text{font-family:Arial,Helvetica,sans-serif;fill:#182438;font-size:17px}.title{font-size:25px;font-weight:700}.sub{font-size:15px;fill:#526078}.label{font-size:15px;fill:#34445c;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}.head{font-size:19px;font-weight:700}.note{font-size:16px}</style><rect width="100%" height="100%" fill="#fff"/>
+<text x="500" y="34" class="title" text-anchor="middle">What the reconstruction tests establish</text>
+<text x="500" y="62" class="sub" text-anchor="middle">Reading code, matching calculations and observing play answer different questions</text>
+<rect x="30" y="150" width="220" height="130" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="140.0" y="179" class="head" text-anchor="middle">Read the binary</text>
+<text x="140.0" y="208" class="" text-anchor="middle">Infer logic and state</text>
+<text x="140.0" y="231" class="" text-anchor="middle">from compiled code</text>
+<polyline points="250,215 275,215" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="275" y="150" width="220" height="130" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="385.0" y="179" class="head" text-anchor="middle">Compare offline</text>
+<text x="385.0" y="208" class="" text-anchor="middle">Run original and copy</text>
+<text x="385.0" y="231" class="" text-anchor="middle">on the same inputs</text>
+<polyline points="495,215 520,215" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="520" y="150" width="220" height="130" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="630.0" y="179" class="head" text-anchor="middle">Observe in game</text>
+<text x="630.0" y="208" class="" text-anchor="middle">Compare recorded outputs</text>
+<text x="630.0" y="231" class="" text-anchor="middle">in the running game</text>
+<polyline points="740,215 765,215" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="765" y="150" width="220" height="130" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="875.0" y="179" class="head" text-anchor="middle">Test matched behavior</text>
+<text x="875.0" y="208" class="" text-anchor="middle">Use comparable situations</text>
+<text x="875.0" y="231" class="" text-anchor="middle">and assess behavior</text>
+<rect x="30" y="355" width="220" height="230" rx="12" fill="#f6f7fb" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="140.0" y="384" class="head" text-anchor="middle">Establishes</text>
+<text x="140.0" y="413" class="" text-anchor="middle">A specific interpretation</text>
+<text x="140.0" y="436" class="" text-anchor="middle">of the compiled code.</text>
+<text x="140.0" y="459" class="" text-anchor="middle"></text>
+<text x="140.0" y="482" class="" text-anchor="middle">Fields or helpers may</text>
+<text x="140.0" y="505" class="" text-anchor="middle">remain unresolved.</text>
+<rect x="275" y="355" width="220" height="230" rx="12" fill="#f6f7fb" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="385.0" y="384" class="head" text-anchor="middle">Establishes</text>
+<text x="385.0" y="413" class="" text-anchor="middle">Equality for the supplied</text>
+<text x="385.0" y="436" class="" text-anchor="middle">test inputs and outputs.</text>
+<text x="385.0" y="459" class="" text-anchor="middle"></text>
+<text x="385.0" y="482" class="" text-anchor="middle">The supplied environment</text>
+<text x="385.0" y="505" class="" text-anchor="middle">is part of that test.</text>
+<rect x="520" y="355" width="220" height="230" rx="12" fill="#f6f7fb" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="630.0" y="384" class="head" text-anchor="middle">Establishes</text>
+<text x="630.0" y="413" class="" text-anchor="middle">The live outputs actually</text>
+<text x="630.0" y="436" class="" text-anchor="middle">measured by the observer.</text>
+<text x="630.0" y="459" class="" text-anchor="middle"></text>
+<text x="630.0" y="482" class="" text-anchor="middle">Matching movement axes</text>
+<text x="630.0" y="505" class="" text-anchor="middle">does not cover buttons.</text>
+<rect x="765" y="355" width="220" height="230" rx="12" fill="#f6f7fb" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="875.0" y="384" class="head" text-anchor="middle">Establishes</text>
+<text x="875.0" y="413" class="" text-anchor="middle">How the bot behaves in</text>
+<text x="875.0" y="436" class="" text-anchor="middle">the tested situations.</text>
+<text x="875.0" y="459" class="" text-anchor="middle"></text>
+<text x="875.0" y="482" class="" text-anchor="middle">Lifelike play still needs</text>
+<text x="875.0" y="505" class="" text-anchor="middle">a human review of play.</text>
+<text x="500" y="650" class="note" text-anchor="middle">A matching aim point in unlike situations is not a matched moving-combat comparison.</text>
+<text x="500" y="680" class="note" text-anchor="middle">Keep the tested build, configuration and measured output beside each result.</text>
+</svg>

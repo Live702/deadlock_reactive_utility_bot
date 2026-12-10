@@ -1,0 +1,13 @@
+{
+  "docs": "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs",
+  "effort": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.12.02-18.25_effort_documentation-comprehension-revision-n3",
+  "reserved": {
+    "143": "tone-guide",
+    "144": "diagrams",
+    "145": "Alphalisk",
+    "146": "equations",
+    "147": "runs-and-learnings",
+    "148": "aim-evidence",
+    "149": "LLM-setup"
+  }
+}

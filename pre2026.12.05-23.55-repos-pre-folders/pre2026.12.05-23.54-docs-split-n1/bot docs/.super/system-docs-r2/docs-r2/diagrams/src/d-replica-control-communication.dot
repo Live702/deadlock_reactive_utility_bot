@@ -1,0 +1,56 @@
+// UML communication diagram: one REPLICA_CONTROL frame for one seated team-2 bot (source 3f7f431).
+// Numbers are call order. 1.x runs in NativeBrainObserver's frame hook, 2.x in FirstBot's frame hook,
+// 3.x in FirstBot's usercmd hook. The relative order of hooks 1 and 2 within one server frame is not shown in source (UNKNOWN).
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.45, ranksep=0.9, labelloc=t,
+         label="REPLICA_CONTROL, one frame, one team-2 bot: communication diagram (numbered calls, exchanged objects)"];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a5568"];
+
+  subgraph cluster_ours {
+    label="Our plugin (Deadworks .NET host, FirstBot.dll)"; style="rounded,dashed"; color="#718096"; fontsize=10;
+    obs   [label=":NativeBrainObserver\nFirstBot/NativeBrainObserver.cs"];
+    rc    [label=":ReplicaControl  (per-actor State,\norder store)\nFirstBot/ReplicaControl.cs"];
+    es    [label=":ReplicaEnemyState\nValveReplica/ReplicaEnemyState.cs"];
+    think [label=":ValveHostedThink / ValveShadow\n(+ ValveReplayHost)\nValveReplica/ValveHostedThink.cs"];
+    sch   [label=":ValveScheduler\nValveReplica/ValveScheduler.cs"];
+    lad   [label=":ValveScheduleLadder\nValveReplica/ValveScheduleLadder.cs"];
+    plan  [label=":ValveControlPlan (pure)\nValveReplica/ValveControlPlan.cs"];
+    fb    [label=":FirstBot (frame + usercmd hooks)\nFirstBot/FirstBot.cs"];
+    lnc   [label=":LeashingNativeController\n(NativeAim seam, Delegation executor)\nFirstBot/LeashingNativeController.*.cs"];
+    gda   [label=":GoalDelegationAdapter\nFirstBot/Decision/Motor/GoalDelegationAdapter.cs"];
+    vara  [label=":ValveAimResearchAdapter\nFirstBot/ValveAimResearchAdapter.cs"];
+  }
+  subgraph cluster_valve {
+    label="Valve native code (server binary, AI stays ON)"; style="rounded,filled"; fillcolor="#fff7e6"; color="#b7791f"; fontsize=10;
+    brain [label=":CCitadelPlayerBotNPCBrain\n(Deadworks binding: MoveTo / Stop / SetEnemy)", fillcolor="#fde8c8"];
+    nav   [label="Valve schedule + navigator +\nmovement executor (native think)", fillcolor="#fde8c8"];
+  }
+
+  obs -> rc   [label="1.1 Due(handle,life,now,pos,alive,zipUsable,holdingIdol,nativeSchedule) : bool"];
+  rc  -> sch  [label="1.1.1 WouldEnd(now,status,conditions,taskInputs) : bool"];
+  obs -> rc   [label="1.2 StepEnemy(..., perception(), resolveHeld, los)"];
+  rc  -> es   [label="1.2.1 Step(now,eye,team,perception,difficulty,...) : ValveEnemyPick"];
+  obs -> rc   [label="1.3 Tally(handle,life,now,pawn,nativeSchedule,nativeEnemy)"];
+  obs -> think[label="1.4 Think(difficulty,obs,host,rng,hostInputs) : ValveShadowResult{AssumedFacts}, hosted{GoalPreSnap}"];
+  obs -> rc   [label="1.5 Select(handle,life,tick,now,pawn,shadow,hosted,Home(team),...)  [only if 1.1 = true]"];
+  rc  -> sch  [label="1.5.1 Tick(now,status,conditions,facts{ReevaluateFlag=false},taskInputs) : ValveSchedulerStep"];
+  sch -> lad  [label="1.5.1.1 Select(facts) : ValveSelection{schedule,rule}  [if schedule ended]"];
+  rc  -> plan [label="1.5.2 Plan(schedule,rule,goals{PushGoal,RetreatHome},enemyNow) : ValveControlOrder{Move|Hold|Yield}"];
+
+  fb  -> lnc  [label="2 Apply(pawn,cmd) -> ApplyNativeAim(a,pawn,cmd)"];
+  lnc -> rc   [label="2.1 TryOrder(handle,life) : order{Enemy=EnemyNow}"];
+  lnc -> vara [label="2.2 TickTarget(pawn,chosenEnemy|null) : TargetReceipt"];
+  vara -> brain [label="2.2.1 SetEnemy(entity)  [only if brain.Enemy differs; skipped when no enemy]", color="#b7791f"];
+  lnc -> rc   [label="2.3 Command(intent,order,actor,tick,epoch) : LeashCommand{Stand=goal|default, MoveRequested}"];
+  lnc -> gda  [label="2.4 Update(life,brain,epoch,tick,now,self,Stand,MoveRequested,...) : DelegationOrder{MoveTo|Stop|None, leg goal}"];
+  lnc -> rc   [label="2.4.1 NoteRefused / NoteArrived  [on adapter reason]"];
+  lnc -> vara [label="2.5 RequestValveMove(pawn,leg(snapped),run=true,tol=40)  [MoveTo]"];
+  vara -> brain [label="2.5.1 MoveTo(goal,run,tolerance)", color="#b7791f"];
+  lnc -> brain [label="2.5' Stop()  via CancelNativeOrder  [Stop]", color="#b7791f"];
+  brain -> nav [label="native: schedule observed as SCHED_FORCED_GO after MoveTo\n(run 183: 970 of 1,745 probes at +0.05 s)", style=dashed, color="#b7791f"];
+
+  fb  -> lnc  [label="3 ApplyNativeInput(actor,intent,usercmd,tick)  [usercmd hook]"];
+  lnc -> vara [label="3.1 TickTarget(...) again ('command' phase); 3.2 ObserveCommand(usercmd): read only, no write"];
+  nav -> fb   [label="native usercmd (axes, view, attack bits) written by Valve;\nhook 3 only observes it", style=dashed, color="#b7791f"];
+}

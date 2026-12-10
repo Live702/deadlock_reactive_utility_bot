@@ -1,0 +1,46 @@
+{
+  "binary": "bot-6883/server/game/citadel/bin/win64/server.dll",
+  "preferred_image_base": "0x180000000",
+  "ranges": [
+    {
+      "name": "yaw_approach",
+      "begin_rva": "0x80e9f0",
+      "end_rva_exclusive": "0x80ea68",
+      "executable": true
+    },
+    {
+      "name": "normalize_yaw",
+      "begin_rva": "0x3c19d0",
+      "end_rva_exclusive": "0x3c1a46",
+      "executable": true
+    },
+    {
+      "name": "angle_approach",
+      "begin_rva": "0x25ec4a0",
+      "end_rva_exclusive": "0x25ec601",
+      "executable": true
+    },
+    {
+      "name": "floor_finite",
+      "begin_rva": "0x28ffc0c",
+      "end_rva_exclusive": "0x28ffc88",
+      "executable": true
+    },
+    {
+      "name": "constants",
+      "begin_rva": "0x29fb5a0",
+      "end_rva_exclusive": "0x29fb770",
+      "executable": false
+    },
+    {
+      "name": "minus360",
+      "begin_rva": "0x2b419b4",
+      "end_rva_exclusive": "0x2b419b8",
+      "executable": false
+    }
+  ],
+  "reciprocal_360_bits": "0x3b360b61",
+  "hashes_computed": false,
+  "instructions_modified": false,
+  "scope": "Standalone finite-input yaw-helper benchmark, not game parity"
+}

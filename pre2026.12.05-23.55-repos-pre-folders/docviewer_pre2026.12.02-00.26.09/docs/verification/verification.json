@@ -1,0 +1,47 @@
+{
+  "checked_at_utc": "2026-11-19T02:48:46.432453+00:00",
+  "stdlib_checks": 6,
+  "browser": "Chromium 153.0.8010.12",
+  "browser_python": "3.12.15",
+  "copied_to_path_with_spaces": true,
+  "launched_from_unrelated_cwd": true,
+  "alternate_port": 40137,
+  "external_requests": 0,
+  "javascript_errors": [],
+  "browser_checks": [
+    "README links and six chapters",
+    "Previous / Contents / Next",
+    "GFM table cells",
+    "heading anchors",
+    "source-line gutter",
+    "reference read-aloud tables preserved",
+    "back-ticked source link and plain source response",
+    "linked PDF MIME and bytes (HTTP fixture)",
+    "390px viewport rendering"
+  ],
+  "windows_launcher_execution": "cmd.exe executed start-viewer.cmd --help successfully through automatic WSL fallback; native Windows Python and browser launch unverified",
+  "fixture_only": false,
+  "real_collection_check": {
+    "report": "collection-verification.json",
+    "primary_pages": 21,
+    "six_chapter_navigation": "passed",
+    "pdf_assets": 3,
+    "broken_link_occurrences": 0,
+    "missing_primary_anchors": 0,
+    "javascript_errors": 0,
+    "checked_at_utc": "2026-11-19T02:35:53.902387+00:00",
+    "version_readme_recheck_utc": "2026-11-19T02:41:27.271378+00:00"
+  },
+  "original_viewer_source": {
+    "sha256": "8317dfe2b3627432ba764ba0826acd615c2f406582d39862da11d7dcfdc497a4",
+    "active_port": 8020,
+    "active_process_unchanged": true,
+    "origin": "earlier retained documentation viewer implementation"
+  },
+  "bundled_asset_hashes": {
+    "marked-12.0.2.min.js": "15fabce5b65898b32b03f5ed25e9f891a729ad4c0d6d877110a7744aa847a894",
+    "marked-LICENSE.md": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c",
+    "viewer.css": "5e9cc493eae000bfbca5b14b088fa49851fb64e1d92feb064c7252d3f3c7b00b",
+    "viewer.js": "99199933d0708da19af53a672652cfb6f10b2a5867be66606d7175bc476c8d09"
+  }
+}

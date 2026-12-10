@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1140" viewBox="0 0 1440 1140" role="img" aria-labelledby="title desc"><title id="title">From perception to action, with diagnostics at each stage</title><desc id="desc">Game observations feed policy perception and broad diagnostic snapshots. Perception supplies admitted inputs to reactive utility, which scores candidate actions and selects an intent. Reactive utility calculations, scores and choices are also logged. Movement and aim execute the intent and provide outcomes and feedback. Captured diagnostic detail varies with the build and enabled settings.</desc><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#101d30"/><stop offset="1" stop-color="#0b1423"/></linearGradient><linearGradient id="card" x2="0" y2="1"><stop stop-color="#1b2b43"/><stop offset="1" stop-color="#142136"/></linearGradient><marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#6fd6cb"/></marker><marker id="capture" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#e7b76c"/></marker><marker id="feedback" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#8b9fbd"/></marker></defs><style>text{font-family:Arial,sans-serif;fill:#eef4ff}.title{font-size:32px;font-weight:700;letter-spacing:-.5px}.eyebrow{font-size:15px;letter-spacing:2px;font-weight:700;fill:#a5badd}.body{font-size:21px;fill:#becde2}.head{font-size:27px;font-weight:700;letter-spacing:-.3px}.small{font-size:17px;fill:#a5b9d3}.mono{font-size:18px;font-family:Consolas,monospace;fill:#99bcde}.badge{font-size:16px;font-weight:700}.flow{fill:none;stroke:#6fd6cb;stroke-width:2.5;marker-end:url(#flow)}.capture{fill:none;stroke:#e7b76c;stroke-width:2.5;stroke-dasharray:7 6;marker-end:url(#capture)}.feedback{fill:none;stroke:#8b9fbd;stroke-width:2.5;stroke-dasharray:5 6;marker-end:url(#feedback)}</style><rect x="1" y="1" width="1438" height="1138" rx="26" fill="url(#bg)" stroke="#2e415e"/>
+<text x="40" y="42" class="eyebrow">DEADLOCK BOT / PERCEPTION · DECISION · EXECUTION</text>
+<text x="40" y="85" class="title">From game observations to action — and an explainable record</text>
+<text x="40" y="119" class="body">The decision path drives the bot. Diagnostics capture what it observed, calculated and did.</text>
+<rect x="110" y="158" width="1290" height="110" rx="17" fill="url(#card)" stroke="#334965"/>
+<text x="137" y="197" class="head">Game observations</text>
+<text x="137" y="233" class="body">Entities, the bot’s state, public map information and collision queries</text>
+<text x="110" y="306" class="eyebrow">DECISION AND EXECUTION</text>
+<rect x="960" y="330" width="440" height="705" rx="20" fill="#101b2b" stroke="#2d3e55"/>
+<text x="990" y="367" class="head">Diagnostics</text>
+<path d="M475 268V324" class="flow"/>
+<text x="500" y="304" class="small">admission checks</text>
+<path d="M1280 268V379" class="capture"/>
+<path d="M475 500V579" class="flow"/>
+<text x="500" y="548" class="small">policy inputs</text>
+<path d="M475 755V834" class="flow"/>
+<text x="500" y="803" class="small">chosen intent</text>
+<path d="M850 685H984" class="capture"/>
+<text x="864" y="671" class="small">log scores</text>
+<path d="M850 940H984" class="capture"/>
+<text x="864" y="926" class="small">log results</text>
+<path d="M110 925H55V415H104" class="feedback"/>
+<rect x="110" y="330" width="740" height="170" rx="17" fill="url(#card)" stroke="#334965"/>
+<rect x="133" y="350" width="45" height="31" rx="8" fill="#203d49" stroke="none"/>
+<text x="142" y="372" class="badge" style="fill:#6fd6cb">01</text>
+<text x="194" y="374" class="head">Policy perception</text>
+<text x="135" y="413" class="body">Admit the observations the bot may use.</text>
+<text x="135" y="442" class="body">Assess visibility, range and reachable shots.</text>
+<text x="135" y="475" class="mono">PolicyFrame · ObservationSnapshot</text>
+<rect x="110" y="585" width="740" height="170" rx="17" fill="url(#card)" stroke="#334965"/>
+<rect x="133" y="605" width="45" height="31" rx="8" fill="#2a2d4d" stroke="none"/>
+<text x="142" y="627" class="badge" style="fill:#bba7ff">02</text>
+<text x="194" y="629" class="head">Reactive utility</text>
+<text x="135" y="668" class="body">Build candidates and calculate their scores.</text>
+<text x="135" y="697" class="body">Compare available actions and choose one.</text>
+<text x="135" y="730" class="mono">Candidate → calculation → score → choice</text>
+<rect x="110" y="840" width="740" height="170" rx="17" fill="url(#card)" stroke="#334965"/>
+<rect x="133" y="860" width="45" height="31" rx="8" fill="#213650" stroke="none"/>
+<text x="142" y="882" class="badge" style="fill:#8fbbff">03</text>
+<text x="194" y="884" class="head">Movement and aim</text>
+<text x="135" y="923" class="body">Turn the chosen intent into character inputs.</text>
+<text x="135" y="952" class="body">Return progress, failures and outcomes.</text>
+<text x="135" y="985" class="mono">Destination / target → movement / view / buttons</text>
+<rect x="990" y="385" width="380" height="115" rx="13" fill="#19263a" stroke="#35455e"/>
+<rect x="990" y="403" width="3" height="79" rx="1.5" fill="#8fbbff"/>
+<text x="1009" y="417" class="body" style="fill:#f0f5ff">Observed game state</text>
+<text x="1009" y="447" class="body">Broad server snapshots</text>
+<text x="1009" y="473" class="body">and investigation logs.</text>
+<rect x="990" y="640" width="380" height="115" rx="13" fill="#19263a" stroke="#35455e"/>
+<rect x="990" y="658" width="3" height="79" rx="1.5" fill="#bba7ff"/>
+<text x="1009" y="672" class="body" style="fill:#f0f5ff">Utility calculations</text>
+<text x="1009" y="702" class="body">Calculation details, scores</text>
+<text x="1009" y="728" class="body">and the selected action.</text>
+<rect x="990" y="895" width="380" height="115" rx="13" fill="#19263a" stroke="#35455e"/>
+<rect x="990" y="913" width="3" height="79" rx="1.5" fill="#6fd6cb"/>
+<text x="1009" y="927" class="body" style="fill:#f0f5ff">Execution evidence</text>
+<text x="1009" y="957" class="body">Progress, movement, aim</text>
+<text x="1009" y="983" class="body">and available outcomes.</text>
+<text x="110" y="1068" class="small">Execution feedback informs the next observation and decision.</text>
+<path d="M40 1090H1400" stroke="#293c55"/>
+<text x="40" y="1120" class="small">Captured detail varies by build and enabled diagnostics. Broad snapshots are for investigation.</text>
+</svg>

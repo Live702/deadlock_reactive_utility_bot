@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="450" viewBox="0 0 1000 450" role="img"><title>Project mailbox and working records</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#35465e"/></marker></defs>
+<rect width="1000" height="450" fill="white"/>
+<style>text{font-family:Arial,sans-serif;fill:#1b293e}.t{font-size:25px;font-weight:700}.s{font-size:16px;fill:#52627a}.h{font-size:21px;font-weight:700}.b{font-size:18px}</style>
+<text class="t" x="500" y="38" text-anchor="middle">Project mailbox and working records</text>
+<text class="s" x="500" y="68" text-anchor="middle">The original development workspace’s file-based coordination</text>
+<rect x="35" y="150" width="270" height="130" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="h" x="170" y="185" text-anchor="middle">Coordinating agent</text>
+<text class="b" x="170" y="218" text-anchor="middle">Assigns, integrates</text>
+<text class="b" x="170" y="245" text-anchor="middle">and reviews work</text>
+<rect x="365" y="115" width="270" height="200" rx="12" fill="#fffbea" stroke="#ad852b" stroke-width="2"/>
+<text class="h" x="500" y="150" text-anchor="middle">command/mailbox</text>
+<text class="b" x="500" y="189" text-anchor="middle">to-codex / to-claude</text>
+<text class="b" x="500" y="224" text-anchor="middle">status</text>
+<text class="b" x="500" y="259" text-anchor="middle">archive / logs</text>
+<rect x="695" y="150" width="270" height="130" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="h" x="830" y="185" text-anchor="middle">Implementing agent</text>
+<text class="b" x="830" y="218" text-anchor="middle">Investigates, builds</text>
+<text class="b" x="830" y="245" text-anchor="middle">and reports findings</text>
+<path d="M305 215 H365" fill="none" stroke="#35465e" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<path d="M635 215 H695" fill="none" stroke="#35465e" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text class="s" x="500" y="369" text-anchor="middle">Send → read → act or reply → archive</text>
+<text class="s" x="500" y="402" text-anchor="middle">Registries identify the owner and working copy; tickets and sprints retain the work state.</text>
+</svg>

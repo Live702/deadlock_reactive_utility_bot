@@ -1,0 +1,114 @@
+2026-11-26 00:44:54 INFO  (LoggingInitialization) Using log config file: jar:file:/home/{username}/tools/ghidra-12.2/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml  
+2026-11-26 00:44:54 INFO  (LoggingInitialization) Using log file: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/headless-final.log  
+2026-11-26 00:44:54 DEBUG (GhidraObjectInputFilter) Including serial input filter: FileSystem/data/client.rmi.serial.filter  
+2026-11-26 00:44:54 INFO  (Preferences) Loading user preferences: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile/config/ghidra/ghidra_12.2_PUBLIC/preferences  
+2026-11-26 00:44:54 INFO  (ClassSearcher) Searching for classes...  
+2026-11-26 00:44:55 INFO  (ClassSearcher) Class search complete (1282 ms)  
+2026-11-26 00:44:55 INFO  (DefaultSSLContextInitializer) Initializing SSL Context  
+2026-11-26 00:44:55 INFO  (SecureRandomFactory) Initializing Random Number Generator...  
+2026-11-26 00:44:55 INFO  (SecureRandomFactory) Random Number Generator initialization complete: NativePRNGNonBlocking  
+2026-11-26 00:44:55 INFO  (UnixSystemTrustKeyStoreUtil) Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt  
+2026-11-26 00:44:55 INFO  (DefaultTrustManagerFactory) Loaded 120 trusted CA certificates from the OS trust store.  
+2026-11-26 00:44:56 INFO  (DefaultTrustManagerFactory) Loaded 117 trusted CA certificates from the Java default trust store.  
+2026-11-26 00:44:56 INFO  (AnalyzeHeadless) Headless startup complete (2893 ms)  
+2026-11-26 00:44:56 INFO  (ClassSearcher) Class searcher loaded 60 extension points (19 false positives)  
+2026-11-26 00:44:56 INFO  (HeadlessAnalyzer) HEADLESS Script Paths:
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BSim/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PDB/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/DATA/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Swift/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/8051/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Base/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/PIC/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/JVM/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts  
+2026-11-26 00:44:56 INFO  (HeadlessAnalyzer) HEADLESS: execution starts  
+2026-11-26 00:44:56 INFO  (HeadlessAnalyzer) Opening existing project: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/projects/NativeBotBounded  
+2026-11-26 00:44:56 INFO  (HeadlessProject) Opening project: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/projects/NativeBotBounded  
+2026-11-26 00:44:58 DEBUG (SleighLanguage) Took 523ms (251ms inside lock) to initialize language /home/{username}/tools/ghidra-12.2/Ghidra/Processors/x86/data/languages/x86-64.slaspec -> /home/{username}/tools/ghidra-12.2/Ghidra/Processors/x86/data/languages/x86-64.sla  
+2026-11-26 00:44:58 INFO  (HeadlessAnalyzer) REPORT: Processing project file: /server.dll  
+2026-11-26 00:44:59 INFO  (HeadlessAnalyzer) REPORT: Execute script: RefineGraphData.java   
+2026-11-26 00:45:01 INFO  (HeadlessAnalyzer) SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts/RefineGraphData.java  
+2026-11-26 00:45:01 INFO  (GhidraScript) RefineGraphData.java> Recorded 8-entry switch RVA table [c398e4,c39904), excluded from instruction body.  
+2026-11-26 00:45:01 INFO  (HeadlessAnalyzer) REPORT: Execute script: ExportGraphCFG.java '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/all-functions.tsv' '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/exports-final'   
+2026-11-26 00:45:01 INFO  (HeadlessAnalyzer) SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts/ExportGraphCFG.java  
+2026-11-26 00:45:02 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x831f50 PhysicsSimulate completed=true  
+2026-11-26 00:45:02 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x822580 InputOrchestration completed=true  
+2026-11-26 00:45:02 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x82f4a0 CombatDecision completed=true  
+2026-11-26 00:45:03 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x84c450 AimUpdate completed=true  
+2026-11-26 00:45:03 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x8036d0 DifficultyAimError completed=true  
+2026-11-26 00:45:03 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x830af0 GunGate completed=true  
+2026-11-26 00:45:03 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x7e0080 SerializeInput completed=true  
+2026-11-26 00:45:04 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x7e5720 ResetScratch completed=true  
+2026-11-26 00:45:04 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x609830 GatherConditions completed=true  
+2026-11-26 00:45:04 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x60a310 InheritedSensesDispatch completed=true  
+2026-11-26 00:45:04 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xd42b40 PerformSensing completed=true  
+2026-11-26 00:45:04 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xd3d0b0 CachedRadialQuery completed=true  
+2026-11-26 00:45:04 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xc45b60 SpatialQuery completed=true  
+2026-11-26 00:45:05 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xc39800 LOSModeDispatch completed=true  
+2026-11-26 00:45:05 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xd3fa20 NPCRecordRefreshDispatch completed=true  
+2026-11-26 00:45:05 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xd4d920 EnemyRecordRefresh completed=true  
+2026-11-26 00:45:05 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xd46120 EnemyRecordCleanup completed=true  
+2026-11-26 00:45:05 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x5e1970 ChooseEnemy completed=true  
+2026-11-26 00:45:05 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xd49fa0 EnemyDecision completed=true  
+2026-11-26 00:45:05 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xd2b430 BestEnemy completed=true  
+2026-11-26 00:45:06 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xd35440 CandidateCollector completed=true  
+2026-11-26 00:45:06 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x7ffdb0 IntegerPriorityWrapper completed=true  
+2026-11-26 00:45:06 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x7ff430 TargetPriority completed=true  
+2026-11-26 00:45:06 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xd48580 VisiblePreferenceSelector completed=true  
+2026-11-26 00:45:06 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x6127e0 SetEnemy completed=true  
+2026-11-26 00:45:06 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x62c4c0 EnemyServicesSetter completed=true  
+2026-11-26 00:45:06 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x5f2cd0 GetNewSchedule completed=true  
+2026-11-26 00:45:06 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x6edc90 GetScheduleOfType completed=true  
+2026-11-26 00:45:07 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x6f6eb0 SetSchedule completed=true  
+2026-11-26 00:45:07 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x83f970 BrainScheduleSelection completed=true  
+2026-11-26 00:45:07 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x80acb0 BotScheduleDefinitions completed=true  
+2026-11-26 00:45:07 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x7aabd0 PathToEnemyTask completed=true  
+2026-11-26 00:45:07 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x848cc0 PathTaskHelper completed=true  
+2026-11-26 00:45:07 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x82fa50 MovementInput completed=true  
+2026-11-26 00:45:07 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x803e20 AimTargetSource completed=true  
+2026-11-26 00:45:07 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x844540 AimEnemyPredicate completed=true  
+2026-11-26 00:45:07 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x7faa30 OrbTargetSubstitution completed=true  
+2026-11-26 00:45:07 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x804160 EnemyChangeElapsed completed=true  
+2026-11-26 00:45:08 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xc39e20 GunVisibilityRoot completed=true  
+2026-11-26 00:45:08 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xc39910 VisibilitySamples completed=true  
+2026-11-26 00:45:08 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xc39670 VisibilityTrace completed=true  
+2026-11-26 00:45:08 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x82ec80 AbilityCandidate completed=true  
+2026-11-26 00:45:08 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x830430 ParryGate completed=true  
+2026-11-26 00:45:08 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x830110 MeleeGate completed=true  
+2026-11-26 00:45:08 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x830f10 ReloadGate completed=true  
+2026-11-26 00:45:08 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x8311c0 CombatMovementAction completed=true  
+2026-11-26 00:45:09 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x5e0ce0 NPCThinkVectorAndOwnerDispatch completed=true  
+2026-11-26 00:45:09 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x609ff0 PerformNPCThink completed=true  
+2026-11-26 00:45:09 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x611370 NPCThinkGatherAndSchedule completed=true  
+2026-11-26 00:45:09 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x7fc6e0 BrainGatherConditionsOverride completed=true  
+2026-11-26 00:45:09 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0xd33610 CitadelGatherConditions completed=true  
+2026-11-26 00:45:09 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x6f35a0 MaintainSchedule completed=true  
+2026-11-26 00:45:09 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x6ee210 StartTaskDispatch completed=true  
+2026-11-26 00:45:09 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x6ef5c0 InstallNewSchedule completed=true  
+2026-11-26 00:45:09 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x609cb0 AlternateGatherConditions completed=true  
+2026-11-26 00:45:09 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x60bfe0 InheritedSlot487 completed=true  
+2026-11-26 00:45:10 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x1d72c80 UpdateLastKnownNav completed=true  
+2026-11-26 00:45:10 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x60c190 PostThinkFlagSetter completed=true  
+2026-11-26 00:45:10 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x81a2b0 PhysicsInputPathPredicate completed=true  
+2026-11-26 00:45:10 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x84f6a0 BrainNPCThinkVirtual370 completed=true  
+2026-11-26 00:45:10 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x6148f0 ThinkScheduleSuppressionPredicate completed=true  
+2026-11-26 00:45:10 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x836df0 PostGatherVirtual407 completed=true  
+2026-11-26 00:45:10 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x8040f0 TaskCallbackMap completed=true  
+2026-11-26 00:45:10 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x60a330 TaskNameCallbackDispatcher completed=true  
+2026-11-26 00:45:10 INFO  (GhidraScript) ExportGraphCFG.java> GRAPH EXPORT 0x7febc0 PathEnemyGoalBuilder completed=true  
+2026-11-26 00:45:11 INFO  (HeadlessAnalyzer) REPORT: Save succeeded for processed file: /server.dll  

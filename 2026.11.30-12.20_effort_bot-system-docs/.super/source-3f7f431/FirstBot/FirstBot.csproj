@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <DeadworksManagedDir Condition="'$(DeadworksManagedDir)' == ''">$(MSBuildThisFileDirectory)../server/game/bin/win64/managed</DeadworksManagedDir>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <DefineConstants Condition="'$(NativePurchasePatch)' == 'true'">$(DefineConstants);N5_NATIVE_PURCHASE_PATCH</DefineConstants>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../config/personas/leash-*.json" LogicalName="MetaBot.Persona.%(Filename)" />
+    <EmbeddedResource Include="../config/travel-reference-inputs.json" LogicalName="MetaBot.TravelReferenceInputs" />
+    <EmbeddedResource Include="../config/lane-selected.json" Condition="Exists('../config/lane-selected.json')" LogicalName="MetaBot.SelectedLaneGeometry" />
+    <EmbeddedResource Include="../config/classifier-ground-reference-v3.json" LogicalName="MetaBot.ClassifierGroundReference" />
+    <EmbeddedResource Include="../config/approved-ground-fixture.json" LogicalName="MetaBot.ApprovedGroundFixture" />
+    <EmbeddedResource Include="../config/lane-movement-proposal.json" LogicalName="MetaBot.MovementProposal" />
+    <EmbeddedResource Include="../config/hero-engagement-weights.json" LogicalName="MetaBot.HeroWeights" />
+    <EmbeddedResource Include="../config/phase-weak-camps.json" LogicalName="MetaBot.PhaseWeakCamps" />
+    <EmbeddedResource Include="../config/native-prices.json" LogicalName="MetaBot.NativePrices" />
+    <Reference Include="DeadworksManaged.Game">
+      <HintPath>$(DeadworksManagedDir)/DeadworksManaged.Game.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="DeadworksManaged.Api">
+      <HintPath>$(DeadworksManagedDir)/DeadworksManaged.Api.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Google.Protobuf">
+      <HintPath>$(DeadworksManagedDir)/Google.Protobuf.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+<ItemGroup><ProjectReference Include="../src/Host/Host.csproj"/></ItemGroup><ItemGroup><ProjectReference Include="../src/Perception/Perception.csproj"/></ItemGroup><ItemGroup><ProjectReference Include="../src/Utility/Utility.csproj"/></ItemGroup><Target Name="N5BuildTip" BeforeTargets="CoreGenerateAssemblyInfo" Condition="'$(GenerateAssemblyInfo)'!='false'">
+  <!-- N5_CONFIG_RECEIPT: the source tip this DLL was built from, logged at plugin load. Override with -p:N5BuildTip=<sha>. -->
+  <Exec Condition="'$(N5BuildTip)'==''" Command="git rev-parse HEAD" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)"><Output TaskParameter="ConsoleOutput" PropertyName="N5BuildTip"/></Exec>
+  <Exec Command="git status --porcelain --untracked-files=no" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)"><Output TaskParameter="ConsoleOutput" PropertyName="N5BuildDirtyLines"/></Exec>
+  <PropertyGroup><N5BuildTip Condition="'$(N5BuildTip)'==''">unknown</N5BuildTip><N5BuildDirty>false</N5BuildDirty><N5BuildDirty Condition="'$(N5BuildDirtyLines)'!=''">true</N5BuildDirty></PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>N5BuildTip</_Parameter1><_Parameter2>$(N5BuildTip)</_Parameter2></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>N5BuildDirty</_Parameter1><_Parameter2>$(N5BuildDirty)</_Parameter2></AssemblyAttribute>
+  </ItemGroup>
+</Target>
+</Project>

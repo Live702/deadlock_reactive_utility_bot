@@ -1,0 +1,9 @@
+site	kind	target	instruction
+1807aac05	direct-call	180e202f0	CALL 0x180e202f0
+1807aac47	direct-call	180615e90	CALL 0x180615e90
+1807aac60	outgoing-jump	180d2cd50	JMP 0x180d2cd50
+1807aac71	direct-call	180e202f0	CALL 0x180e202f0
+1807aac8e	direct-call	1805efdd0	CALL 0x1805efdd0
+1807aacb0	direct-call	1807febc0	CALL 0x1807febc0
+1807aaccf	direct-call	180848cc0	CALL 0x180848cc0
+1807aad2a	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xd68]

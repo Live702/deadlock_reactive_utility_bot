@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "/home/{username}/tools/ghidra-12.2/support/analyzeHeadless",
+    "/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/projects",
+    "NativeBotBounded",
+    "-process",
+    "server.dll",
+    "-noanalysis",
+    "-max-cpu",
+    "2",
+    "-scriptPath",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts",
+    "-log",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/headless-dispatch.log",
+    "-scriptlog",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts-dispatch.log",
+    "-postScript",
+    "SeedGraphBodies.java",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/dispatch-functions.tsv",
+    "-postScript",
+    "ExportGraph.java",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/dispatch-functions.tsv",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/exports-dispatch"
+  ],
+  "reason": "n8 new verified think/scheduler anchors; n4 PhysicsSimulate path predicate"
+}

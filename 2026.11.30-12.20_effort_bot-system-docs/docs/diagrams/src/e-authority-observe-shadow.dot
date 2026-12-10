@@ -1,0 +1,20 @@
+// Authority diagram, mode 3: observe / shadow (N5_OBSERVE_FIXTURE=1, N5_NATIVE_BRAIN_OBSERVE=1, N5_VALVE_REPLICA=1).
+// Runs 143-166 (REF series). Source: FirstBot/FirstBot.ObserveFixture.cs:6-15; FirstBot/NativeBrainObserver.cs:7-15.
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.8, labelloc=t,
+         label="Mode 3: observe / shadow. Valve decides and executes; the replica runs beside it and only logs."];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a5568"];
+  subgraph cluster_valve { label="Valve native bot (AI ON)"; style="rounded,filled"; fillcolor="#fff7e6"; color="#b7791f";
+    v [label="Decides + executes all mechanics", fillcolor="#fde8c8"];
+  }
+  subgraph cluster_ours { label="Our plugin (read-only)"; style="rounded,dashed"; color="#718096";
+    o [label="NativeBrainObserver\nschedule, task, m_hEnemy,\noffset fields (+0x1714 etc.)"];
+    r [label="Replica shadow\n(strict + assumed schedule,\nreplica enemy)"];
+    j [label="Evidence journal rows\n(N5_NATIVE_BRAIN_OBSERVE)"];
+  }
+  v -> o [label="Marshal.Read*, schema reads", style=dotted];
+  o -> r [label="facts"];
+  r -> j; o -> j;
+  r -> v [label="no write path\n(CONTROL off)", style=invis];
+}

@@ -1,0 +1,34 @@
+[
+  {
+    "path": "2026.11.24-18.48_user-thinking_deadlock-bot-project.md",
+    "sha256": "04d92099477ed76d35a16163beb44e16022385313a37de73e3198f3f0926b12f"
+  },
+  {
+    "path": "2026.11.25-20.32_user-thinking_why-reactive-utility.md",
+    "sha256": "ee792882c859f2b4c6e4ef04f2449810a265e97d46a6b2dfd45dcc0a9653d85d"
+  },
+  {
+    "path": "2026.11.25-20.32_user-thinking_developing-architecture-and-strategy.md",
+    "sha256": "98f019c883af9c9e204f5628e0f24cfd78118af6f6436412e481e4e0e4d3b9be"
+  },
+  {
+    "path": "2026.11.24-21.01_user-thinking_deadlock-meta.md",
+    "sha256": "b71864cee3340278cda055dd68392225e20c168e296fe071b72b78c581c87ee5"
+  },
+  {
+    "path": "2026.11.25-00.28_user-thinking_deadlock-roaming-rules.md",
+    "sha256": "ef2477ee617ba49665041261be08e42d499c7a13fa799bd3def300593df95521"
+  },
+  {
+    "path": "2026.11.25-20.37_effort_reactive-utility-architecture/architecture/2026.11.25-21.20_reference_reactive-utility-architecture-v2.md",
+    "sha256": "3d2e09c069341cee482e57f218a1b78d0fd36662cba6751a173a7158f3edd720"
+  },
+  {
+    "path": "2026.11.25-20.37_effort_reactive-utility-architecture/scenarios/2026.11.25-21.16_reference_scenario-catalogue-v1.md",
+    "sha256": "8d19cb2269313a51236f95aa85f480009885ca69b7268ace92c88d5da019b04d"
+  },
+  {
+    "path": "2026.11.25-20.37_effort_reactive-utility-architecture/meta-breakdown/2026.11.25-20.45_meta-breakdown_decisions-considerations.md",
+    "sha256": "bbb558663d449ca4b530e86abdbd0f4871c880c1193bfa5f1e76d3c980b703aa"
+  }
+]

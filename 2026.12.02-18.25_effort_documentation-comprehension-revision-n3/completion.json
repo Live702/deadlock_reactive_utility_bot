@@ -1,0 +1,35 @@
+{
+  "completed_at": "2026-12-02T19:04:41",
+  "viewer": "http://127.0.0.1:8021/",
+  "tone_guide": ".super/reference/D143_documentation-tone-guide.md",
+  "reader_facing_pass": "D00-D10 and current reference pages141-151; original source records retained",
+  "new_deliverables": [
+    "tone guide",
+    "diagram atlas and six SVGs",
+    "Alphalisk handover guide",
+    "versioned equations and worked calculations",
+    "consolidated runs and learnings",
+    "aim evidence tables",
+    "coding-assistant startup guide",
+    "{other-project} Reader package and human installation guide"
+  ],
+  "checks": [
+    "six existing viewer checks pass",
+    "22 current pages rendered in Windows Edge with IDs/navigation/source gutters",
+    "197 local links resolve",
+    "all152numberedMarkdownfiles served",
+    "243oldaliases point to existing canonical files",
+    "source metadata disclosure preserves visible gutter and accessible summary",
+    "reader11offlineunitchecks and extension assets verified",
+    "vendor notices and old tone guide preserved"
+  ],
+  "peer_review": "N2 content review closed2026.12.02-18.55.13; accessible-summary defect fixed and checked after18.57review",
+  "evidence_files": [
+    "final-static-checks.json",
+    "final-browser-checks.json",
+    "metadata-accessibility-checks.json",
+    "filename-cleanup.json"
+  ],
+  "game_engineering_resumed": false,
+  "published_or_pushed": false
+}

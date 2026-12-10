@@ -1,0 +1,4 @@
+site	kind	target	instruction
+18080412a	direct-call	1828cd2bc	CALL 0x1828cd2bc
+18080413f	direct-call	1828cd6b8	CALL 0x1828cd6b8
+18080414b	direct-call	1828cd250	CALL 0x1828cd250

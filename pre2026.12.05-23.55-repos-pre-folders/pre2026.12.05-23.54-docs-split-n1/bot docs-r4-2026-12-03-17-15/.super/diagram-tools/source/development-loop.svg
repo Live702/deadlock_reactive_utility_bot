@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1070" viewBox="0 0 1000 1070" role="img"><title>Alphalisk development loop: from intended behavior and observed problems to the next change</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#35465e"/></marker></defs>
+<rect width="1000" height="1070" fill="white"/>
+<style>text{font-family:Arial,sans-serif;fill:#1b293e}.t{font-size:17px;font-weight:600}.s{font-size:15px;font-weight:600}.title{font-size:22px;font-weight:700}.pill{font-size:15px;font-weight:600;fill:#2b5d8f}</style>
+<text class="title" x="500" y="26" text-anchor="middle">Alphalisk development loop</text>
+<rect x="320.0" y="50" width="360" height="56" rx="12" fill="#fff7ed" stroke="#c2751a" stroke-width="2" stroke-dasharray="6 4"/>
+<text class="t" x="500" y="84.0" text-anchor="middle">Intended behavior and observed problems</text>
+<path d="M500 106 V170" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<path d="M500 130 H175" fill="none" stroke="#35465e" stroke-width="2"/>
+<path d="M175 130 V170" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<path d="M500 130 H825" fill="none" stroke="#35465e" stroke-width="2"/>
+<path d="M825 130 V170" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="30.0" y="170" width="290" height="76" rx="12" fill="#ecfdf5" stroke="#2f8f6b" stroke-width="2"/>
+<text class="s" x="175" y="192.0" text-anchor="middle">Decision and scoring gaps</text>
+<text class="s" x="175" y="214.0" text-anchor="middle">utility weights, thresholds,</text>
+<text class="s" x="175" y="236.0" text-anchor="middle">missing or wrong rules</text>
+<rect x="355.0" y="170" width="290" height="76" rx="12" fill="#ecfdf5" stroke="#2f8f6b" stroke-width="2"/>
+<text class="s" x="500" y="192.0" text-anchor="middle">Aim and movement gaps</text>
+<text class="s" x="500" y="214.0" text-anchor="middle">controller behavior that</text>
+<text class="s" x="500" y="236.0" text-anchor="middle">does not look or play right</text>
+<rect x="680.0" y="170" width="290" height="76" rx="12" fill="#ecfdf5" stroke="#2f8f6b" stroke-width="2"/>
+<text class="s" x="825" y="192.0" text-anchor="middle">Game-interface gaps</text>
+<text class="s" x="825" y="214.0" text-anchor="middle">state capture, bot control,</text>
+<text class="s" x="825" y="236.0" text-anchor="middle">how our code reaches the game</text>
+<path d="M175 246 V276 H500" fill="none" stroke="#35465e" stroke-width="2"/>
+<path d="M825 246 V276 H500" fill="none" stroke="#35465e" stroke-width="2"/>
+<path d="M500 246 V300" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="290.0" y="300" width="420" height="64" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="t" x="500" y="327.0" text-anchor="middle">Coordinating agent scopes the change</text>
+<text class="t" x="500" y="349.0" text-anchor="middle">and assigns an owner</text>
+<path d="M500 364 V392" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="290.0" y="392" width="420" height="64" rx="12" fill="#ecfdf5" stroke="#2f8f6b" stroke-width="2"/>
+<text class="t" x="500" y="419.0" text-anchor="middle">Implementing agent builds the change</text>
+<text class="t" x="500" y="441.0" text-anchor="middle">and records research, specs and configuration</text>
+<path d="M500 456 V480" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="410.0" y="480" width="180" height="28" rx="12" fill="#e8f1fb" stroke="#9db8d6" stroke-width="2"/>
+<text class="pill" x="500" y="500.0" text-anchor="middle">Deploy and retest</text>
+<path d="M500 508 V532" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="350.0" y="532" width="300" height="56" rx="12" fill="#dbeafe" stroke="#477ab0" stroke-width="2"/>
+<text class="t" x="500" y="566.0" text-anchor="middle">Start a game run</text>
+<path d="M500 588 V612 H250" fill="none" stroke="#35465e" stroke-width="2"/>
+<path d="M250 612 V640" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<path d="M500 612 H750" fill="none" stroke="#35465e" stroke-width="2"/>
+<path d="M750 612 V640" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="100.0" y="640" width="300" height="64" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="s" x="250" y="667.0" text-anchor="middle">Attending developer plays</text>
+<text class="s" x="250" y="689.0" text-anchor="middle">and gives observations</text>
+<rect x="600.0" y="640" width="300" height="64" rx="12" fill="#f5f3ff" stroke="#7c5cc4" stroke-width="2"/>
+<text class="s" x="750" y="667.0" text-anchor="middle">Run harness records</text>
+<text class="s" x="750" y="689.0" text-anchor="middle">configuration and game state</text>
+<path d="M250 704 V780" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="100.0" y="780" width="300" height="56" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="s" x="250" y="803.0" text-anchor="middle">Attending developer</text>
+<text class="s" x="250" y="825.0" text-anchor="middle">concludes the run</text>
+<path d="M750 704 V740" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<path d="M620 754 V826 A130 14 0 0 0 880 826 V754" fill="#f5f3ff" stroke="#7c5cc4" stroke-width="2"/>
+<ellipse cx="750" cy="754" rx="130" ry="14" fill="#f5f3ff" stroke="#7c5cc4" stroke-width="2"/>
+<text class="s" x="750" y="788" text-anchor="middle">Run records</text>
+<text class="s" x="750" y="808" text-anchor="middle">configuration, game state,</text>
+<text class="s" x="750" y="828" text-anchor="middle">timestamps, observations</text>
+<path d="M250 836 V872 H500" fill="none" stroke="#35465e" stroke-width="2"/>
+<path d="M750 840 V872 H500" fill="none" stroke="#35465e" stroke-width="2"/>
+<path d="M500 872 V900" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="310.0" y="900" width="380" height="64" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="t" x="500" y="927.0" text-anchor="middle">Reviewer checks the change</text>
+<text class="t" x="500" y="949.0" text-anchor="middle">against the records</text>
+<path d="M500 964 V992" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="310.0" y="992" width="380" height="56" rx="12" fill="#fff7ed" stroke="#c2751a" stroke-width="2"/>
+<text class="t" x="500" y="1026.0" text-anchor="middle">Findings guide the next change</text>
+<path d="M310 1020 H14 V78 H320" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#a)"/>
+</svg>

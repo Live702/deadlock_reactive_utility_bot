@@ -1,0 +1,21 @@
+[
+  {
+    "document": "D03_2026.12.02-00.25_helper_ch03a-homebrew-pathing-and-movement.md",
+    "local_links": 13,
+    "pending_links": [
+      ".super/reference/D147_runs-and-learnings.md"
+    ],
+    "http": 200,
+    "words": 1405
+  },
+  {
+    "document": "D04_2026.12.02-00.25_helper_ch03b-homebrew-pathing-and-movement-run-history.md",
+    "local_links": 11,
+    "pending_links": [
+      ".super/reference/D147_runs-and-learnings.md",
+      ".super/reference/D147_runs-and-learnings.md"
+    ],
+    "http": 200,
+    "words": 2314
+  }
+]

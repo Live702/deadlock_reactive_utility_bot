@@ -1,0 +1,43 @@
+{
+  "retrieved": "2026.11.26-00.12",
+  "kind": "release metadata only; archive assets NOT downloaded",
+  "releases": [
+    {
+      "api_url": "https://api.github.com/repos/NationalSecurityAgency/ghidra/releases/tags/Ghidra_12.2_build",
+      "release_page": "https://github.com/NationalSecurityAgency/ghidra/releases/tag/Ghidra_12.2_build",
+      "tag": "Ghidra_12.2_build",
+      "published_at": "2026-10-22T08:31:12Z",
+      "body": "* [What's New](https://github.com/NationalSecurityAgency/ghidra/blob/Ghidra_12.2_build/Ghidra/Configurations/Public_Release/src/global/docs/WhatsNew.md)\r\n* [Change History](https://github.com/NationalSecurityAgency/ghidra/blob/Ghidra_12.2_build/Ghidra/Configurations/Public_Release/src/global/docs/ChangeHistory.md)\r\n* [Getting Started](https://github.com/NationalSecurityAgency/ghidra/blob/Ghidra_12.2_build/GhidraDocs/GettingStarted.md)\r\n* SHA-256: `2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67`",
+      "assets": [
+        {
+          "name": "ghidra_12.2_PUBLIC_20261016.zip",
+          "url": "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip",
+          "size": 569712708,
+          "digest": "sha256:2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67"
+        }
+      ]
+    },
+    {
+      "api_url": "https://api.github.com/repos/adoptium/temurin25-binaries/releases/tags/jdk-25.0.5.1%2B2",
+      "release_page": "https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2",
+      "tag": "jdk-25.0.5.1+2",
+      "published_at": "2026-11-18T19:34:09Z",
+      "body": "Official Eclipse Temurin Release of jdk-25.0.5.1+2",
+      "assets": [
+        {
+          "name": "OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz",
+          "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz",
+          "size": 141362230,
+          "digest": "sha256:760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0"
+        },
+        {
+          "name": "OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz.sha256.txt",
+          "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz.sha256.txt",
+          "size": 117,
+          "digest": "sha256:14ec073a323c47b88dc313731522bacdebdc821b5fbdafeb47883e4bf9a13e0c"
+        }
+      ]
+    }
+  ],
+  "jdk_checksum_text": "760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0  OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz"
+}

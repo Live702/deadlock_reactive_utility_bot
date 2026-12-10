@@ -1,0 +1,131 @@
+**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)
+**Author:** /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs
+**Created:** 2026.12.02-18.36
+**Updated:** 2026.12.02-18.52
+**Purpose:** Reference tables behind chapter 5: the aim systems' code, constants, fixes, runs and open questions, with exact figures and sources.
+**Audience:** The developer who wants to check or continue the aim work described in chapter 5.
+**PII Exposure:** 0
+**Machine Exposure:** 1 (Author root path, required by the header interface)
+
+```tags
+RM.doc.kind: reference
+RM.lifecycle.stage: draft
+RM.prov.author: n2 (Claude Opus 5.5); revised after independent review by n3 (Codex), 2026.12.02-18.43
+RM.prov.grounding: code-r2 at bb8d7f0 and branch n1/aim-reconstruct (eac6877), read by n2; commit messages read by n2; the run register (D23) and run ledger (D10); the handover state (D09); team research notes and the engine-lessons log as quoted in the earlier chapter 5; no new run was made
+```
+
+# Aim evidence reference
+
+This page supports [chapter 5](../../D05_2026-12-02-00-25_helper_ch05-homebrew-aim.md) with exact values and their sources. Labels follow the [Contents](../../D00_00_README.md) scheme: **TESTED** for a count from a named game run, **SUPPORTED** for code, offline checks or team reports not recomputed here, and **UNKNOWN** where the records do not settle a question. Commit identifiers refer to the `code-r2` repository in the bot folder.
+
+**Terms.** A trace is a collision query along a ray; its mask selects blocking layers, and start-solid means it began inside a blocking volume. A weapon cycle is the interval between shots. Pitch is the vertical view angle and yaw the horizontal angle. A view cone is the angular region in which firing is allowed; its dot threshold compares facing and target directions. A convar is a named engine setting. A native adapter calls compiled game code; a reconstruction calculates in our own copied implementation. A guard readback records an AI-switch value and does not by itself show that the native brain update stopped.
+
+## 1. Where the code lives
+
+| System | Main files | Branch or commit | Switch |
+|---|---|---|---|
+| From-scratch aim and firing | `FirstBot/LeashFiringAuthority.cs`; custom sight work | 73ff61d (2026-11-25), c4addd6 (2026-11-26) | Superseded; no current switch recorded |
+| Option B aim | `FirstBot/Decision/Motor/ValveAimMotor.cs`, `FirstBot/LeashingNativeController.BAim.cs`; tests in `tests/BAim.Tests` | first commit 22f57b9 (2026-11-28); read at bb8d7f0 | `N5_B_AIM=1`, default off |
+| Valve's native aim, used by CONTROL runs | `FirstBot/LeashingNativeController.NativeAim.cs`, `FirstBot/LeashAiGuard.cs` | bb8d7f0 | `N5_LEASH_NATIVE_AIM=1` |
+| Direct native aim adapter, run 184 | `native/botcore/src/valve_aim.cpp`, `valve_aim.h`; test `native/botcore/tests/valve_aim_test.cpp` | commit e6db99f on branch `n1/native-bridge-3f7f431` (head bb8d7f0, 2026-11-30) | `N1_NATIVE_AIM=1` calls Valve's original; default off (source: that commit's native README) |
+| Native aim reconstruction | `native/botcore/src/aim_reconstruct_stage.cpp` and copied calculation helpers | branch `n1/aim-reconstruct`, retained head `eac6877` | `N1_AIM_RECONSTRUCT_COMPARE`, `N1_AIM_RECONSTRUCT_DRIVE` or `N1_AIM_RECONSTRUCT_OBSERVE`; distinct modes, default off |
+
+The CONTROL launcher refuses to start replica control unless Valve's aim is on: `FirstBot/ReplicaControl.cs` line 230 calls `ReplicaSeating.LaunchRefusal` with `LeashAiGuard.NativeAim` (SUPPORTED, read by n2).
+
+**SUPPORTED, source-mode distinction:** compare mode captures the original call and checks our copy while the original still drives. Drive mode uses the reconstructed calculation, holds outside its reconstructed slice and was not demonstrated through a match. Observe mode instruments pure-Valve bots without owning their inputs. The compare/observe capture code uses native hooks; its presence in source does not mean the previously held instrumented run occurred.
+
+## 2. Option B constants
+
+All defaults are from `ValveAimProfile` in `ValveAimMotor.cs` at bb8d7f0. The source column repeats the code header (lines 15 to 22) and commit e7fc459, "Valve 6882 defaults documented by source". SUPPORTED, read in code. Nobody has measured whether these values reproduce Valve's in-game behavior.
+
+| Constant | Default | Meaning | Source given in code |
+|---|---|---|---|
+| `TurnRateDegrees` | 15 | Pitch moves at most this many degrees per update | Valve `m_flTurnRate`, run 109 parity work |
+| `YawRateMultiplier` | 10 | Yaw moves at most 10 × 15 degrees per second | Valve's approach-angle call, run 109 |
+| `AimHeightFraction` | 0.75 | Aim point is the target origin plus 0.75 of its eye height | teammate description of Valve 6882 |
+| `HeroReactionSeconds` | 0.75 | Delay before firing on a newly acquired hero; the view turns meanwhile | `citadel_bot_brain_enemy_reaction_time`, read live in run 105 |
+| `ShotErrorDegrees` | 3 | Amplitude of the random per-shot offset applied to pitch and yaw | medium `attack_enemies_inaccuracy` at default difficulty 1, read live in run 105 |
+| `NonHeroErrorDivisor` | 6 | Shot error is divided by 6 against non-heroes | teammate description |
+| `FireConeDot` | 0.9 | Attack is held only while the view lies inside this cone | teammate description |
+| `HeadChance` | 0 | Chance of aiming at the eye instead | build 6882 has no head roll, per the header |
+| `LeadSeconds` | 0 | No lead on moving targets | build 6882 never reads target velocity, per the header |
+| Threat and distance error scales | 1 | Not implemented as separate values | unauthored, never read (UNKNOWN in Valve) |
+
+Run 105 ran on build 6880, according to the register, while the header labels these defaults as build 6882 values. Whether those convar values differ between the two builds is UNKNOWN. Header line 5 still says the non-description constants are "developer priors". The earlier handover state also called the shot error and head chance "our guesses". Those comments predate commit e7fc459, which tied the defaults to the live reads above.
+
+## 3. Option B bugs found in play
+
+All of these were fixed on 2026-11-28. The fixes are SUPPORTED by commit messages read by n2; the runs named in the code comments are SUPPORTED by those comments.
+
+| Commit | Time | Defect | Effect before the fix |
+|---|---|---|---|
+| a6bbdd3, ef06a85 | 04:44 | Attack bit was tied to the decision tick, not to the first input callback that consumed the intent | Attack presses were often lost |
+| fef4d2d | 05:13 | Fire ray and aim ended at the target's feet | Aim and sight checks used the wrong point |
+| 4ce32ed | 05:27 | Base wrapper types made the hero and trooper checks always false | Hero-specific reaction and error rules never applied |
+| ad8ee41 | 05:40 | Pitch tracked the native eye angles, which include weapon punch | Recoil fed back until the view reached its vertical limit of −89 degrees |
+| ce1480f (in-file comment) | 04:44 | View was frozen during the reaction delay | Run 107 recorded 27 percent "OutsideFov" at the field-of-view gate |
+| 9fce307 | 07:12 | Shot offset re-rolled on almost every settled tick | Run 115 showed the view shaking by ±3 degrees per tick and the fire gate lagging one tick |
+
+After 9fce307, the offset re-rolls only when the view has settled on the previous offset and a full weapon cycle has passed (`ValveAimMotor.cs` lines 80 to 92). Header lines 9 to 10 and 20 to 21 still describe only the settle condition.
+
+Offline tests: n2 counted 23 test attributes in `tests/BAim.Tests` (18 in `ValveAimMotorTests.cs`, 5 in `FireBitDeliveryTests.cs`). The feature matrix gives 25 cases. The difference is not explained in the records.
+
+## 4. Option B matches
+
+All five runs used Option B with our code moving, aiming and firing. The recorded AI switches were off on build 6882; native pathing and scheduler involvement were not removed, so this was not proof of a stopped native brain. Each ended naturally (TESTED, run register D23 lines 52 to 56).
+
+| Run | Start (2026-11-28) | Commit | Winner and length | AI guard readbacks off |
+|---|---|---|---|---|
+| 109 | 05:16 | 84adc00 | Sapphire, 1,109 s | 224 of 224 |
+| 125 | 09:54 | 6d0eee5 | Sapphire, 1,340 s | 276 of 276 |
+| 127 | 10:34 | b9562a5 | Amber, 1,286 s | not recorded |
+| 130 | 11:11 | abb04cb | Amber, 1,176 s | 238 of 238 |
+| 133 | 12:31 | 5512499 | Amber, 1,518 s (frozen demo build) | not recorded |
+
+Run 134, the live USER demonstration on the same frozen build as run 133, stopped with an error after 937 s without a game end (TESTED, D23 line 57). None of these runs measured hit rate, damage per shot or time on target against Valve's bots. Option B's combat accuracy is UNKNOWN.
+
+## 5. From-scratch sight evidence
+
+These figures come from the team notes quoted in the earlier chapter 5, which is preserved in the effort folder named in this page's header. n2 did not recompute them.
+
+| Finding | Run | Figures | Label |
+|---|---|---|---|
+| Offline checks of the custom firing sight | c4addd6 | 339 model, 129 decision and 340 leash scoring checks, plus 11 leash-report tests, all passing; the note says they establish "classification and math, not successful native shots" | SUPPORTED |
+| Few enemies admitted | 6 | Enemy troopers seen in 214 and 255 raw snapshots, nearest about 163 and 483 units, yet absent from the plan; 214,372 and 245,646 native traces; 269,267 and 404,871 calls cut by the trace quota; "neither the exact blocker nor a single sufficient behavioral fix can be established" | SUPPORTED |
+| Trigger volumes in the mask (engine lesson EL001) | 7, 7b | Run 7: 3,209 of 3,209 sampled traces started solid. Run 7b, 90 s window, after excluding trigger layers: 197 start-solid, 2,273 blocked, 532 clear, 293 target | TESTED |
+| Friendly filter (EL003) | 7b | All 60 friendly Guardian shapes in the firing queries passed the friendly-team exclusion | TESTED |
+| Map markup (EL002) | 7b | All 223 markup refusals were outgoing view rays; 155 map annotations identified | SUPPORTED |
+
+## 6. Reconstruction comparisons and the separate direct-call runs
+
+| Evidence | Figures | Label |
+|---|---|---|
+| Three aim helpers against Valve's compiled code | Equal bit for bit over 2,022,420 cases | SUPPORTED (retained offline-comparison report, summarized in the handover state) |
+| Rebuilt aim update | 197,838 of 197,838 completed calls equal | SUPPORTED (same source) |
+| Direct call to Valve's original: run 184, commit e6db99f, bridge branch `n1/native-bridge-3f7f431` | 600 s; Valve's aim routine called 402,889 times with no fault; yaw within 0.01 degrees of our target at the 90th percentile; server at half speed (0.50), cause inferred as console logging; bots stationary, firing disabled | SUPPORTED ([ledger, runs 183–187](../../D10_2026-12-01-18-24_helper_run-ledger.md#4-runs-183-to-187)) |
+| Runs 185 and 186, pure-Valve benchmarks | Valve's bots settle at 70.4 units of aim height against the bridge's 70.5; in motion, Valve's median yaw error is 2.2 degrees with 15.9 percent of samples settled | SUPPORTED ([ledger, runs 183–187](../../D10_2026-12-01-18-24_helper_run-ledger.md#4-runs-183-to-187)) |
+
+Runs 185 and 186 compare moving, firing Valve bots with the stationary, non-firing bridge bots of run 184. They support agreement on the aim point only, not on tracking.
+
+Run 184 did not run the reconstructed aim calculation as the bot's aiming controller. It exercised Valve's original through our adapter; the first two rows above concern separate offline comparisons of our copied calculation.
+
+## 7. Play-quality and direction records
+
+| Record | Content | Label |
+|---|---|---|
+| Run 5, 2026-11-26 01:45, commit b3db599, build 6868 | Our utility brain moving and Valve aiming (`LEASH_NATIVE_AIM=1`); exited at 516 s. USER called it "the first lifelike build" | Configuration SUPPORTED (D23 line 37); quality USER judged |
+| [D79](../user-records/D79_2026-11-28-12-52_user-thinking_valve-brain-replica.md) | USER's directive to build a faithful replica of Valve's brain | SUPPORTED |
+| [D52](../user-records/D52_2026-11-30-13-58_user-thinking_valve-code-yes-brain-benchmark-only.md) | USER's ruling: Valve's execution code yes, Valve's brain only as a benchmark | SUPPORTED |
+
+## 8. Open questions
+
+| Question | Why it matters | Status |
+|---|---|---|
+| Does Option B hit as often as Valve's aim in the same fights? | It is the only aim of our own that plays whole matches | UNKNOWN; never measured |
+| What are Valve's threat and distance error scales? | Option B sets both to 1 | UNKNOWN; never read |
+| Do the build-6880 convar reads hold for build 6882 and later? | The defaults depend on them | UNKNOWN |
+| Were the sight defects from runs 6 to 7b fully resolved? | Any revived from-scratch aim depends on sight | UNKNOWN; last records leave them open |
+| Do real bullets pass friendly buildings? | It decides the correct friendly filter | UNKNOWN |
+| Does the native reconstruction aim well while moving and firing? | Its copied aim calculation has not driven a moving, firing match; run 184 called the original routine instead | UNKNOWN; no such run |
+
+Back to [chapter 5](../../D05_2026-12-02-00-25_helper_ch05-homebrew-aim.md) · [Contents](../../D00_00_README.md)

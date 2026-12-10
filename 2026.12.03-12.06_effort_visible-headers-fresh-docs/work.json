@@ -1,0 +1,22 @@
+{
+  "effort": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.12.03-12.06_effort_visible-headers-fresh-docs",
+  "current": "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs",
+  "fresh": "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r3-2026-12-03-12-06",
+  "headers_added": [
+    "D00_00_README.md",
+    ".super/D15_00_README.md",
+    ".super/pre2026.12.01-18.17/D80_00_README.md",
+    ".super/pre2026.12.01-18.24/D90_00_README.md",
+    ".super/pre2026.12.01-23.15/D102_00_README.md",
+    ".super/pre2026.12.01-23.16/D103_00_README.md",
+    ".super/pre2026.12.01-23.18/D105_00_README.md",
+    ".super/pre2026.12.01-23.25/D110_00_README.md",
+    ".super/pre2026.12.02-00.25/D113_00_README.md",
+    ".super/pre2026.12.02-00.35/D130_00_README.md",
+    ".super/pre2026.12.02-00.56-ch02-relink/D136_00_README.md",
+    ".super/user-records/D18_00_README.md",
+    ".super/system-docs-r2/native-bridge/D17_00_README.md"
+  ],
+  "current_url": "http://127.0.0.1:8021/",
+  "fresh_url": "http://127.0.0.1:8023/"
+}

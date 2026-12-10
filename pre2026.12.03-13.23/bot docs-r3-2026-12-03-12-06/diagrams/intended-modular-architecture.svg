@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="780" viewBox="0 0 1000 780" role="img" aria-labelledby="title description"><title id="title">Separate deciding from carrying out the decision</title><desc id="description">Intended modular architecture • conceptual responsibilities, not process or memory boundaries</desc><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8" fill="#34445c"/></marker></defs><style>text{font-family:Arial,Helvetica,sans-serif;fill:#182438;font-size:18px}.title{font-size:25px;font-weight:700}.sub{font-size:15px;fill:#526078}.label{font-size:15px;fill:#34445c;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}.head{font-size:19px;font-weight:700}.note{font-size:16px}</style><rect width="100%" height="100%" fill="#fff"/>
+<text x="500" y="34" class="title" text-anchor="middle">Separate deciding from carrying out the decision</text>
+<text x="500" y="62" class="sub" text-anchor="middle">Intended modular architecture • conceptual responsibilities, not process or memory boundaries</text>
+<rect x="40" y="105" width="920" height="80" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="500.0" y="134" class="head" text-anchor="middle">Game facts available to the bot</text>
+<text x="500.0" y="163" class="" text-anchor="middle">Team sight, public state, and feedback from the actions already being executed</text>
+<rect x="40" y="280" width="230" height="125" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="155.0" y="309" class="head" text-anchor="middle">Perception</text>
+<text x="155.0" y="338" class="" text-anchor="middle">Collect and organize facts</text>
+<text x="155.0" y="361" class="" text-anchor="middle">into a decision snapshot</text>
+<rect x="365" y="280" width="270" height="125" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="500.0" y="309" class="head" text-anchor="middle">Reactive utility</text>
+<text x="500.0" y="338" class="" text-anchor="middle">Build and score actions</text>
+<text x="500.0" y="361" class="" text-anchor="middle">Choose a goal and target</text>
+<rect x="730" y="280" width="230" height="125" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="845.0" y="309" class="head" text-anchor="middle">Chosen intent</text>
+<text x="845.0" y="338" class="" text-anchor="middle">Where to go</text>
+<text x="845.0" y="361" class="" text-anchor="middle">What to engage</text>
+<polyline points="155,185 155,280" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="155" y="237" class="label" text-anchor="middle">queries and observations</text>
+<polyline points="270,342 365,342" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="317" y="326" class="label" text-anchor="middle">snapshot</text>
+<polyline points="635,342 730,342" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="683" y="326" class="label" text-anchor="middle">intent</text>
+<rect x="595" y="480" width="365" height="145" rx="15" fill="#f0faf4" stroke="#73a185" stroke-width="1.5"/>
+<text x="777.5" y="510" class="head" text-anchor="middle">Execution adapters</text>
+<rect x="615" y="530" width="150" height="72" rx="12" fill="#fff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="690.0" y="559" class="head" text-anchor="middle">Movement</text>
+<rect x="790" y="530" width="150" height="72" rx="12" fill="#fff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="865.0" y="559" class="head" text-anchor="middle">Aim</text>
+<polyline points="845,405 845,480" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="845" y="450" class="label" text-anchor="middle">typed goal / target</text>
+<rect x="40" y="510" width="430" height="115" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="255.0" y="539" class="head" text-anchor="middle">Engine player-input path</text>
+<text x="255.0" y="568" class="" text-anchor="middle">Movement axes, view angles and button bits</text>
+<text x="255.0" y="591" class="" text-anchor="middle">drive the pawn through the normal game code</text>
+<polyline points="595,566 470,566" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="533" y="546" class="label" text-anchor="middle">input commands</text>
+<polyline points="255,625 255,696 22,696 22,145 40,145" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="150" y="727" class="label" text-anchor="middle">resulting game state</text>
+<text x="500" y="758" class="note" text-anchor="middle">Adapters can change without changing which action the utility model prefers.</text>
+</svg>

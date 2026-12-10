@@ -1,0 +1,21 @@
+{
+  "checked": 358,
+  "missing": [
+    {
+      "page": ".super/2026.12.01-18.24_helper_run-register-detail.md",
+      "target": "../chapters/07_status-and-evidence.md"
+    },
+    {
+      "page": ".super/2026.12.01-18.24_helper_run-register-detail.md",
+      "target": "04_flags-and-modes.md"
+    },
+    {
+      "page": ".super/2026.12.01-18.24_helper_run-register-detail.md",
+      "target": "../chapters/07_status-and-evidence.md"
+    },
+    {
+      "page": ".super/user-records/2026.11.25-00.28_user-thinking_deadlock-roaming-rules.md",
+      "target": "command/mailbox/to-codex/2026.11.25-00.26.22_claude-command-1_667259.md"
+    }
+  ]
+}

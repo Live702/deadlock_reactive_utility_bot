@@ -1,0 +1,286 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="5040" viewBox="0 0 1440 5040" role="img" aria-labelledby="title desc">
+<title id="title">Alphalisk development flow, expanded review rows</title>
+<desc id="desc">Top-down flow in three columns: what USER does, what the instances do, and the Markdown records that persist. Dialogue and research build lasting records; ARCH turns intent and requirements into a ticket pool; a chug runs one or more sprints; USER reviews results; new information changes requirements, which ARCH re-plans; otherwise ARCH audits against the intent until it is fulfilled.</desc>
+<defs><marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-teal)"/></marker><marker id="sec" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-blue)"/></marker><marker id="fb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-violet)"/></marker><marker id="diag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-orange)"/></marker><marker id="done" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-moss)"/></marker></defs>
+<style>:root{--background-primary:#171716;--background-secondary:#191716;--background-tertiary:#202322;--background-panel:#303431;--background-elevated:#34332B;--background-hover:#41413A;--background-inset:#111817;--border-subtle:#343B35;--border-default:#55564E;--border-emphasis:#806047;--border-blue:#485D75;--border-green:#687D58;--text-primary:#E9E0CA;--text-secondary:#C9BEA5;--text-muted:#A89A78;--text-subtle:#85847A;--text-disabled:#62635C;--text-inverted:#171716;--accent-burgundy:#713D48;--accent-red:#A34F45;--accent-rose:#BD827A;--accent-gold:#B49759;--accent-mustard:#C3A65C;--accent-orange:#C17B45;--accent-copper:#A66E51;--accent-olive:#777A4B;--accent-moss:#687D58;--accent-sage:#91A17A;--accent-weathered-olive:#9AAB79;--accent-deep-teal:#416C69;--accent-teal:#69918A;--accent-blue:#617E94;--accent-slate-blue:#485D75;--accent-deep-blue-gray:#354B59;--accent-muted-violet:#75627F;--accent-violet:#89839A;--accent-dark-violet:#82768B;--accent-tobacco:#806047;--accent-ash:#9C9788;}text{font-family:Inter,"IBM Plex Sans",Arial,sans-serif;fill:var(--text-primary)}.title{font-size:28px;font-weight:700}.sub{font-size:17px;fill:var(--text-secondary)}.eyebrow{font-size:13px;font-weight:700;letter-spacing:1.6px;fill:var(--text-muted)}.lane{font-size:14px;font-weight:700;letter-spacing:1.4px;fill:var(--text-muted)}.head{font-size:19px;font-weight:650}.body{font-size:15px;fill:var(--text-secondary)}.type{font-family:"IBM Plex Mono",Consolas,monospace;font-size:14px;fill:var(--accent-gold)}.el{font-size:13.5px;fill:var(--text-secondary)}.yn{font-size:13.5px;font-weight:700;fill:var(--text-primary)}.e{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.main{stroke:var(--accent-teal);marker-end:url(#main)}.sec{stroke:var(--accent-blue);stroke-dasharray:7 6;marker-end:url(#sec)}.fb{stroke:var(--accent-violet);stroke-dasharray:5 6;marker-end:url(#fb)}.diag{stroke:var(--accent-orange);stroke-dasharray:7 6;marker-end:url(#diag)}.done{stroke:var(--accent-moss);marker-end:url(#done)}</style>
+<rect x="1" y="1" width="1438" height="5038" rx="18" fill="var(--background-primary)" stroke="var(--border-default)"/>
+<text x="40" y="40" class="eyebrow">DEADLOCK BOT / ALPHALISK DEVELOPMENT FLOW</text>
+<text x="40" y="76" class="title">Alphalisk — Ideation and knowledge</text>
+<text x="40" y="104" class="sub">USER changes the design and requirements. ARCH changes the tickets. Records persist so any instance can resume.</text>
+<path d="M32 124H1408" stroke="var(--border-subtle)"/>
+<rect x="40" y="138" width="1360" height="160" rx="14" fill="var(--background-secondary)" stroke="var(--border-subtle)"/>
+<path d="M60 170H106" class="e main"/><text x="116" y="175" class="el">forward work</text>
+<path d="M290 170H336" class="e sec"/><text x="346" y="175" class="el">voice</text>
+<path d="M470 170H516" class="e fb"/><text x="526" y="175" class="el">feedback and records</text>
+<path d="M760 170H806" class="e diag"/><text x="816" y="175" class="el">intent not yet met</text>
+<path d="M1040 170H1086" class="e done"/><text x="1096" y="175" class="el">acceptance path</text>
+<text x="60" y="214" class="body">Gold mono names are Markdown record types. Tickets, sprints, code, tests, runs and replays are work and evidence, not record types.</text>
+<text x="60" y="238" class="body">Subtext names interaction roles or record types. Row and column references sit outside the boxes.</text>
+<text x="60" y="262" class="body">The bot-specific testing loop (root cause, fix, match, annotated review) is drawn separately below.</text>
+<g id="development-flow" transform="translate(0 180)">
+<rect x="40" y="138" width="380" height="4700" rx="14" fill="var(--background-secondary)" stroke="var(--border-subtle)"/>
+<text x="58" y="162" class="lane">C1 / USER · at the desk or away</text>
+<rect x="450" y="138" width="490" height="4700" rx="14" fill="var(--background-secondary)" stroke="var(--border-subtle)"/>
+<text x="468" y="162" class="lane">C2 / INSTANCES · voice, ARCH, available fleet</text>
+<rect x="970" y="138" width="430" height="4700" rx="14" fill="var(--background-secondary)" stroke="var(--border-subtle)"/>
+<text x="988" y="162" class="lane">C3 / RECORDS · persistent project knowledge</text>
+<style>.role{font-family:Consolas,monospace;font-size:13px;fill:var(--text-secondary)}.ref{font-family:Consolas,monospace;font-size:12px;fill:var(--text-subtle)}</style>
+<defs><marker id="fb-start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0L0 5L10 10Z" fill="var(--accent-violet)"/></marker></defs>
+<text x="60" y="190" class="ref">R01 · C1</text>
+<g class="card" id="dialogue" data-bounds="60,200,340,120"><rect x="60" y="200" width="340" height="120" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="60" y="215" width="3" height="90" fill="var(--accent-blue)"/>
+<text x="78" y="230" font-size="19" font-weight="650">Dialogue</text>
+<text x="78" y="256" class="body">Explore goals and observations.</text>
+<text x="78" y="302" class="role" style="font-size:12px">attending developer · phone / Claude Code</text></g>
+<text x="470" y="350" class="ref">R02 · C2</text>
+<g class="card" id="front" data-bounds="470,360,450,120"><rect x="470" y="360" width="450" height="120" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="470" y="375" width="3" height="90" fill="var(--accent-blue)"/>
+<text x="488" y="390" font-size="19" font-weight="650">Voice front and ARCH</text>
+<text x="488" y="416" class="body">Follow the dialogue; coordinate the fleet.</text>
+<text x="488" y="462" class="role">N3 voice front ↔ N1 interlace</text></g>
+<text x="60" y="520" class="ref">R03 · C1</text>
+<g class="card" id="supplied" data-bounds="60,530,340,110"><rect x="60" y="530" width="340" height="110" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="60" y="545" width="3" height="80" fill="var(--accent-blue)"/>
+<text x="78" y="560" font-size="19" font-weight="650">Supply reference material</text>
+<text x="78" y="586" class="body">Add documents from this or other projects.</text>
+<text x="78" y="622" class="role">attending developer · file input</text></g>
+<rect x="452" y="610" width="484" height="1240" rx="18" fill="none" stroke="var(--accent-gold)" stroke-dasharray="7 6"/><text x="470" y="642" class="lane">IDEATION</text>
+<text x="470" y="925" class="ref">C2.1 / reasoning</text><text x="720" y="925" class="ref">C2.2 / investigation</text>
+<text x="470" y="680" class="ref">R04 · C2</text>
+<g class="card" id="discuss" data-bounds="470,690,450,145"><rect x="470" y="690" width="450" height="145" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="470" y="705" width="3" height="115" fill="var(--accent-gold)"/>
+<text x="488" y="720" font-size="19" font-weight="650">Discuss and refine</text>
+<text x="488" y="746" class="body">Explore and challenge the product conception.</text>
+<text x="488" y="766" class="body">Ask the fleet; consult accumulated knowledge.</text>
+<text x="488" y="817" class="role">voice front · ARCH · available fleet</text></g>
+<text x="470" y="960" class="ref">R05 · C2.1</text>
+<g class="card" id="investigate" data-bounds="470,970,210,145"><rect x="470" y="970" width="210" height="145" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="470" y="985" width="3" height="115" fill="var(--accent-gold)"/>
+<text x="488" y="1000" font-size="17" font-weight="650">Research needed?</text>
+<text x="488" y="1026" class="body">USER and agents</text>
+<text x="488" y="1046" class="body">decide together.</text>
+<text x="488" y="1097" class="role">joint discussion</text></g>
+<text x="720" y="960" class="ref">R05 · C2.2</text>
+<g class="card" id="research" data-bounds="720,970,200,175"><rect x="720" y="970" width="200" height="175" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="720" y="985" width="3" height="145" fill="var(--accent-gold)"/>
+<text x="738" y="1000" font-size="17" font-weight="650">Research / tech</text>
+<text x="738" y="1023" font-size="17" font-weight="650">spike</text>
+<text x="738" y="1049" class="body">Investigate the</text>
+<text x="738" y="1069" class="body">assigned question.</text>
+<text x="738" y="1089" class="body">Report findings.</text>
+<text x="738" y="1127" class="role">servitor · researcher</text></g>
+<text x="720" y="1210" class="ref">R06 · C2.2</text>
+<g class="card" id="findings" data-bounds="720,1220,200,150"><rect x="720" y="1220" width="200" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="720" y="1235" width="3" height="120" fill="var(--accent-gold)"/>
+<text x="738" y="1250" font-size="17" font-weight="650">Review findings</text>
+<text x="738" y="1276" class="body">Bring answers into</text>
+<text x="738" y="1296" class="body">the conversation.</text>
+<text x="738" y="1352" class="role">voice · interlace</text></g>
+<text x="470" y="1610" class="ref">R07 · C2</text>
+<g class="card" id="consolidate" data-bounds="470,1620,450,160"><rect x="470" y="1620" width="450" height="160" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="470" y="1635" width="3" height="130" fill="var(--accent-gold)"/>
+<text x="488" y="1650" font-size="19" font-weight="650">Refine and capture direction</text>
+<text x="488" y="1676" class="body">Reconcile answers with USER’s intent.</text>
+<text x="488" y="1696" class="body">Update vision and requirements.</text>
+<text x="488" y="1762" class="role">voice front · ARCH · fleet</text></g>
+<rect id="coe" x="982" y="610" width="406" height="1420" rx="18" fill="var(--background-secondary)" stroke="var(--accent-gold)" stroke-dasharray="7 6"/><text x="1000" y="642" class="head">Center of excellence</text><text x="1000" y="667" class="role">shared project document library</text>
+<text x="998" y="680" class="ref">R04 · C3</text>
+<g class="card" id="conv" data-bounds="998,690,374,145"><rect x="998" y="690" width="374" height="145" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="998" y="705" width="3" height="115" fill="var(--accent-blue)"/>
+<text x="1016" y="720" font-size="19" font-weight="650">Conversation records</text>
+<text x="1016" y="746" class="body">Material, dialogue and USER’s thinking.</text>
+<text x="1016" y="817" class="type">usercontent · baf · user-thinking</text></g>
+<text x="998" y="960" class="ref">R05 · C3</text>
+<g class="card" id="domain" data-bounds="998,970,374,175"><rect x="998" y="970" width="374" height="175" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="998" y="985" width="3" height="145" fill="var(--accent-gold)"/>
+<text x="1016" y="1000" font-size="19" font-weight="650">Domain knowledge</text>
+<text x="1016" y="1026" class="body">Research and specialist findings.</text>
+<text x="1016" y="1046" class="body">Reference material used in the design.</text>
+<text x="1016" y="1127" class="type">research · helper · spec</text></g>
+<text x="998" y="1210" class="ref">R06 · C3</text>
+<g class="card" id="learning" data-bounds="998,1220,374,150"><rect x="998" y="1220" width="374" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="998" y="1235" width="3" height="120" fill="var(--accent-violet)"/>
+<text x="1016" y="1250" font-size="19" font-weight="650">Learnings and redirections</text>
+<text x="1016" y="1276" class="body">Preserved findings that shape</text>
+<text x="1016" y="1296" class="body">the next revision.</text>
+<text x="1016" y="1352" class="type">research · user-thinking · helper</text></g>
+<text x="998" y="1610" class="ref">R07 · C3</text>
+<g class="card" id="vision" data-bounds="998,1620,374,160"><rect x="998" y="1620" width="374" height="160" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="998" y="1635" width="3" height="130" fill="var(--accent-gold)"/>
+<text x="1016" y="1650" font-size="19" font-weight="650">Product vision and requirements</text>
+<text x="1016" y="1676" class="body">Conception, positioning and design intent.</text>
+<text x="1016" y="1762" class="type">user-thinking · helper</text></g>
+<text x="1000" y="1970" class="body">The library grows throughout the work.</text>
+<text x="470" y="2440" class="ref">R11 · C2</text>
+<g class="card" id="mvp" data-bounds="470,2450,450,100"><rect x="470" y="2450" width="450" height="100" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="470" y="2465" width="3" height="70" fill="var(--accent-teal)"/>
+<text x="488" y="2480" font-size="19" font-weight="650">Build an MVP</text>
+<text x="488" y="2506" class="body">A first working build makes scope concrete.</text>
+<text x="488" y="2532" class="role">implementation agents</text></g>
+<text x="60" y="2600" class="ref">R12 · C1</text>
+<g class="card" id="intent" data-bounds="60,2610,340,130"><rect x="60" y="2610" width="340" height="130" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/><rect x="60" y="2625" width="3" height="100" fill="var(--accent-teal)"/>
+<text x="78" y="2640" font-size="19" font-weight="650">Set the intent, give the go</text>
+<text x="78" y="2666" class="body">One sentence in USER’s words;</text>
+<text x="78" y="2686" class="body">USER unleashes the chug.</text>
+<text x="78" y="2722" class="role" style="font-size:12px">attending developer · phone / Claude Code</text></g>
+<path data-from="dialogue" data-to="front" d="M400 260H695V360" class="e sec"/>
+<text x="500" y="252" class="el">speaks</text>
+<path data-from="front" data-to="discuss" d="M695 480V690" class="e main"/>
+<path data-from="supplied" data-to="coe" d="M400 585H1185V610" class="e fb"/>
+<path data-from="discuss" data-to="conv" d="M920 738H998" class="e fb" marker-start="url(#fb-start)"/>
+<path data-from="discuss" data-to="investigate" d="M577 835V970" class="e main"/>
+<path data-from="investigate" data-to="research" d="M680 1042H720" class="e main"/>
+<text x="687" y="1032" class="el">YES</text>
+<path data-from="investigate" data-to="consolidate" d="M577 1115V1620" class="e main"/>
+<text x="587" y="1160" class="el">NO</text>
+<path data-from="research" data-to="findings" d="M820 1145V1220" class="e main"/>
+<path data-from="findings" data-to="discuss" d="M920 1295H930V786H920" class="e fb"/>
+<text x="790" y="885" class="el">refine with findings</text>
+<path data-from="consolidate" data-to="discuss" d="M470 1700H460V786H470" class="e fb"/>
+<text x="470" y="1520" class="el">continue refinement</text>
+<path data-from="ideation" data-to="coe" d="M936 1450H982" class="e fb" marker-start="url(#fb-start)"/>
+<text x="940" y="1430" class="el">consult / enrich</text>
+<path data-from="consolidate" data-to="vision" d="M920 1700H998" class="e fb" marker-start="url(#fb-start)"/>
+<path data-from="consolidate" data-to="mvp" d="M695 1780V2450" class="e main"/>
+<text x="705" y="2410" class="el">current conception</text>
+<path data-from="mvp" data-to="intent" d="M470 2500H230V2610" class="e main"/>
+<text x="280" y="2492" class="el">scope made concrete</text>
+<path data-from="intent" data-to="arch" d="M400 2675H695V2800" class="e main"/>
+<text x="500" y="2667" class="el">go</text>
+<text xmlns="http://www.w3.org/2000/svg" x="470" y="2791" class="el">R13 · C2</text>
+<text xmlns="http://www.w3.org/2000/svg" x="8" y="2824" class="el">13</text>
+<g xmlns="http://www.w3.org/2000/svg" id="arch" class="card" data-bounds="470,2800,450,140">
+<rect x="470" y="2800" width="450" height="140" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="2814" width="3" height="112" rx="1.5" fill="var(--accent-teal)" />
+<text x="488" y="2830" class="head">ARCH plans</text>
+<text x="488" y="2854" class="body">derives the commander's intent;</text>
+<text x="488" y="2874" class="body">translates intent and design</text>
+<text x="488" y="2894" class="body">requirements into the ticket pool</text>
+</g>
+<rect xmlns="http://www.w3.org/2000/svg" x="458" y="3010" width="474" height="330" rx="14" fill="none" stroke="var(--border-emphasis)" stroke-dasharray="6 5" />
+<text xmlns="http://www.w3.org/2000/svg" x="476" y="3034" class="lane">THE CHUG</text>
+<text xmlns="http://www.w3.org/2000/svg" x="712" y="3034" class="lane">ONE INTENT · 1+ SPRINTS</text>
+<text xmlns="http://www.w3.org/2000/svg" x="470" y="3041" class="el">R14 · C2</text>
+<text xmlns="http://www.w3.org/2000/svg" x="8" y="3074" class="el">14</text>
+<g xmlns="http://www.w3.org/2000/svg" id="pool" class="card" data-bounds="470,3050,450,80">
+<rect x="470" y="3050" width="450" height="80" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="3064" width="3" height="52" rx="1.5" fill="var(--accent-teal)" />
+<text x="488" y="3080" class="head">Ticket pool</text>
+<text x="488" y="3104" class="body">each ticket states one checkable need</text>
+</g>
+<text xmlns="http://www.w3.org/2000/svg" x="470" y="3161" class="el">R15 · C2.1</text>
+<text xmlns="http://www.w3.org/2000/svg" x="8" y="3194" class="el">15</text>
+<g xmlns="http://www.w3.org/2000/svg" id="s1" class="card" data-bounds="470,3170,215,150">
+<rect x="470" y="3170" width="215" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="3184" width="3" height="122" rx="1.5" fill="var(--accent-teal)" />
+<text x="488" y="3200" class="head">Sprint 1</text>
+<text x="488" y="3224" class="body">a batch of tickets;</text>
+<text x="488" y="3244" class="body">servitors build,</text>
+<text x="488" y="3264" class="body">test and run;</text>
+<text x="488" y="3284" class="body">command reviews</text>
+</g>
+<text xmlns="http://www.w3.org/2000/svg" x="705" y="3161" class="el">R15 · C2.2</text>
+<g xmlns="http://www.w3.org/2000/svg" id="s2" class="card" data-bounds="705,3170,215,150">
+<rect x="705" y="3170" width="215" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="705" y="3184" width="3" height="122" rx="1.5" fill="var(--accent-teal)" />
+<text x="723" y="3200" class="head">Sprint 2 …</text>
+<text x="723" y="3224" class="body">the next useful</text>
+<text x="723" y="3244" class="body">batch; findings</text>
+<text x="723" y="3264" class="body">carry forward</text>
+</g>
+<text xmlns="http://www.w3.org/2000/svg" x="990" y="3391" class="el">R16 · C3</text>
+<text xmlns="http://www.w3.org/2000/svg" x="8" y="3424" class="el">16</text>
+<g xmlns="http://www.w3.org/2000/svg" id="memory" class="card" data-bounds="990,3400,390,200">
+<rect x="990" y="3400" width="390" height="200" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="990" y="3414" width="3" height="172" rx="1.5" fill="var(--accent-violet)" />
+<text x="1008" y="3430" class="head">Working memory</text>
+<text x="1008" y="3454" class="body">handoffs, calls made while blocked,</text>
+<text x="1008" y="3474" class="body">messages, gate receipts, indexes</text>
+<text x="1008" y="3498" class="type">session · missive · edex</text>
+<text x="1008" y="3518" class="type">instance-thinking · log</text>
+</g>
+<text xmlns="http://www.w3.org/2000/svg" x="470" y="3651" class="el">R17 · C2</text>
+<text xmlns="http://www.w3.org/2000/svg" x="8" y="3684" class="el">17</text>
+<g xmlns="http://www.w3.org/2000/svg" id="evidence" class="card" data-bounds="470,3660,450,120">
+<rect x="470" y="3660" width="450" height="120" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="3674" width="3" height="92" rx="1.5" fill="var(--accent-ash)" />
+<text x="488" y="3690" class="head">Code, tests, runs, replays</text>
+<text x="488" y="3714" class="body">work and evidence, not record types;</text>
+<text x="488" y="3734" class="body">Markdown records point to them</text>
+</g>
+<text xmlns="http://www.w3.org/2000/svg" x="60" y="3831" class="el">R18 · C1</text>
+<text xmlns="http://www.w3.org/2000/svg" x="8" y="3864" class="el">18</text>
+<g xmlns="http://www.w3.org/2000/svg" id="review" class="card" data-bounds="60,3840,340,170">
+<rect x="60" y="3840" width="340" height="170" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="60" y="3854" width="3" height="142" rx="1.5" fill="var(--accent-teal)" />
+<text x="78" y="3870" class="head">Test and review results</text>
+<text x="78" y="3894" class="body">at the desk: play the match or</text>
+<text x="78" y="3914" class="body">scrub the replay;</text>
+<text x="78" y="3934" class="body">away: through the voice front;</text>
+<text x="78" y="3954" class="body">USER HELP mail never blocks</text>
+</g>
+<text xmlns="http://www.w3.org/2000/svg" x="60" y="4061" class="el">R19 · C1</text>
+<text xmlns="http://www.w3.org/2000/svg" x="8" y="4094" class="el">19</text>
+<g xmlns="http://www.w3.org/2000/svg" id="newinfo" class="card" data-bounds="60,4070,340,80">
+<rect x="60" y="4070" width="340" height="80" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="60" y="4084" width="3" height="52" rx="1.5" fill="var(--accent-violet)" />
+<text x="78" y="4100" class="head">New information?</text>
+<text x="78" y="4124" class="body">did the review change anything?</text>
+</g>
+<text xmlns="http://www.w3.org/2000/svg" x="60" y="4201" class="el">R20 · C1</text>
+<text xmlns="http://www.w3.org/2000/svg" x="8" y="4234" class="el">20</text>
+<g xmlns="http://www.w3.org/2000/svg" id="change" class="card" data-bounds="60,4210,340,150">
+<rect x="60" y="4210" width="340" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="60" y="4224" width="3" height="122" rx="1.5" fill="var(--accent-violet)" />
+<text x="78" y="4240" class="head">Change design or requirements</text>
+<text x="78" y="4264" class="body">never the ticket pool;</text>
+<text x="78" y="4284" class="body">may need research or</text>
+<text x="78" y="4304" class="body">more dialogue</text>
+</g>
+<text xmlns="http://www.w3.org/2000/svg" x="470" y="4411" class="el">R21 · C2</text>
+<text xmlns="http://www.w3.org/2000/svg" x="8" y="4444" class="el">21</text>
+<g xmlns="http://www.w3.org/2000/svg" id="audit" class="card" data-bounds="470,4420,450,110">
+<rect x="470" y="4420" width="450" height="110" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="4434" width="3" height="82" rx="1.5" fill="var(--accent-moss)" />
+<text x="488" y="4450" class="head">ARCH audits</text>
+<text x="488" y="4474" class="body">remaining work against the</text>
+<text x="488" y="4494" class="body">existing commander's intent</text>
+</g>
+<text xmlns="http://www.w3.org/2000/svg" x="470" y="4581" class="el">R22 · C2</text>
+<text xmlns="http://www.w3.org/2000/svg" x="8" y="4614" class="el">22</text>
+<g xmlns="http://www.w3.org/2000/svg" id="fulfilled" class="card" data-bounds="470,4590,450,80">
+<rect x="470" y="4590" width="450" height="80" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="4604" width="3" height="52" rx="1.5" fill="var(--accent-moss)" />
+<text x="488" y="4620" class="head">Intent fulfilled?</text>
+<text x="488" y="4644" class="body">checked against the agreed outcome</text>
+</g>
+<text xmlns="http://www.w3.org/2000/svg" x="470" y="4721" class="el">R23 · C2</text>
+<text xmlns="http://www.w3.org/2000/svg" x="8" y="4754" class="el">23</text>
+<g xmlns="http://www.w3.org/2000/svg" id="done" class="card" data-bounds="470,4730,450,90">
+<rect x="470" y="4730" width="450" height="90" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)" />
+<rect x="470" y="4744" width="3" height="62" rx="1.5" fill="var(--accent-moss)" />
+<text x="488" y="4760" class="head">USER I THINK IM DONE</text>
+<text x="488" y="4784" class="body">acceptance stays USER's</text>
+</g>
+<text xmlns="http://www.w3.org/2000/svg" x="980" y="2990" class="el" text-anchor="start">consulted</text>
+<path xmlns="http://www.w3.org/2000/svg" d="M 695 2940 V 3050" class="e main" />
+<text xmlns="http://www.w3.org/2000/svg" x="705" y="2995" class="el" text-anchor="start">fills</text>
+<path xmlns="http://www.w3.org/2000/svg" d="M 577 3130 V 3170" class="e main" />
+<path xmlns="http://www.w3.org/2000/svg" d="M 812 3130 V 3170" class="e main" />
+<path xmlns="http://www.w3.org/2000/svg" d="M 685 3245 H 705" class="e main" />
+<path xmlns="http://www.w3.org/2000/svg" d="M 932 3210 H 1185 V 3400" class="e fb" />
+<text xmlns="http://www.w3.org/2000/svg" x="1040" y="3202" class="el" text-anchor="start">records</text>
+<path xmlns="http://www.w3.org/2000/svg" d="M 695 3340 V 3660" class="e main" />
+<text xmlns="http://www.w3.org/2000/svg" x="705" y="3630" class="el" text-anchor="start">produces</text>
+<path xmlns="http://www.w3.org/2000/svg" d="M 470 3720 H 230 V 3840" class="e main" />
+<text xmlns="http://www.w3.org/2000/svg" x="260" y="3712" class="el" text-anchor="start">results</text>
+<path xmlns="http://www.w3.org/2000/svg" d="M 230 4010 V 4070" class="e main" />
+<path xmlns="http://www.w3.org/2000/svg" d="M 230 4150 V 4210" class="e fb" />
+<text xmlns="http://www.w3.org/2000/svg" x="240" y="4185" class="yn">YES</text>
+<path xmlns="http://www.w3.org/2000/svg" d="M 400 4110 H 695 V 4420" class="e done" />
+<text xmlns="http://www.w3.org/2000/svg" x="452" y="4102" class="yn">NO</text>
+<text xmlns="http://www.w3.org/2000/svg" x="480" y="4102" class="el">accepted, nothing new</text>
+<path xmlns="http://www.w3.org/2000/svg" d="M 400 4285 H 438 V 2915 H 470" class="e fb" />
+<text xmlns="http://www.w3.org/2000/svg" x="448" y="4035" class="el" text-anchor="start">ARCH re-plans</text>
+<path xmlns="http://www.w3.org/2000/svg" d="M 1185 3600 V 4475 H 920" class="e fb" />
+<text xmlns="http://www.w3.org/2000/svg" x="1195" y="4260" class="el" text-anchor="start">what remains</text>
+<path xmlns="http://www.w3.org/2000/svg" d="M 695 4530 V 4590" class="e done" />
+<path xmlns="http://www.w3.org/2000/svg" d="M 920 4630 H 955 V 3290 H 932" class="e diag" />
+<text xmlns="http://www.w3.org/2000/svg" x="964" y="4626" class="yn">NO</text>
+<text xmlns="http://www.w3.org/2000/svg" x="964" y="4644" class="el">continue authorized work</text>
+<path xmlns="http://www.w3.org/2000/svg" d="M 695 4670 V 4730" class="e done" />
+<text xmlns="http://www.w3.org/2000/svg" x="705" y="4708" class="yn">YES</text>
+<path data-from="coe" data-to="arch" d="M982 1887.5H966V2870H920" class="e main"/>
+<text x="980" y="2740" class="el">design context</text>
+<path data-from="coe" data-to="chug" d="M982 1887.5H966V3022H932" class="e fb"/>
+<path data-from="change" data-to="dialogue" d="M60 4260H34V235H60" class="e fb"/>
+<path data-from="change" data-to="ideation" d="M60 4310H48V900H452" class="e fb"/>
+<text x="70" y="892" class="el">return to ideation</text>
+</g></svg>

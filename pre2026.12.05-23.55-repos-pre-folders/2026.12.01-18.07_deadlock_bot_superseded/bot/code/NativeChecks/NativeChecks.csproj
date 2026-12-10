@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+<ItemGroup>
+<Compile Include="../FirstBot/NativeBuildReader.cs" Link="NativeBuildReader.cs" />
+<Compile Include="../FirstBot/Model/Builds.cs" Link="Builds.cs" />
+<Reference Include="DeadworksManaged.Api"><HintPath>../server/game/bin/win64/managed/DeadworksManaged.Api.dll</HintPath></Reference>
+<Reference Include="DeadworksManaged.Game"><HintPath>../server/game/bin/win64/managed/DeadworksManaged.Game.dll</HintPath></Reference>
+<Reference Include="Google.Protobuf"><HintPath>../server/game/bin/win64/managed/Google.Protobuf.dll</HintPath></Reference>
+</ItemGroup>
+</Project>

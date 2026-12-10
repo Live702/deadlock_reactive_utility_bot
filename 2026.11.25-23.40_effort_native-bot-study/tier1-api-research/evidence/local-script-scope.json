@@ -1,0 +1,11 @@
+{
+  "indexSource": "isolated build6868 pak01_dir.vpk",
+  "indexEntryCount": 158599,
+  "luaEntries": [
+    "scripts/vscripts/weapons/weapons.lua"
+  ],
+  "scriptsBotsEntries": [
+    "scripts/bots/bot_difficulty.vdata_c"
+  ],
+  "limitation": "This VPK index only; not proof no external script loader, no SDK, or no extension mechanism exists."
+}

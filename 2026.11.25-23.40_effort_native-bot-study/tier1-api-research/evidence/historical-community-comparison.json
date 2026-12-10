@@ -1,0 +1,102 @@
+{
+  "postURL": "https://davoonline.com/phpBB3/viewtopic.php?t=11674",
+  "postDate": "2024-11-28",
+  "scope": "Selected19 names from the original author post, not an exhaustive extraction; historical config was not executed; linked .cfg fetch returned307; current checks use primary dump/binary",
+  "names": [
+    {
+      "name": "citadel_bot_attack_enemies",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": true
+    },
+    {
+      "name": "citadel_bot_attack_enemies_inaccuracy",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_attack_enemies_inaccuracy_distance",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_attack_miss_chance",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_engage_distance",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_last_hit_threshold",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_last_hit_distance",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_free_gold_per_minute",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_purchase_upgrades_in_order",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_bonus_regen",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_brain_melee_chance",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_brain_parry_chance",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_brain_stop_shotting_los_time",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_visual_reaction_time",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_roll_chance",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_use_ability_cooldown",
+      "presentInPinnedConvarDump": false,
+      "isolatedNamePresent": false
+    },
+    {
+      "name": "citadel_bot_safety_distance_behind_ally_creeps",
+      "presentInPinnedConvarDump": true,
+      "isolatedNamePresent": true
+    },
+    {
+      "name": "citadel_bot_brain_enemy_reaction_time",
+      "presentInPinnedConvarDump": true,
+      "isolatedNamePresent": true
+    },
+    {
+      "name": "citadel_solo_bot_match",
+      "presentInPinnedConvarDump": true,
+      "isolatedNamePresent": true
+    }
+  ]
+}

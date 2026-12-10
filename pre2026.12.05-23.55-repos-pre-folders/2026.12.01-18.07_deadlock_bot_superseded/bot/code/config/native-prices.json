@@ -1,0 +1,1267 @@
+{
+  "build": 6868,
+  "source": "isolated CRC-checked abilities.vdata and generic_data.vdata (n3 extraction), matching GameTracking e835dad0",
+  "abilitiesSHA256": "5f1e89f5c7bcc91429a87f429910e3ddbaf3ddf2b56b0f6830ca7c2a3f026ffe",
+  "genericSHA256": "2cf7291dadce099e0d5fae7750a921132274ff48de40372bdf8373bd83a7481a",
+  "scope": "authored VData tier/explicit price only; effective component credits, mode rules and discounts unverified",
+  "tierPrices": [
+    0,
+    800,
+    1600,
+    3200,
+    6400,
+    9999
+  ],
+  "items": {
+    "upgrade_clip_size": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_non_player_bonus": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_non_player_bonus_sacrifice": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_ammo_scavenger": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_clip_size_fixed": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_clip_size_fixed_t3": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_chain_lightning": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_capacitor": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_galvanic_storm": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_hollow_point_rounds": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_pristine_emblem": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_stabilizer": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_high_velocity_mag": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_lifestrike_gauntlets": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_melee_rebuttal": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_counterspell": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_weighted_shots": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_ancient_shield": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_close_range": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_long_range": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_slowing_bullets": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_inhibitor": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_small_attack_speed": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_tech_defense_shredders": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_attack_speed_1": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_nearby_enemy_boost": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_dps_aura": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_weapon_detention_ammo": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_targeted_silence": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_haunting_scream": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_proc_silence": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_silencer": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_proc_disarm": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_berserker": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_fervor": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_siphon_bullets": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_headshot_booster": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_headshot_booster2": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_sharpshooter": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_headhunter": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_spellslinger_headshots": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_banshee_slugs": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_proc_tech_damage": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_crackshot": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_critshot": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_close_quarter_combat": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_clip_size_2": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_clip_size_3": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_toxic_bullets": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_attack_speed_2": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_drum_magazine": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_ricochet": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_apex_combat": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_health": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_health_2": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_toughness_3": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_bullet_armor": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_tech_armor": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_health_regen_1": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_vampire": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_double_jump": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_health_regen_aura": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_debuff_reducer": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_reduce_debuff_duration": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_high_impact_armor": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_slow_immunity": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_weapon_power_and_health_drain": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_active_bullet_shield": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_tech_purge": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_improved_bullet_armor": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_metal_skin": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_healing_booster": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_chonky": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_damage_recycler": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_bullet_damage_reduction_aura": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_sprint_booster": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_trophy_collector": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_cardio_calibrator": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_superior_stamina": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_aerial_supremacy": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_rapid_rounds": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_improved_stamina": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_bullet_armor_reduction_aura": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_camouflage": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_regenerative_armor": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_grit": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_weapon_shielding": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_spirit_bubble": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_regenerating_bullet_shield": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_magic_shield": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_improved_spirit": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_mystic_regeneration": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_soaring_spirit": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_tech_overflow": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_return_fire": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_tech_range": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_magic_reach": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_extra_charge": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_health_stealing_magic": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_disarm": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_bullet_resist_shredder": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_mystic_reverb": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_magic_burst": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_magic_shock": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_arcane_medallion": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_magic_vulnerability": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_healbane": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_magic_slow": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_escalating_exposure": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_rapid_recharge": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_omnicharge_pendant": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_magic_tempo": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_cooldown_reduction": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_transcendent_cooldown": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_timeless_emblem": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_shadow_step": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_duration_extender": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_slowing_tech": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_containment": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_spirit_sap": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_focus_lens": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_withering_whip": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_greater_withering_whip": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_rescue_beam": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_personal_rejuvenator": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_rebirth": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_long_range_slowing_tech": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_full_spectrum": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_tech_cleave": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_bonus_ability_charge_3": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_charge_mastery": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_rupture": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_discord": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_aoe_tech_shield": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_target_stun": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_phantom_strike": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_warp_stone": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_aoe_root": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_ability_refresher": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_ability_power_shard": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_tech_damage_pulse": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_cheat_death": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_reload_speed": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_cloaking_device": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_cloaking_device_active": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_fire_rate_aura": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_weapon_overdrive_clip": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_rocket_boots": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_rocket_booster": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_aerial_assault": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_health_nova": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_restorative_locket": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_health_stimpak": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_shrink_ray": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_infuser": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_guardian_ward": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_divine_barrier": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_aoe_smoke_bomb": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_thermal_detonator": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_blood_tribute": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_fleetfoot_boots": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_kinetic_sash": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_arcane_surge": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_weapon_eater": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_weapon_instant_reload": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_unstoppable": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_colossus": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_cold_front": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_arctic_blast": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_aoe_silence": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_self_bubble": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_stasis_bomb": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_quarantine": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_glitch": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_imbued_ability": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_arcane_extension": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_imbued_duration_extender": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_glass_cannon": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_fury_trance": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_surging_power": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_mod_disruptor": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_frenzy": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_burst_fire_actuator": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_boxing_glove": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_acolytes_glove": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_spirit_snatch": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_melee_charge": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_crushing_fists": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_charmed_wraps": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_belt_fed_magazine": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_diviners_kevlar": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_resonant_healing": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_boundless_spirit": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_burst_fire": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_resilience": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_endurance": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_magic_clarity": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_magic_storm": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_suppressor": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_quick_silver": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_ethereal_bullets": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_arcane_eater": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_predator_precision": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_intensifying_clip": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_reinforcing_casings": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_blitz_bullets": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_veil_walker": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_vex_barrier": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_auto_cleanse": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_medic_bullets": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_titan_round": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_split_shot": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_active_reload": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_magic_carpet": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_spellshield": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_superacolytes_glove": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_magic_missile": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_heal_on_level": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    },
+    "upgrade_spirit_burn": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_ultimate_burst": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_corpse_explosion": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_absorbing_armor": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_healbuff": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_infinitemagazine": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_glass_cannon2": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_aprounds": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_infinite_rounds": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_deflecting_armor": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_spellbreaker": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_juggernaut": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_enchanted_holsters": {
+      "tier": 4,
+      "authoredPrice": 6400,
+      "explicitOverride": null
+    },
+    "upgrade_weapon_backstabber": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_express_shot": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_icarus_wings": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_mystical_piano": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_nullification_aura": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_celestial_guidance": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_eternal_gift": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_patrons_blessing": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_eldritch_shot": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_cloak_of_opportunity": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_runed_gauntlets": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_electric_slippers": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_prism_blast": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_unstable_concoction": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_shivas_bracelet": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_shadow_strike": {
+      "tier": 5,
+      "authoredPrice": 9999,
+      "explicitOverride": null
+    },
+    "upgrade_bulletshredimbue": {
+      "tier": 3,
+      "authoredPrice": 3200,
+      "explicitOverride": null
+    },
+    "upgrade_rechargingbullets": {
+      "tier": 2,
+      "authoredPrice": 1600,
+      "explicitOverride": null
+    },
+    "upgrade_goose_egg": {
+      "tier": 1,
+      "authoredPrice": 800,
+      "explicitOverride": null
+    }
+  }
+}

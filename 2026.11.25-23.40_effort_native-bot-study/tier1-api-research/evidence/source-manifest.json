@@ -1,0 +1,52 @@
+{
+  "trackingPin": "e835dad025d2d4ec7ef126aa13863d1df25d726d",
+  "retrieved": "2026-11-25T23:40:40.996894",
+  "files": [
+    {
+      "path": "DumpSource2/convars.txt",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Deadlock/e835dad025d2d4ec7ef126aa13863d1df25d726d/DumpSource2/convars.txt",
+      "file": "convars.txt",
+      "sha256": "097e8cea199f0192d0aa369ec1a1367f1274ee47573f2c817f056986e1ea2c66",
+      "bytes": 527422
+    },
+    {
+      "path": "DumpSource2/commands.txt",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Deadlock/e835dad025d2d4ec7ef126aa13863d1df25d726d/DumpSource2/commands.txt",
+      "file": "commands.txt",
+      "sha256": "7e191b65a6eb305abddf476ae06877e4a349abb3279e2a0b225c0aeda67cf408",
+      "bytes": 156671
+    },
+    {
+      "path": "DumpSource2/schemas/server/CCitadelPlayerBotNPCBrain.h",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Deadlock/e835dad025d2d4ec7ef126aa13863d1df25d726d/DumpSource2/schemas/server/CCitadelPlayerBotNPCBrain.h",
+      "file": "CCitadelPlayerBotNPCBrain.h",
+      "sha256": "207bcb2ee1b055a48c3a34d082c385d2821b947ca2d8e3d14195ef09ce73c672",
+      "bytes": 61
+    },
+    {
+      "path": "DumpSource2/schemas/server/CBotDifficultyDefinition.h",
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "path": "game/citadel/pak01_dir/scripts/bots/bot_difficulty.vdata",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Deadlock/e835dad025d2d4ec7ef126aa13863d1df25d726d/game/citadel/pak01_dir/scripts/bots/bot_difficulty.vdata",
+      "file": "bot_difficulty.vdata",
+      "sha256": "a473a5d3ef81b25e44b3a1eeef630db83efc9fdddc0f603f3b512902a19e8998",
+      "bytes": 3470
+    },
+    {
+      "path": "game/citadel/steam.inf",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Deadlock/e835dad025d2d4ec7ef126aa13863d1df25d726d/game/citadel/steam.inf",
+      "file": "steam.inf",
+      "sha256": "276b0d91de5a95e6e38fcd07f6e0004c4edc3a5e8656c0e1a6d818640f4ddefa",
+      "bytes": 176
+    },
+    {
+      "path": "DumpSource2/schemas/client/CBotDifficultyDefinition.h",
+      "file": "CBotDifficultyDefinition.h",
+      "url": "https://raw.githubusercontent.com/SteamTracking/GameTracking-Deadlock/e835dad025d2d4ec7ef126aa13863d1df25d726d/DumpSource2/schemas/client/CBotDifficultyDefinition.h",
+      "sha256": "2b80dea82e6a31c31a7bcaafbdfd151c349a1d1cccaa06101683b8010d1d0f9b",
+      "bytes": 8293
+    }
+  ]
+}

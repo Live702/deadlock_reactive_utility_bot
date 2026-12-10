@@ -1,0 +1,23 @@
+digraph df_aioff {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, label="Data flow in the AI-off leash configuration (N5_LEASHING_SLICE=1, N5_LEASH_NATIVE_AIM unset): our persona utility decides, our motor aims and fires,\nlocomotion still comes from Valve's navigator through brain.MoveTo + brain.ApplyMovement. No run of this mode was examined for this page.", labelloc=t, nodesep=0.3, ranksep=0.55];
+  node [fontname="Helvetica", fontsize=9, style=filled];
+  edge [fontname="Helvetica", fontsize=8, arrowhead=vee];
+  GAME [shape=box, label="Game state", fillcolor="#fde2e2"];
+  NAV [shape=box, label="Valve navigator\n(CAI MoveTo / ApplyMovement\nbindings; brain AI off)", fillcolor="#fde2e2"];
+  USERCMD [shape=box, label="Bot usercmd", fillcolor="#fde2e2"];
+  PERC [shape=ellipse, label="PolicyPerception.Capture\n(FOV, 2500 u, LOS traces,\nfield admission)", fillcolor="#c9eac9"];
+  BEL [shape=cylinder, label="Belief lease\nBeliefEntity[]", fillcolor="#fff4d6"];
+  PLAN [shape=ellipse, label="Plan: combatants, targets,\nposition proposals, ChoosePoint x3,\n3 activity options (+ phase offers),\nflag-gated adjustments, Select", fillcolor="#ffe3b3"];
+  ACT [shape=cylinder, label="Actor: Scene, Options,\nActivity, Focus, Runner", fillcolor="#fff4d6"];
+  APPLY [shape=ellipse, label="Apply (per frame):\nCaptureFiring, Runner.Tick,\nCoupledMotor / ValveAimMotor,\nfire gate", fillcolor="#ffe3b3"];
+  COMPOSE [shape=ellipse, label="FirstBot.PlanCommandIntents\nScalarCommandIntent (2-tick life)", fillcolor="#c9eac9"];
+  HOOK [shape=ellipse, label="FirstBot.OnProcessUsercmdsCore\nwrites axes, view, buttons", fillcolor="#c9eac9"];
+  TRACE [shape=folder, label="leash-trace (binary rows)\ndiagnostics.log", fillcolor="#eeeeee"];
+  GAME -> PERC; PERC -> BEL; BEL -> PLAN; PLAN -> ACT; ACT -> APPLY;
+  GAME -> APPLY [label="CaptureFiring\n(fresh per-shot proof)"];
+  APPLY -> NAV [label="MoveTo(stand), ApplyMovement(cmd)", style=bold];
+  NAV -> APPLY [label="locomotion axes, jump"];
+  APPLY -> COMPOSE [label="scratch cmd: axes,\nour view, Attack/Reload"];
+  COMPOSE -> HOOK [label="_inputs[slot]"]; HOOK -> USERCMD [style=bold];
+  PLAN -> TRACE; APPLY -> TRACE;
+}

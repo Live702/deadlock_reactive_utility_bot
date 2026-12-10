@@ -1,0 +1,2 @@
+18060c190  c605492d5c0301  MOV byte ptr [0x183bceee0],0x1
+18060c197  c3  RET

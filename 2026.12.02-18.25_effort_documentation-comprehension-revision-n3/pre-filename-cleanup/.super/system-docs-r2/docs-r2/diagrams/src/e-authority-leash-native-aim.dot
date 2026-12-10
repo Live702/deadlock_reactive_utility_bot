@@ -1,0 +1,32 @@
+// Authority diagram, mode 2b: leash fixture with native AI ON (N5_LEASH_NATIVE_AIM=1). Runs 5, 8-106 (most).
+// Executor per team: ours | valve | delegation (FirstBot/Decision/Fixtures/LeashingFixture.cs:4,25-27).
+// Source: FirstBot/LeashingNativeController.NativeAim.cs:95-316, FirstBot/ValveAimResearchAdapter.cs:19-124.
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.3, ranksep=0.8, labelloc=t,
+         label="Mode 2b: leash, native AI ON ('hybrid'). We pick goals and suggest the enemy; Valve aims, fires, casts and buys."];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a5568"];
+  subgraph cluster_ours { label="Our plugin"; style="rounded,dashed"; color="#718096";
+    util [label="Utility selector\n(goal stand, focus target)"];
+    ex_o [label="Executor OURS\nWalk(): our nav path ->\nworld move projected on native yaw"];
+    ex_v [label="Executor VALVE\nMoveTo(goal) on change/stall"];
+    ex_d [label="Executor DELEGATION\nGoalDelegationAdapter:\nMoveTo / Stop / (idle experiment)"];
+    mask [label="ComposeNative (ours, valve):\nnative buttons masked to\nAttack | Reload only"];
+    port [label="Optional ports (default OFF):\nN5_ABILITY_PORT, level-up,\nrune melee, buy routes"];
+  }
+  subgraph cluster_valve { label="Valve native bot (AI ON, solo_bot_match=0, LOS grace=0)"; style="rounded,filled"; fillcolor="#fff7e6"; color="#b7791f";
+    enemy[label="Enemy (m_hEnemy)\nSetEnemy each frame/command;\nnull -> Valve picks", fillcolor="#fde8c8"];
+    sched[label="Schedule + navigator\n(path, axes, traversal, recovery)", fillcolor="#fde8c8"];
+    aim  [label="View angles, aim, fire,\nreload", fillcolor="#fde8c8"];
+    abil [label="Ability casts, item buys,\nzipline task", fillcolor="#fde8c8"];
+  }
+  util -> enemy [label="SetEnemy(choice)"];
+  util -> ex_o; util -> ex_v; util -> ex_d;
+  ex_v -> sched [label="MoveTo"];
+  ex_d -> sched [label="MoveTo / Stop"];
+  ex_o -> mask  [label="forward/left"];
+  sched -> mask [label="native axes (valve exec.)"];
+  aim -> mask   [label="Attack/Reload kept"];
+  enemy -> aim;
+  port -> abil  [label="Block / Force buttons\n(AbilityAttempt hook)", style=dashed];
+}

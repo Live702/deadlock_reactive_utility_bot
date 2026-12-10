@@ -1,0 +1,336 @@
+{
+  "detectorVersion": "b6-v2-object-wire1",
+  "envelopes": 13,
+  "observations": 13,
+  "counters": {
+    "knownSeeds": 1
+  },
+  "strict": {
+    "actors": {
+      "1": {
+        "team": 2,
+        "lane": 1,
+        "cohorts": {
+          "weapon": {
+            "eligibleRuns": [
+              {
+                "actor": 1,
+                "life": 1,
+                "enemy": 99,
+                "continuityEpoch": 0,
+                "class": "Trooper",
+                "stratum": "weapon",
+                "start": 0,
+                "end": 1.015625,
+                "samples": 6,
+                "maximumGap": 0.203125
+              }
+            ],
+            "eligibleActorUnionSeconds": 1.015625,
+            "targetEligibleSeconds": 1.015625,
+            "rawAwayRuns": [],
+            "unexplainedAwayCandidates": [],
+            "rawCandidateActorUnionSeconds": 0,
+            "reasonClearDenominatorSeconds": 1.015625,
+            "reasonExcludedSeconds": 0,
+            "reasonUnknownSeconds": 0,
+            "reviewedFailureSeconds": null,
+            "reviewedActorTimeShare": null,
+            "status": "PENDING_UPSIDE_REVIEW",
+            "absencePass": false
+          },
+          "within1200-reference": {
+            "eligibleRuns": [
+              {
+                "actor": 1,
+                "life": 1,
+                "enemy": 99,
+                "continuityEpoch": 0,
+                "class": "Trooper",
+                "stratum": "within1200-reference",
+                "start": 0,
+                "end": 1.015625,
+                "samples": 6,
+                "maximumGap": 0.203125
+              }
+            ],
+            "eligibleActorUnionSeconds": 1.015625,
+            "targetEligibleSeconds": 1.015625,
+            "rawAwayRuns": [],
+            "unexplainedAwayCandidates": [],
+            "rawCandidateActorUnionSeconds": 0,
+            "reasonClearDenominatorSeconds": 1.015625,
+            "reasonExcludedSeconds": 0,
+            "reasonUnknownSeconds": 0,
+            "reviewedFailureSeconds": null,
+            "reviewedActorTimeShare": null,
+            "status": "PENDING_UPSIDE_REVIEW",
+            "absencePass": false
+          },
+          "outside1200-within-weapon": {
+            "eligibleRuns": [],
+            "eligibleActorUnionSeconds": 0,
+            "targetEligibleSeconds": 0,
+            "rawAwayRuns": [],
+            "unexplainedAwayCandidates": [],
+            "rawCandidateActorUnionSeconds": 0,
+            "reasonClearDenominatorSeconds": 0,
+            "reasonExcludedSeconds": 0,
+            "reasonUnknownSeconds": 0,
+            "reviewedFailureSeconds": null,
+            "reviewedActorTimeShare": null,
+            "status": "UNKNOWN/UNEXERCISED",
+            "absencePass": false
+          },
+          "inside1200-weapon-unknown-or-outside": {
+            "eligibleRuns": [],
+            "eligibleActorUnionSeconds": 0,
+            "targetEligibleSeconds": 0,
+            "rawAwayRuns": [],
+            "unexplainedAwayCandidates": [],
+            "rawCandidateActorUnionSeconds": 0,
+            "reasonClearDenominatorSeconds": 0,
+            "reasonExcludedSeconds": 0,
+            "reasonUnknownSeconds": 0,
+            "reviewedFailureSeconds": null,
+            "reviewedActorTimeShare": null,
+            "status": "UNKNOWN/UNEXERCISED",
+            "absencePass": false
+          }
+        }
+      }
+    },
+    "status": "SAMPLE_SUPPORTED_ONLY",
+    "generalClaim": "FOV-conditioned admission censors turn-away; source-default120deg is not a measured runtime value",
+    "detectability": "FOV_CENSORED",
+    "reviewedShare": null,
+    "absencePass": false
+  },
+  "known": {
+    "actors": {
+      "1": {
+        "team": 2,
+        "lane": 1,
+        "cohorts": {
+          "weapon": {
+            "eligibleRuns": [
+              {
+                "actor": 1,
+                "life": 1,
+                "enemy": 99,
+                "continuityEpoch": 0,
+                "class": "Trooper",
+                "stratum": "weapon",
+                "start": 1.21875,
+                "end": 2.4375,
+                "frozenBearing": 0,
+                "lastAdmittedAt": 1.015625,
+                "boundaryUncertainty": 0.203125,
+                "bearingAgeAtEnd": 0.40625,
+                "ownPositionAtStart": null,
+                "ownPositionAtEnd": null,
+                "lastSeenNotCurrent": true,
+                "upsideReview": "PENDING: frozen target may move/die; own translation/other admitted engagement context required",
+                "samples": 7,
+                "maximumGap": 0.203125
+              }
+            ],
+            "eligibleActorUnionSeconds": 1.21875,
+            "targetEligibleSeconds": 1.21875,
+            "rawAwayRuns": [
+              {
+                "actor": 1,
+                "life": 1,
+                "enemy": 99,
+                "continuityEpoch": 0,
+                "class": "Trooper",
+                "stratum": "weapon",
+                "start": 1.21875,
+                "end": 2.4375,
+                "frozenBearing": 0,
+                "lastAdmittedAt": 1.015625,
+                "boundaryUncertainty": 0.203125,
+                "bearingAgeAtEnd": 0.40625,
+                "ownPositionAtStart": null,
+                "ownPositionAtEnd": null,
+                "lastSeenNotCurrent": true,
+                "upsideReview": "PENDING: frozen target may move/die; own translation/other admitted engagement context required",
+                "samples": 7,
+                "maximumGap": 0.203125
+              }
+            ],
+            "unexplainedAwayCandidates": [
+              {
+                "actor": 1,
+                "life": 1,
+                "enemy": 99,
+                "continuityEpoch": 0,
+                "class": "Trooper",
+                "stratum": "weapon",
+                "start": 1.21875,
+                "end": 2.4375,
+                "frozenBearing": 0,
+                "lastAdmittedAt": 1.015625,
+                "boundaryUncertainty": 0.203125,
+                "bearingAgeAtEnd": 0.40625,
+                "ownPositionAtStart": null,
+                "ownPositionAtEnd": null,
+                "lastSeenNotCurrent": true,
+                "upsideReview": "PENDING: frozen target may move/die; own translation/other admitted engagement context required",
+                "samples": 7,
+                "maximumGap": 0.203125
+              }
+            ],
+            "rawCandidateActorUnionSeconds": 1.21875,
+            "reasonClearDenominatorSeconds": 1.21875,
+            "reasonExcludedSeconds": 0,
+            "reasonUnknownSeconds": 0,
+            "reviewedFailureSeconds": null,
+            "reviewedActorTimeShare": null,
+            "status": "PENDING_UPSIDE_REVIEW",
+            "absencePass": false
+          },
+          "within1200-reference": {
+            "eligibleRuns": [
+              {
+                "actor": 1,
+                "life": 1,
+                "enemy": 99,
+                "continuityEpoch": 0,
+                "class": "Trooper",
+                "stratum": "within1200-reference",
+                "start": 1.21875,
+                "end": 2.4375,
+                "frozenBearing": 0,
+                "lastAdmittedAt": 1.015625,
+                "boundaryUncertainty": 0.203125,
+                "bearingAgeAtEnd": 0.40625,
+                "ownPositionAtStart": null,
+                "ownPositionAtEnd": null,
+                "lastSeenNotCurrent": true,
+                "upsideReview": "PENDING: frozen target may move/die; own translation/other admitted engagement context required",
+                "samples": 7,
+                "maximumGap": 0.203125
+              }
+            ],
+            "eligibleActorUnionSeconds": 1.21875,
+            "targetEligibleSeconds": 1.21875,
+            "rawAwayRuns": [
+              {
+                "actor": 1,
+                "life": 1,
+                "enemy": 99,
+                "continuityEpoch": 0,
+                "class": "Trooper",
+                "stratum": "within1200-reference",
+                "start": 1.21875,
+                "end": 2.4375,
+                "frozenBearing": 0,
+                "lastAdmittedAt": 1.015625,
+                "boundaryUncertainty": 0.203125,
+                "bearingAgeAtEnd": 0.40625,
+                "ownPositionAtStart": null,
+                "ownPositionAtEnd": null,
+                "lastSeenNotCurrent": true,
+                "upsideReview": "PENDING: frozen target may move/die; own translation/other admitted engagement context required",
+                "samples": 7,
+                "maximumGap": 0.203125
+              }
+            ],
+            "unexplainedAwayCandidates": [
+              {
+                "actor": 1,
+                "life": 1,
+                "enemy": 99,
+                "continuityEpoch": 0,
+                "class": "Trooper",
+                "stratum": "within1200-reference",
+                "start": 1.21875,
+                "end": 2.4375,
+                "frozenBearing": 0,
+                "lastAdmittedAt": 1.015625,
+                "boundaryUncertainty": 0.203125,
+                "bearingAgeAtEnd": 0.40625,
+                "ownPositionAtStart": null,
+                "ownPositionAtEnd": null,
+                "lastSeenNotCurrent": true,
+                "upsideReview": "PENDING: frozen target may move/die; own translation/other admitted engagement context required",
+                "samples": 7,
+                "maximumGap": 0.203125
+              }
+            ],
+            "rawCandidateActorUnionSeconds": 1.21875,
+            "reasonClearDenominatorSeconds": 1.21875,
+            "reasonExcludedSeconds": 0,
+            "reasonUnknownSeconds": 0,
+            "reviewedFailureSeconds": null,
+            "reviewedActorTimeShare": null,
+            "status": "PENDING_UPSIDE_REVIEW",
+            "absencePass": false
+          },
+          "outside1200-within-weapon": {
+            "eligibleRuns": [],
+            "eligibleActorUnionSeconds": 0,
+            "targetEligibleSeconds": 0,
+            "rawAwayRuns": [],
+            "unexplainedAwayCandidates": [],
+            "rawCandidateActorUnionSeconds": 0,
+            "reasonClearDenominatorSeconds": 0,
+            "reasonExcludedSeconds": 0,
+            "reasonUnknownSeconds": 0,
+            "reviewedFailureSeconds": null,
+            "reviewedActorTimeShare": null,
+            "status": "UNKNOWN/UNEXERCISED",
+            "absencePass": false
+          },
+          "inside1200-weapon-unknown-or-outside": {
+            "eligibleRuns": [],
+            "eligibleActorUnionSeconds": 0,
+            "targetEligibleSeconds": 0,
+            "rawAwayRuns": [],
+            "unexplainedAwayCandidates": [],
+            "rawCandidateActorUnionSeconds": 0,
+            "reasonClearDenominatorSeconds": 0,
+            "reasonExcludedSeconds": 0,
+            "reasonUnknownSeconds": 0,
+            "reviewedFailureSeconds": null,
+            "reviewedActorTimeShare": null,
+            "status": "UNKNOWN/UNEXERCISED",
+            "absencePass": false
+          }
+        }
+      }
+    },
+    "status": "SAMPLE_SUPPORTED_ONLY",
+    "generalClaim": "FOV-conditioned admission censors turn-away; source-default120deg is not a measured runtime value",
+    "detectability": "READER_ONLY_FROZEN_REFERENCE",
+    "reviewedShare": null,
+    "absencePass": false
+  },
+  "knownSeeds": [
+    {
+      "actor": 1,
+      "life": 1,
+      "enemy": 99,
+      "class": "Trooper",
+      "start": 1.21875,
+      "lastAdmittedAt": 1.015625,
+      "boundaryUncertainty": 0.203125,
+      "expires": 3.21875,
+      "bearing": 0,
+      "strata": [
+        "weapon",
+        "within1200-reference"
+      ],
+      "weaponProfile": "fixture",
+      "weaponRange": 1000,
+      "rangeSource": "synthetic-verified-VData",
+      "ownPositionAtEnd": null,
+      "acquisitionStart": 0
+    }
+  ],
+  "configuredFovs": [
+    120
+  ],
+  "scope": "Reader-only. Current admissions require exact original tick/audit/own-self-LOS/VisibleResources. Frozen last bearing2s from supported loss; no target extrapolation/current-range/alive claim. Gap<=.25s; away strictly>90 for>=1s; reasons tri-state; no fabricated tail. Strict and known actor-unions separate. Upside review pending; zero never PASS. Object wire1 adapter not runtime-proven until a producer artifact exists."
+}

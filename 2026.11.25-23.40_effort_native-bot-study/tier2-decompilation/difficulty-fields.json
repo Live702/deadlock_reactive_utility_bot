@@ -1,0 +1,347 @@
+[
+  {
+    "name": "free_gold_per_minute",
+    "offset": 4,
+    "key_va": 6487721304
+  },
+  {
+    "name": "free_gold_per_minute_scaled",
+    "offset": 8,
+    "key_va": 6487721328
+  },
+  {
+    "name": "takeover_spend_currency_time",
+    "offset": 12,
+    "key_va": 6487721360
+  },
+  {
+    "name": "allow_purchasing_anywhere",
+    "offset": 16,
+    "key_va": 6487721392
+  },
+  {
+    "name": "engage_priority_hero_mult",
+    "offset": 20,
+    "key_va": 6487721424
+  },
+  {
+    "name": "engage_priority_human_mult",
+    "offset": 24,
+    "key_va": 6487721456
+  },
+  {
+    "name": "engage_last_hit_threshold",
+    "offset": 28,
+    "key_va": 6487721488
+  },
+  {
+    "name": "engage_distance_last_hit_mult",
+    "offset": 32,
+    "key_va": 6487721520
+  },
+  {
+    "name": "engage_distance_hero_mult",
+    "offset": 36,
+    "key_va": 6487721552
+  },
+  {
+    "name": "engage_distance",
+    "offset": 40,
+    "key_va": 6487721584
+  },
+  {
+    "name": "engage_lane_side_dist",
+    "offset": 44,
+    "key_va": 6487721600
+  },
+  {
+    "name": "engage_player_side_dist",
+    "offset": 48,
+    "key_va": 6487721624
+  },
+  {
+    "name": "safety_distance_behind_ally_creeps",
+    "offset": 52,
+    "key_va": 6487721648
+  },
+  {
+    "name": "safety_distance_away_from_tower_range",
+    "offset": 56,
+    "key_va": 6487721688
+  },
+  {
+    "name": "choose_lane_on_interval",
+    "offset": 60,
+    "key_va": 6487721728
+  },
+  {
+    "name": "lane_change_duration",
+    "offset": 64,
+    "key_va": 6487721752
+  },
+  {
+    "name": "choose_balanced_lanes",
+    "offset": 68,
+    "key_va": 6487721776
+  },
+  {
+    "name": "attack_miss_chance",
+    "offset": 72,
+    "key_va": 6487721800
+  },
+  {
+    "name": "attack_enemies_inaccuracy",
+    "offset": 76,
+    "key_va": 6487721824
+  },
+  {
+    "name": "attack_enemies_inaccuracy_scale",
+    "offset": 80,
+    "key_va": 6487721856
+  },
+  {
+    "name": "attack_enemies_inaccuracy_distance",
+    "offset": 84,
+    "key_va": 6487721888
+  },
+  {
+    "name": "attack_enemies_inaccuracy_distance_scale",
+    "offset": 88,
+    "key_va": 6487721928
+  },
+  {
+    "name": "attack_enemies_inaccuracy_threat_scale",
+    "offset": 92,
+    "key_va": 6487721976
+  },
+  {
+    "name": "reload_pct",
+    "offset": 96,
+    "key_va": 6487722016
+  },
+  {
+    "name": "purchase_random_upgrades",
+    "offset": 100,
+    "key_va": 6487722032
+  },
+  {
+    "name": "purchase_upgrades_in_order",
+    "offset": 104,
+    "key_va": 6487722064
+  },
+  {
+    "name": "use_ability_cooldown",
+    "offset": 108,
+    "key_va": 6487722096
+  },
+  {
+    "name": "heavy_melee_chance",
+    "offset": 112,
+    "key_va": 6487722120
+  },
+  {
+    "name": "heavy_melee_chance_in_reload",
+    "offset": 116,
+    "key_va": 6487722144
+  },
+  {
+    "name": "parry_chance",
+    "offset": 120,
+    "key_va": 6487722176
+  },
+  {
+    "name": "parry_no_los_penalty",
+    "offset": 124,
+    "key_va": 6487722192
+  },
+  {
+    "name": "parry_chance_escalation",
+    "offset": 128,
+    "key_va": 6487722216
+  },
+  {
+    "name": "parry_melee_charge_detection_pct",
+    "offset": 132,
+    "key_va": 6487722240
+  },
+  {
+    "name": "max_attacker_memory",
+    "offset": 136,
+    "key_va": 6487722280
+  },
+  {
+    "name": "max_melee_attack_memory",
+    "offset": 140,
+    "key_va": 6487722304
+  },
+  {
+    "name": "jump_sometimes",
+    "offset": 144,
+    "key_va": 6487722328
+  },
+  {
+    "name": "roll_after_damage",
+    "offset": 145,
+    "key_va": 6487722344
+  },
+  {
+    "name": "roll_chance",
+    "offset": 148,
+    "key_va": 6487722368
+  },
+  {
+    "name": "roll_chance_lowhealth_scale",
+    "offset": 152,
+    "key_va": 6487722384
+  },
+  {
+    "name": "roll_frequency",
+    "offset": 156,
+    "key_va": 6487722416
+  },
+  {
+    "name": "fight_midboss",
+    "offset": 160,
+    "key_va": 6487722432
+  },
+  {
+    "name": "fight_for_idol",
+    "offset": 161,
+    "key_va": 6487722448
+  },
+  {
+    "name": "sensing_tick_interval",
+    "offset": 164,
+    "key_va": 6487722464
+  },
+  {
+    "name": "visual_reaction_time",
+    "offset": 168,
+    "key_va": 6487722488
+  },
+  {
+    "name": "shoot_duration",
+    "offset": 172,
+    "key_va": 6487722512
+  },
+  {
+    "name": "projectile_range_scale",
+    "offset": 176,
+    "key_va": 6487722528
+  },
+  {
+    "name": "ability_min_cast_range",
+    "offset": 180,
+    "key_va": 6487722552
+  },
+  {
+    "name": "ability_min_cast_range_friendly",
+    "offset": 184,
+    "key_va": 6487722576
+  },
+  {
+    "name": "ability_friendly_life_threshold",
+    "offset": 188,
+    "key_va": 6487722608
+  },
+  {
+    "name": "ability_friendly_pitch",
+    "offset": 192,
+    "key_va": 6487722640
+  },
+  {
+    "name": "ability_window_size",
+    "offset": 196,
+    "key_va": 6487722664
+  },
+  {
+    "name": "spend_random_ap",
+    "offset": 200,
+    "key_va": 6487722688
+  },
+  {
+    "name": "bonus_regen",
+    "offset": 204,
+    "key_va": 6487722704
+  },
+  {
+    "name": "bonus_regen_outofsight",
+    "offset": 208,
+    "key_va": 6487722720
+  },
+  {
+    "name": "bonus_run_speed",
+    "offset": 212,
+    "key_va": 6487722744
+  },
+  {
+    "name": "safe_spot_target_radius",
+    "offset": 216,
+    "key_va": 6487722760
+  },
+  {
+    "name": "safe_spot_safety_radius",
+    "offset": 220,
+    "key_va": 6487722784
+  },
+  {
+    "name": "enemy_hero_engage_distance",
+    "offset": 224,
+    "key_va": 6487722808
+  },
+  {
+    "name": "safe_spot_samples_min",
+    "offset": 228,
+    "key_va": 6487722840
+  },
+  {
+    "name": "safe_spot_samples_max",
+    "offset": 232,
+    "key_va": 6487722864
+  },
+  {
+    "name": "attempt_orb_start_time",
+    "offset": 236,
+    "key_va": 6487722888
+  },
+  {
+    "name": "attempt_deny_orb_pct",
+    "offset": 240,
+    "key_va": 6487722912
+  },
+  {
+    "name": "attempt_secure_orb_pct",
+    "offset": 244,
+    "key_va": 6487722936
+  },
+  {
+    "name": "attempt_orb_range",
+    "offset": 248,
+    "key_va": 6487722960
+  },
+  {
+    "name": "low_health",
+    "offset": 252,
+    "key_va": 6487722984
+  },
+  {
+    "name": "low_health_pushed",
+    "offset": 256,
+    "key_va": 6487723000
+  },
+  {
+    "name": "guide_bot_neutral_info",
+    "offset": 260,
+    "key_va": 6487723024
+  },
+  {
+    "name": "message_interval",
+    "offset": 264,
+    "key_va": 6487723048
+  },
+  {
+    "name": "los_check_interval",
+    "offset": 268,
+    "key_va": 6487723072
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "isolated_source": {
+    "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/server/game/citadel/bin/win64/server.dll",
+    "size": 64583832,
+    "sha256": "d45cffb92be550e2e11f75de93dc033df2c723c6870e911e076adec20b483940"
+  },
+  "effort_copy": {
+    "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/inputs/server.dll",
+    "size": 64583832,
+    "sha256": "d45cffb92be550e2e11f75de93dc033df2c723c6870e911e076adec20b483940"
+  },
+  "bounded_wsl_copy": {
+    "path": "/home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/bounded/inputs/server.dll",
+    "size": 64583832,
+    "sha256": "d45cffb92be550e2e11f75de93dc033df2c723c6870e911e076adec20b483940"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "D01_00_README.md": "01",
+  "D02_how_our_code_reaches_the_game.md": "02",
+  "D03_perception_reactive_utility_and_meta.md": "03",
+  "D04_aim_controller.md": "04",
+  "D05_movement_controller.md": "05",
+  "A2_decompilation.md": "A2",
+  "A3_valve_brain.md": "A3",
+  "A1_reuse_philosophy.md": "A1",
+  "specs/D101_FAB_1_1.md": "101",
+  "specs/D102_Alphalisk_4_1.md": "102"
+}

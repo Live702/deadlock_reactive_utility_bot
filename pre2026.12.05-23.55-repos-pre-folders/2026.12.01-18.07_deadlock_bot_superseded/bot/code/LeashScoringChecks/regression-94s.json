@@ -1,0 +1,21 @@
+{
+  "source": "leash-2026.11.25-23.37.16-leash-trace.jsonl; source commit 490333c",
+  "actor": 1396116183,
+  "team": 3,
+  "lane": 4,
+  "decision": 462,
+  "candidateGameTime": 94.078125,
+  "healthContextGameTime": 94.15625,
+  "healthContextSequence": 22178,
+  "health": 16,
+  "maxHealth": 869,
+  "expectedDamage": null,
+  "scope": "Replay recorded activity-score inputs with contemporaneous low HP, not a complete native-world replay. Context feature 12 was invalid; expected damage remains Unknown and uses the declared persona prior. Counterfactual checks hold these position scores fixed.",
+  "lanePosition": 0.7052004337310791,
+  "pressurePosition": 1.0461006164550781,
+  "pressureOpportunity": -4.4333906173706055,
+  "retreatPosition": -0.017735015600919724,
+  "recordedLaneScore": 1.705200433731079,
+  "recordedPressureScore": -3.8872900009155273,
+  "recordedRetreatScore": -0.5177350044250488
+}

@@ -1,0 +1,103 @@
+{
+  "0x7ff430": [
+    {
+      "start_rva": "0x7ff430",
+      "end_rva_exclusive": "0x7ff669",
+      "unwind_rva": "0x34094d4"
+    },
+    {
+      "start_rva": "0x7ff669",
+      "end_rva_exclusive": "0x7ff66f",
+      "unwind_rva": "0x34094f8"
+    },
+    {
+      "start_rva": "0x7ff66f",
+      "end_rva_exclusive": "0x7ffd1c",
+      "unwind_rva": "0x340950c"
+    },
+    {
+      "start_rva": "0x7ffd1c",
+      "end_rva_exclusive": "0x7ffd74",
+      "unwind_rva": "0x3409520"
+    },
+    {
+      "start_rva": "0x7ffd74",
+      "end_rva_exclusive": "0x7ffda1",
+      "unwind_rva": "0x3409530"
+    }
+  ],
+  "0x84c450": [
+    {
+      "start_rva": "0x84c450",
+      "end_rva_exclusive": "0x84c477",
+      "unwind_rva": "0x340ab14"
+    },
+    {
+      "start_rva": "0x84c477",
+      "end_rva_exclusive": "0x84c5a1",
+      "unwind_rva": "0x340ab20"
+    },
+    {
+      "start_rva": "0x84c5a1",
+      "end_rva_exclusive": "0x84c5ac",
+      "unwind_rva": "0x340ab38"
+    },
+    {
+      "start_rva": "0x84c5ac",
+      "end_rva_exclusive": "0x84c9d8",
+      "unwind_rva": "0x340ab4c"
+    },
+    {
+      "start_rva": "0x84c9d8",
+      "end_rva_exclusive": "0x84ca29",
+      "unwind_rva": "0x340ab78"
+    },
+    {
+      "start_rva": "0x84ca29",
+      "end_rva_exclusive": "0x84ca51",
+      "unwind_rva": "0x340ab9c"
+    },
+    {
+      "start_rva": "0x84ca51",
+      "end_rva_exclusive": "0x84cac8",
+      "unwind_rva": "0x340abb4"
+    },
+    {
+      "start_rva": "0x84cac8",
+      "end_rva_exclusive": "0x84cc4d",
+      "unwind_rva": "0x340abc8"
+    },
+    {
+      "start_rva": "0x84cc4d",
+      "end_rva_exclusive": "0x84cc53",
+      "unwind_rva": "0x340abdc"
+    },
+    {
+      "start_rva": "0x84cc53",
+      "end_rva_exclusive": "0x84cc63",
+      "unwind_rva": "0x340abec"
+    },
+    {
+      "start_rva": "0x84cc63",
+      "end_rva_exclusive": "0x84cc6d",
+      "unwind_rva": "0x340abfc"
+    },
+    {
+      "start_rva": "0x84cc6d",
+      "end_rva_exclusive": "0x84cd10",
+      "unwind_rva": "0x340ac0c"
+    },
+    {
+      "start_rva": "0x84cd10",
+      "end_rva_exclusive": "0x84cd57",
+      "unwind_rva": "0x340ac24"
+    }
+  ],
+  "0x822580": [
+    {
+      "start_rva": "0x822580",
+      "end_rva_exclusive": "0x822814",
+      "unwind_rva": "0x340aa58"
+    }
+  ]
+}

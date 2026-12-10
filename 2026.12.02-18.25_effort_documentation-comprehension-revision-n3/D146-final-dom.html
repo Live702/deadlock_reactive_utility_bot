@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D146_reactive-utility-equations.md</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/_viewer/assets/viewer.css">
+<script defer="" src="/_viewer/assets/marked-12.0.2.min.js"></script>
+<script defer="" src="/_viewer/assets/viewer.js"></script>
+</head><body data-document-number="146"><nav><a href="/" data-document-number="00">D00_bot docs</a> / <a href="/.super/">.super</a> / <a href="/.super/reference/">reference</a> / <a href="/.super/reference/D146_reactive-utility-equations.md" data-document-number="146">D146_reactive-utility-equations.md</a></nav><main id="m"><div id="g" aria-hidden="true"><span style="top: 56.2344px; height: 46.5px;">17</span><span style="top: 122.828px; height: 23.25px;">19</span><span style="top: 230.828px; height: 23.25px;">21</span><span style="top: 362.078px; height: 23.25px;">23</span><span style="top: 566.75px; height: 34.875px;">25</span><span style="top: 631.334px; height: 20.925px;">28</span><span style="top: 654.584px; height: 20.925px;">29</span><span style="top: 677.834px; height: 20.925px;">30</span><span style="top: 701.084px; height: 20.925px;">31</span><span style="top: 724.334px; height: 20.925px;">32</span><span style="top: 747.584px; height: 20.925px;">33</span><span style="top: 770.834px; height: 20.925px;">34</span><span style="top: 794.084px; height: 20.925px;">35</span><span style="top: 841.297px; height: 23.25px;">38</span><span style="top: 926.047px; height: 23.25px;">40</span><span style="top: 1037.72px; height: 34.875px;">42</span><span style="top: 1091.27px; height: 23.25px;">44</span><span style="top: 1141.22px; height: 20.925px;">47</span><span style="top: 1164.47px; height: 20.925px;">48</span><span style="top: 1218.19px; height: 23.25px;">51</span><span style="top: 1252.44px; height: 23.25px;">53</span><span style="top: 1287.36px; height: 23.25px;">54</span><span style="top: 1322.28px; height: 23.25px;">55</span><span style="top: 1379.78px; height: 23.25px;">56</span><span style="top: 1414.7px; height: 23.25px;">57</span><span style="top: 1472.2px; height: 23.25px;">58</span><span style="top: 1507.12px; height: 23.25px;">59</span><span style="top: 1551.55px; height: 23.25px;">61</span><span style="top: 1686.02px; height: 27.2025px;">63</span><span style="top: 1730.75px; height: 23.25px;">65</span><span style="top: 1780.71px; height: 20.925px;">68</span><span style="top: 1803.96px; height: 20.925px;">69</span><span style="top: 1827.21px; height: 20.925px;">70</span><span style="top: 1850.46px; height: 20.925px;">71</span><span style="top: 1873.71px; height: 20.925px;">72</span><span style="top: 1920.92px; height: 23.25px;">75</span><span style="top: 2005.67px; height: 23.25px;">77</span><span style="top: 2139.47px; height: 27.2025px;">79</span><span style="top: 2184.2px; height: 23.25px;">81</span><span style="top: 2233.49px; height: 20.925px;">84</span><span style="top: 2256.74px; height: 20.925px;">85</span><span style="top: 2279.99px; height: 20.925px;">86</span><span style="top: 2327.2px; height: 23.25px;">89</span><span style="top: 2435.2px; height: 23.25px;">91</span><span style="top: 2484.49px; height: 20.925px;">94</span><span style="top: 2507.74px; height: 20.925px;">95</span><span style="top: 2530.99px; height: 20.925px;">96</span><span style="top: 2554.24px; height: 20.925px;">97</span><span style="top: 2577.49px; height: 20.925px;">98</span><span style="top: 2600.74px; height: 20.925px;">99</span><span style="top: 2647.95px; height: 23.25px;">102</span><span style="top: 2755.95px; height: 23.25px;">104</span><span style="top: 2805.24px; height: 20.925px;">107</span><span style="top: 2852.45px; height: 23.25px;">110</span><span style="top: 2964.12px; height: 34.875px;">112</span><span style="top: 3017.67px; height: 23.25px;">114</span><span style="top: 3066.96px; height: 20.925px;">117</span><span style="top: 3090.21px; height: 20.925px;">118</span><span style="top: 3113.46px; height: 20.925px;">119</span><span style="top: 3160.67px; height: 23.25px;">122</span><span style="top: 3269.34px; height: 23.25px;">124</span><span style="top: 3377.34px; height: 23.25px;">126</span><span style="top: 3427.3px; height: 20.925px;">129</span><span style="top: 3450.55px; height: 20.925px;">130</span><span style="top: 3497.77px; height: 23.25px;">133</span><span style="top: 3607.11px; height: 23.25px;">135</span><span style="top: 3694.41px; height: 27.2025px;">137</span><span style="top: 3739.14px; height: 23.25px;">139</span><span style="top: 3783.89px; height: 23.25px;">141</span><span style="top: 3818.14px; height: 23.25px;">143</span><span style="top: 3852.39px; height: 23.25px;">144</span><span style="top: 3886.64px; height: 23.25px;">145</span><span style="top: 3930.39px; height: 23.25px;">147</span><span style="top: 4039.06px; height: 23.25px;">149</span><span style="top: 4149.61px; height: 27.2025px;">151</span><span style="top: 4221.53px; height: 23.25px;">153</span><span style="top: 4306.28px; height: 23.25px;">155</span><span style="top: 4351.03px; height: 23.25px;">157</span><span style="top: 4385.28px; height: 23.25px;">159</span><span style="top: 4512.53px; height: 23.25px;">160</span><span style="top: 4639.78px; height: 23.25px;">161</span><span style="top: 4767.03px; height: 23.25px;">162</span><span style="top: 4973.53px; height: 23.25px;">164</span><span style="top: 5081.53px; height: 23.25px;">166</span><span style="top: 5241.72px; height: 34.875px;">168</span><span style="top: 5295.27px; height: 23.25px;">170</span><span style="top: 5403.27px; height: 23.25px;">172</span><span style="top: 5452.55px; height: 20.925px;">175</span><span style="top: 5499.77px; height: 23.25px;">178</span><span style="top: 5607.77px; height: 23.25px;">180</span><span style="top: 5715.77px; height: 23.25px;">182</span><span style="top: 5780.94px; height: 34.875px;">184</span><span style="top: 5834.48px; height: 23.25px;">186</span><span style="top: 5884.44px; height: 20.925px;">189</span><span style="top: 5931.66px; height: 23.25px;">192</span><span style="top: 6017.08px; height: 23.25px;">194</span><span style="top: 6066.37px; height: 20.925px;">197</span><span style="top: 6089.62px; height: 20.925px;">198</span><span style="top: 6112.87px; height: 20.925px;">199</span><span style="top: 6160.08px; height: 23.25px;">202</span><span style="top: 6292.67px; height: 23.25px;">204</span><span style="top: 6377.42px; height: 23.25px;">206</span><span style="top: 6427.38px; height: 20.925px;">209</span><span style="top: 6450.63px; height: 20.925px;">210</span><span style="top: 6473.88px; height: 20.925px;">211</span><span style="top: 6497.13px; height: 20.925px;">212</span><span style="top: 6544.34px; height: 23.25px;">215</span><span style="top: 6654.89px; height: 27.2025px;">217</span><span style="top: 6699.62px; height: 23.25px;">219</span><span style="top: 6745.05px; height: 23.25px;">221</span><span style="top: 6779.3px; height: 23.25px;">223</span><span style="top: 6813.55px; height: 23.25px;">224</span><span style="top: 6847.8px; height: 23.25px;">225</span><span style="top: 6882.05px; height: 23.25px;">226</span><span style="top: 6916.3px; height: 23.25px;">227</span><span style="top: 6950.55px; height: 23.25px;">228</span><span style="top: 6984.8px; height: 23.25px;">229</span><span style="top: 7032.05px; height: 23.25px;">231</span><span style="top: 7089.55px; height: 23.25px;">233</span><span style="top: 7123.8px; height: 23.25px;">234</span><span style="top: 7158.05px; height: 23.25px;">235</span><span style="top: 7201.8px; height: 23.25px;">237</span><span style="top: 7309.8px; height: 23.25px;">239</span><span style="top: 7398.22px; height: 34.875px;">241</span><span style="top: 7451.77px; height: 23.25px;">243</span><span style="top: 7536.52px; height: 23.25px;">245</span><span style="top: 7645.86px; height: 23.25px;">247</span><span style="top: 7695.15px; height: 20.925px;">250</span><span style="top: 7718.4px; height: 20.925px;">251</span><span style="top: 7765.61px; height: 23.25px;">254</span><span style="top: 7876.83px; height: 27.2025px;">256</span><span style="top: 7921.56px; height: 23.25px;">258</span><span style="top: 7966.31px; height: 23.25px;">260</span><span style="top: 8023.81px; height: 23.25px;">262</span><span style="top: 8081.31px; height: 23.25px;">263</span><span style="top: 8115.56px; height: 23.25px;">264</span><span style="top: 8159.31px; height: 23.25px;">266</span><span style="top: 8244.73px; height: 23.25px;">268</span><span style="top: 8403.58px; height: 34.875px;">270</span><span style="top: 8463.62px; height: 23.25px;">272</span><span style="top: 8521.12px; height: 23.25px;">274</span><span style="top: 8671.62px; height: 23.25px;">275</span><span style="top: 8798.88px; height: 23.25px;">276</span><span style="top: 8926.12px; height: 23.25px;">277</span><span style="top: 9053.38px; height: 23.25px;">278</span><span style="top: 9180.62px; height: 23.25px;">279</span><span style="top: 9284.62px; height: 23.25px;">280</span><span style="top: 9444.62px; height: 23.25px;">282</span><span style="top: 9579.55px; height: 34.875px;">284</span><span style="top: 9633.09px; height: 23.25px;">286</span><span style="top: 9748.94px; height: 23.25px;">288</span><span style="top: 9783.19px; height: 23.25px;">290</span><span style="top: 9863.94px; height: 23.25px;">291</span><span style="top: 9946.7px; height: 23.25px;">292</span><span style="top: 10005.5px; height: 23.25px;">293</span><span style="top: 10086.3px; height: 23.25px;">294</span><span style="top: 10145.1px; height: 23.25px;">295</span><span style="top: 10225.9px; height: 23.25px;">296</span><span style="top: 10284.7px; height: 23.25px;">297</span><span style="top: 10352.4px; height: 23.25px;">299</span><span style="top: 10401.7px; height: 20.925px;">302</span><span style="top: 10424.9px; height: 20.925px;">303</span><span style="top: 10472.2px; height: 23.25px;">306</span><span style="top: 10603.4px; height: 23.25px;">308</span></div><details class="document-metadata" aria-hidden="true"><summary>Document metadata</summary><div aria-hidden="true"><p><strong>Interface:</strong> 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)<br><span></span><strong>Author:</strong> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1<br><span></span><strong>Created:</strong> 2026.12.02-18.37<br><span></span><strong>Updated:</strong> 2026.12.02-18.52<br><span></span><strong>Purpose:</strong> Explain the retained reactive-utility equations, worked decisions and the tuning changes motivated by observed behavior.<br><span></span><strong>Audience:</strong> A developer inspecting or extending the bot's decision model.<br><span></span><strong>PII Exposure:</strong> 0<br><span></span><strong>Machine Exposure:</strong> 1 (scrubbed author root path)</p>
+</div><div aria-hidden="true"><pre><code class="language-tags"><span>RM.doc.kind: reference</span>
+<span>RM.lifecycle.stage: draft</span>
+<span>RM.prov.author: Codex equations helper for n3</span>
+<span>RM.prov.grounding: Packaged code-r2 at bb8d7f0; inspected utility files unchanged from 3f7f431; commits 1475f80, 159be63, 22f81d1, 1bbf3a7, abb04cb; their source fixtures; USER replay record D74.</span></code></pre>
+</div></details><div><h1 id="how-utility-scores-become-bot-decisions" data-document-number="146">D146_How utility scores become bot decisions</h1>
+</div><div><p>Reactive utility ranks the things a bot could do by their desirability in the present situation. A <strong>candidate</strong> is a concrete choice, such as farming a particular wave or fighting a particular enemy. A <strong>score</strong> is the number used to compare candidates. The <strong>incumbent</strong> is the choice the bot is already following.</p>
+</div><div><p>The homebrew utility line in this package has several generations of scoring. It began with weighted position, health and opportunity terms, then introduced a shared value-per-time model for farming, fighting and objectives. Later changes addressed excessive retreat, weak combat conversion and repeated plan changes. These are retained implementations to inspect; the later Valve-brain replica is a separate decision system.</p>
+</div><div><p><strong>Evidence scope: SUPPORTED.</strong> The equations, defaults and fixture expectations below were read in the packaged code and its tests; they were not newly measured in a game. A pure function calculates from its supplied inputs without reading live game state; a unit fixture tests it with specified inputs. <strong>Illustrative worked arithmetic (SUPPORTED)</strong> reproduces those formulas for stated inputs and is not a recovered live decision. <strong>Recorded finding (SUPPORTED)</strong> means the user replay review or implementing agent's retained account, rather than a new independent game measurement. The run records do not contain every input needed to replay the full decision pipeline.</p>
+</div><div><h2 id="1-the-decision-has-more-than-one-scoring-step">1. The decision has more than one scoring step</h2>
+</div><div><pre><code><span>Observable game state</span>
+<span>    → phase and safety rules determine available candidates</span>
+<span>    → score possible positions and targets</span>
+<span>    → score each activity at its proposed position</span>
+<span>    → apply enabled danger, value and switching policies</span>
+<span>    → choose the highest-scoring candidate</span>
+<span>    → movement and aim execute that intent</span>
+<span>    → observe the result and reconsider</span></code></pre>
+</div><div><p>The <a href="D144_diagrams.md" data-document-number="144">D144_diagrams page</a> shows how these decision and execution responsibilities fit together. Candidate generation matters as much as scoring: a missing activity cannot win, and an activity removed by a fixed rule cannot be rescued by increasing its weight.</p>
+</div><div><p>The final selector takes the best target within each activity kind and then the best activity. It does not add the scores of several targets together. Duplicate targets therefore do not make an activity stronger merely by being numerous. When final scores tie, the selector prefers the incumbent if it is among the tied best choices.</p>
+</div><div><h2 id="2-the-original-weighted-scoring-framework">2. The original weighted scoring framework</h2>
+</div><div><p>The common scoring function in <code>UtilitySelector.cs</code> is:</p>
+</div><div><pre><code><span>S = b + sum[w_i × ln(clamp(q_i, epsilon_i, 1))]</span>
+<span>      - sum[c_j × x_j] - switching_cost</span></code></pre>
+</div><div><table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>S</code></td>
+<td>The candidate's utility score; larger wins.</td>
+</tr>
+<tr>
+<td><code>b</code></td>
+<td>A starting score, such as a target-class preference.</td>
+</tr>
+<tr>
+<td><code>q_i</code></td>
+<td>A desirability estimate between zero and one, such as how favorable a target is to finish.</td>
+</tr>
+<tr>
+<td><code>w_i</code></td>
+<td>The nonnegative weight of that desirability term.</td>
+</tr>
+<tr>
+<td><code>epsilon_i</code></td>
+<td>A small positive floor so a zero estimate does not require the logarithm of zero.</td>
+</tr>
+<tr>
+<td><code>x_j</code>, <code>c_j</code></td>
+<td>A physical or opportunity cost and its nonnegative weight.</td>
+</tr>
+<tr>
+<td><code>switching_cost</code></td>
+<td>A penalty applied when changing away from the incumbent.</td>
+</tr>
+</tbody></table>
+</div><div><p><code>clamp</code> limits a value to the specified range. <code>ln</code> is the natural logarithm. A desirability of one contributes zero; smaller values contribute increasingly negative amounts. Increasing a term's weight makes that shortfall matter more. Invalid inputs produce no score. Missing observations can use an explicitly configured <strong>prior</strong>, a developer-supplied estimate, and the result retains that estimated status.</p>
+</div><div><h3 id="activity-health-and-danger">Activity health and danger</h3>
+</div><div><p><code>LeashActivityScoring.cs</code> combines position and opportunity with health-related terms:</p>
+</div><div><pre><code><span>S_activity = position + baseline + opportunity + retreat_bonus</span>
+<span>             - over_budget_cost - threat_weight × expected_damage / current_health</span>
+<span>             - switching_cost</span>
+<span></span>
+<span>retreat_bonus = retreat_weight × (1 - health_fraction)^retreat_exponent</span></code></pre>
+</div><div><p>The health fraction is current health divided by maximum health, limited to the range zero to one. The baseline is one for lane presence and zero for the other activity kinds. The retreat bonus applies to the retreat activity; the damage term applies to the other activities in this original path.</p>
+</div><div><p>The aggressive and cautious profiles use retreat weights of 16 and 20 respectively, with an exponent of four. At half health, those bonuses are 1 and 1.25. At one-quarter health they grow to about 5 and 6.3. The curved response makes lost health increasingly important without making this particular term an unconditional retreat instruction. Other enabled safety policies can impose stronger conditions.</p>
+</div><div><h3 id="position-and-target-scores">Position and target scores</h3>
+</div><div><p>The base position scorer uses:</p>
+</div><div><pre><code><span>P = - threat_weight × expected_damage</span>
+<span>    + safety_weight × ln(max(safety_floor, friendly_support))</span>
+<span>    + attraction - travel_weight × travel_distance</span></code></pre>
+</div><div><p>Friendly support estimates how much nearby friendly units or structures help that position. Attraction rewards useful locations such as the wave. Travel penalizes moving to the candidate point. The host adds structure danger, commitment and other enabled adjustments around this base formula.</p>
+</div><div><p>A later position model estimates a short combat window:</p>
+</div><div><pre><code><span>active_time = max(0, horizon - travel_time)</span>
+<span>outgoing = best damage to one visible, in-range target during active_time</span>
+<span>incoming = estimated incoming damage rate × horizon</span>
+<span>recovery_time = incoming / recovery_rate + retreat_time</span>
+<span>lost_opportunity = our_damage_rate × min(horizon, recovery_time) × recovery_fraction</span>
+<span>net_position_value = damage_score_weight × (outgoing - incoming - lost_opportunity)</span></code></pre>
+</div><div><p>In the retained profiles the horizon is three seconds. The model considers one gun shooting one target; it does not sum simultaneous damage to every enemy. Its recovery and threat rates are declared estimates. The host removes the original ordinary threat charge when this net model is active, avoiding the same incoming damage being charged twice.</p>
+</div><div><p>The original target selector also uses the logarithmic scoring function. Its finishability estimate is:</p>
+</div><div><pre><code><span>finishability = 1 / [1 + max(0, target_health / shot_damage - 1) × health_curve_scale]</span></code></pre>
+</div><div><p>A target close to dying has a larger finishability estimate. Target-class preference, aggression, expected incoming damage, tower exposure, relative kill time and distance contribute separately. Later target policies replace some of this with shared kill value or explicit priority bands. There is no single target formula active in every historical configuration.</p>
+</div><div><h2 id="3-why-the-shared-value-model-was-introduced">3. Why the shared value model was introduced</h2>
+</div><div><p>The original roaming equation was:</p>
+</div><div><pre><code><span>S_roam = basis × opportunity</span>
+<span>         - 0.65 × ln(1 + travel_seconds)</span>
+<span>         - 5 × risk - 3 × (1 - health_fraction)</span></code></pre>
+</div><div><p>Here <code>basis</code> is an activity's starting value, <code>opportunity</code> its estimated usefulness, and <code>risk</code> expected encounter damage divided by current health. The numbers are implementing-agent tuning choices, not measurements of what a human player should value. For example, the source assigns an other-lane wave a basis of 11 and Walker defense a basis of 16 before adjustments.</p>
+</div><div><p>This could leave two activities on incompatible scales. In the retained unit fixture, an unattended other-lane wave twenty seconds away scored about 9 on the old equation. Own-wave value was anchored around 14, and the old comparison did not symmetrically account for how many allies were already farming that wave.</p>
+</div><div><p><code>OneValueUnitPolicy</code> instead starts from reward per time committed:</p>
+</div><div><pre><code><span>V = W × reward_souls × share / max(1 second, travel_seconds + action_seconds)</span>
+<span>W = 14 × 15 / 200 = 1.05</span></code></pre>
+</div><div><p><strong>Souls</strong> are the game's purchase currency. A structure can be assigned a soul-equivalent reward so its value can enter the same calculation. <code>share</code> is the retained code's expected per-hero fraction when allies already occupy the opportunity. <code>W</code> is a calibration factor that keeps the alone-at-own-wave reference at 14; it is not an additional game reward.</p>
+</div><div><p>The wave model uses developer priors of 200 souls and fifteen seconds to clear it. A <strong>prior</strong> is an explicit estimate used where the live observation or decoded constant is incomplete. The source distinguishes these priors from values it attributes to game data.</p>
+</div><div><h3 id="worked-example-when-rotating-becomes-worthwhile">Worked example: when rotating becomes worthwhile</h3>
+</div><div><p>Assume no additional danger or health penalty. The same wave value formula gives:</p>
+</div><div><table>
+<thead>
+<tr>
+<th>Choice</th>
+<th align="right">Travel</th>
+<th align="right">Existing allies there</th>
+<th align="right">Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Farm the own wave alone</td>
+<td align="right">None</td>
+<td align="right">None</td>
+<td align="right">14</td>
+</tr>
+<tr>
+<td>Farm the own wave with two allies already there</td>
+<td align="right">None</td>
+<td align="right">Two</td>
+<td align="right">5.0</td>
+</tr>
+<tr>
+<td>Catch an unattended other wave</td>
+<td align="right">20 seconds</td>
+<td align="right">None</td>
+<td align="right">6.0</td>
+</tr>
+</tbody></table>
+</div><div><p>For the shared own wave the code uses a per-hero share of 0.36. The unattended other wave wins over that shared wave, but loses to the own wave when the bot has it to itself. This is the intended ordering demonstrated by <code>OneValueUnitTests</code>; it is not evidence that a particular live rotation was safe or successful.</p>
+</div><div><p>The shared-value path replaces the old basis-and-log-travel part of the roaming score. It still has surrounding health and risk adjustments. A feature flag is a runtime switch that enables a particular code path. Those switches and additional policies determine which complete path a recorded run used.</p>
+</div><div><h3 id="elapsed-match-time-score-tuning-and-candidate-unlocks-were-different-mechanisms">Elapsed match time: score tuning and candidate unlocks were different mechanisms</h3>
+</div><div><p>The numbers <strong>15:00, 17:00 and 23:00 are elapsed times within the match</strong>. USER specified the desired roaming progression; implementing agents translated it into different mechanisms as the design changed. A phase or posture here means the set of activities a bot is permitted to consider.</p>
+</div><div><p>The retained source establishes these distinctions (SUPPORTED):</p>
+</div><div><table>
+<thead>
+<tr>
+<th>Implementation</th>
+<th>Runtime switch</th>
+<th>What time changes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Earlier tuning, <code>fb38a07</code></td>
+<td><code>N5_ROAMING_TUNING=1</code></td>
+<td>Between 12 and 18 game minutes, some rotation starting values increase up to 1.5 times and an uncontested own-lane score loses up to 3. This is soft score tuning.</td>
+</tr>
+<tr>
+<td>Separate unlock rule, also introduced at <code>fb38a07</code></td>
+<td><code>N5_ROAMING_RULE6_UNLOCK=1</code></td>
+<td>From 15 game minutes, other-wave, gank, join-fight and split-push candidates unlock even while the phase label remains LANING. This is a fixed eligibility rule.</td>
+</tr>
+<tr>
+<td>First 15/17/23 progression, <code>7bb686c</code></td>
+<td><code>N5_ROAMING_PROGRESSION=1</code></td>
+<td>A schedule promotes heroes into map-wide selection toward the 17- and 23-minute targets. This first version also increased rotation values and added time-scaled bonuses.</td>
+</tr>
+<tr>
+<td>Revised progression, <code>a84a92c</code> and the inspected package snapshot</td>
+<td><code>N5_ROAMING_PROGRESSION=1</code>, with the phase gate enabled</td>
+<td>The target fraction begins rising from zero at 15 minutes, reaches 40 percent at 17 and all heroes at 23. Fixed promotion rules widen the candidate set. The earlier score ramps, lane-score discounts and consideration bonuses are disabled under this progression mode.</td>
+</tr>
+</tbody></table>
+</div><div><p>The progression implements its target by promoting whole heroes, with quieter lanes first; it is not a timer that assigns a different weight to every action. Heroes already in roaming or ending count toward the target. For six registered heroes, the 40 percent target rounds up to three heroes in map-wide selection. The remaining utility comparison uses the shared scoring model.</p>
+</div><div><p>The source definitions establish what each enabled path does. Which of these switches was active in every historical run is <strong>UNKNOWN in this walkthrough</strong>; inspect that run's configuration before assigning its behavior to a timer rule. The progression source and host integration are <code>RoamingProgressionPolicy.cs</code>, <code>RoamingTuningPolicy.cs</code>, <code>PhaseGatePolicy.cs</code>, <code>LeashingNativeController.Progression.cs</code>, <code>LeashingNativeController.PhaseGate.cs</code> and <code>LeashingNativeController.Roaming.cs</code>.</p>
+</div><div><h2 id="4-danger-must-discriminate-between-destinations">4. Danger must discriminate between destinations</h2>
+</div><div><p>The replay review of run 88 identified a case where applying the same danger penalty to every option did not make retreat win. Subtracting the same amount from two scores leaves their ordering unchanged. The useful question is how much danger each proposed action exposes the bot to.</p>
+</div><div><p>The later real-threat policy prices the fraction of health expected to be lost over a horizon:</p>
+</div><div><pre><code><span>danger = threat_weight × min(1, incoming_damage_per_second × horizon / current_health)</span></code></pre>
+</div><div><p>For an unsafe lane stand it also applies at least the configured unknown-threat estimate. The source retains stronger responses for immediate emergencies. The danger at the proposed destination is used where available, so leaving an enemy's range does not automatically erase the cost of returning to the same dangerous point.</p>
+</div><div><p><strong>Recorded failure and learning:</strong> the run-93 source account describes repeated lane-to-retreat changes. Danger was assessed at the bot's current position: retreat made the danger disappear, lane won again, and the bot returned into the fire. Destination-based scoring addressed that feedback error. It is a change in what is being evaluated, not merely a larger retreat weight.</p>
+</div><div><p>See the <a href="../user-records/D74_2026-11-27-14-08_user-thinking_replay-tuning-oscillation-and-kill-preference.md" data-document-number="74">D74_replay-review source</a> for the earlier observed failures and the distinction between utility intent and movement delegated to Valve.</p>
+</div><div><h2 id="5-fighting-reward-survival-and-the-chance-to-finish">5. Fighting: reward, survival and the chance to finish</h2>
+</div><div><p><code>OneValueEngagements</code> estimates a fight's value from its reward and costs. Its model of winning is:</p>
+</div><div><pre><code><span>p_win = U² / (U² + E²)</span></code></pre>
+</div><div><p><code>U</code> is the sum of our side's health fractions and <code>E</code> the equivalent sum for the enemy side. Unknown enemy health counts as full health. This is a modeling assumption about comparative strength, not a measured win probability for Deadlock.</p>
+</div><div><p>The original shared-unit fight calculation was:</p>
+</div><div><pre><code><span>gain = Value(hero_bounty × kill_share × p_win, travel, fight_time)</span>
+<span>old_death_cost = Value((1 - p_win) × death_souls, travel, fight_time)</span>
+<span>S_fight_old = gain - incoming_health_loss_cost - old_death_cost</span></code></pre>
+</div><div><p><code>Value</code> is the shared reward-per-time function from section 3. <code>kill_share</code> is the retained per-participant bounty fraction. <code>death_souls</code> combines the bot's modeled kill bounty, the reward associated with its elimination, with the farm it would miss during a modeled respawn. The bounty and respawn ramps include developer estimates; they are not complete observations of the actual reward and respawn mechanics.</p>
+</div><div><p><strong>Recorded failure:</strong> the implementing agent's run-120 account reported very little kill conversion and strongly negative fight values. The old formula treated losing a fight as equivalent to dying, even when the projected damage would not kill the bot.</p>
+</div><div><p>The correction in commit <code>22f81d1</code> models death risk and contact separately:</p>
+</div><div><pre><code><span>p_death = min(1, incoming_damage_rate × fight_time / own_health) × (1 - p_win)</span>
+<span>p_stays = min(1, 3 seconds / fight_time)</span>
+<span>S_fight_new = gain × p_stays - incoming_health_loss_cost</span>
+<span>              - Value(p_death × death_souls, travel, fight_time)</span></code></pre>
+</div><div><p>The three-second contact window is a developer prior for how long an enemy hero stays available. It reduces the value of a long hypothetical kill that the enemy could leave. Fight time comes from visible enemy health and estimated allied damage in the host; the pure helper has an explicit fallback when that estimate is absent.</p>
+</div><div><h3 id="worked-example-the-correction-can-favor-a-finishable-fight">Worked example: the correction can favor a finishable fight</h3>
+</div><div><p>The retained <code>FightRealDeathTests</code> uses this illustrative situation:</p>
+</div><div><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Fixture value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Elapsed match time</td>
+<td>Five minutes</td>
+</tr>
+<tr>
+<td>Friendly participants</td>
+<td>Our bot and one ally, both at full health</td>
+</tr>
+<tr>
+<td>Enemy participants</td>
+<td>One hero, with health varied below</td>
+</tr>
+<tr>
+<td>Our health and damage rate</td>
+<td>1,000 health; 52 health per second</td>
+</tr>
+<tr>
+<td>Travel</td>
+<td>One second</td>
+</tr>
+<tr>
+<td>Estimated incoming damage</td>
+<td>50 health per second</td>
+</tr>
+<tr>
+<td>Alternative action</td>
+<td>A wave shared with one ally; value about 7.6</td>
+</tr>
+</tbody></table>
+</div><div><table>
+<thead>
+<tr>
+<th>Enemy's remaining health</th>
+<th align="right">Modeled fight time</th>
+<th align="right">Corrected fight value</th>
+<th>Ordering against the shared wave</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Full</td>
+<td align="right">9.6 seconds</td>
+<td align="right">-0.4</td>
+<td>Farm the wave</td>
+</tr>
+<tr>
+<td>Half</td>
+<td align="right">4.8 seconds</td>
+<td align="right">25</td>
+<td>Fight</td>
+</tr>
+<tr>
+<td>One-quarter</td>
+<td align="right">2.4 seconds</td>
+<td align="right">78</td>
+<td>Stronger fight preference</td>
+</tr>
+</tbody></table>
+</div><div><p>For the half-health case, the estimated winning chance is about 0.94. The gain before contact adjustment is about 44; the contact factor reduces it to about 27. After incoming-health and death costs, the score is about 25. The source fixture verifies this ordering. The arithmetic was reproduced for this page; it is not a live-game replay or a calibrated promise that these fights will be won.</p>
+</div><div><p>In the game host, an enemy at or below the configured finish threshold can retain the stronger of the legacy and shared-value scores. Thus this helper's value is only one part of the final host decision.</p>
+</div><div><h2 id="6-avoiding-repeated-changes-of-plan">6. Avoiding repeated changes of plan</h2>
+</div><div><p><strong>Oscillation</strong> means repeatedly switching back and forth between choices without making useful progress. The run-88 replay showed camp-and-wave oscillation; later source accounts describe retreat and short detour versions of the same symptom.</p>
+</div><div><p>The first guard added temporary commitment and return penalties. With <code>k</code> recent abandonments of a choice, its default return penalty is <code>2.5 × 2^(k-1)</code>, while a short dwell bonus favors continuing the incumbent. Emergency handling can bypass these terms. This suppresses some reversals, but an additive penalty can hide an incorrect underlying value model.</p>
+</div><div><p>A later policy charges the challenger for the time lost turning and replanning:</p>
+</div><div><pre><code><span>switch_time = min(180 degrees, absolute_turn) / 150 degrees_per_second + 0.2 seconds</span>
+<span>V_challenger_adjusted = V_challenger × C / (C + switch_time)</span></code></pre>
+</div><div><p><code>C</code> is the challenger's modeled commitment, floored at one second. The host version uses travel to the proposed point as that commitment estimate. Negative values are left unchanged; otherwise diluting a negative value would accidentally make it more attractive. The policy leaves the incumbent unchanged and exempts specified emergency, base-defense and finishing cases.</p>
+</div><div><h3 id="worked-example-a-small-detour-loses-a-valuable-one-survives">Worked example: a small detour loses, a valuable one survives</h3>
+</div><div><p>The switching time in this example assumes a 90-degree turn.</p>
+</div><div><table>
+<thead>
+<tr>
+<th>Choice</th>
+<th align="right">Value before switching cost</th>
+<th align="right">Commitment</th>
+<th align="right">Switching time</th>
+<th align="right">Adjusted value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Continue current task</td>
+<td align="right">8</td>
+<td align="right">—</td>
+<td align="right">None</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td>Small detour</td>
+<td align="right">9.6</td>
+<td align="right">3 seconds</td>
+<td align="right">0.8 seconds</td>
+<td align="right">7.6</td>
+</tr>
+<tr>
+<td>Valuable detour</td>
+<td align="right">20</td>
+<td align="right">3 seconds</td>
+<td align="right">0.8 seconds</td>
+<td align="right">16</td>
+</tr>
+</tbody></table>
+</div><div><p>The small detour no longer wins simply because its raw score is slightly larger. A materially better action still wins. This ordering is reproduced in <code>PricedSwitchCostTests</code>, motivated by the implementing agent's run-127 account of frequent short return trips.</p>
+</div><div><p>Candidate availability is another source of apparent instability. In run 128's source account, a rule removed an already-active escape option when its value fell to zero, allowing a negative-valued wave choice to win. The escape option returned on the next decision. <code>EscapeValueRule</code> was changed so that positive value is required to enter escape, while an incumbent escape remains available to be outscored normally. No weight can retain a choice that has been deleted before comparison.</p>
+</div><div><h2 id="7-what-tuning-changed-and-what-its-evidence-establishes">7. What tuning changed, and what its evidence establishes</h2>
+</div><div><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Problem or observation</th>
+<th>Implementing-agent change</th>
+<th>Supported result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Run 88 replay review</td>
+<td>A bot repeatedly moved toward a camp and back; other choices crossed unsafe or irrelevant areas</td>
+<td>Separate commitment, eligible camp selection, destination danger and execution ownership</td>
+<td>USER observed the unwanted behavior; the linked review identifies distinct causes and requested fixes.</td>
+</tr>
+<tr>
+<td>Destination-threat change</td>
+<td>Leaving danger made the lane attractive again, causing repeated returns</td>
+<td>Score danger where the candidate would put the bot</td>
+<td>Code addresses that feedback mechanism; its comment reports the motivating run-93 failures.</td>
+</tr>
+<tr>
+<td>Shared value, commits <code>1475f80</code> and <code>159be63</code></td>
+<td>Own and other-wave preferences used incompatible bases and sharing treatment</td>
+<td>Compare expected reward per commitment time with symmetric sharing</td>
+<td>Unit fixtures demonstrate that an unattended reachable wave can beat an oversubscribed own wave.</td>
+</tr>
+<tr>
+<td>Real-threat policy, <code>a0ab21c</code></td>
+<td>Large or equally applied penalties could dominate without distinguishing useful alternatives</td>
+<td>Use expected health loss over a defined horizon, while retaining emergency handling</td>
+<td>The code gives a common interpretable danger term; this alone does not establish good match play.</td>
+</tr>
+<tr>
+<td>Fight correction, <code>22f81d1</code></td>
+<td>Run-120 account reported missed fighting opportunities and poor kill conversion</td>
+<td>Distinguish losing from dying; discount kills that require more contact than expected</td>
+<td>Worked fixtures rank healthy fights below farming and damaged, finishable enemies above it under the stated inputs.</td>
+</tr>
+<tr>
+<td>Switching correction, <code>1bbf3a7</code></td>
+<td>Run-127 account reported many brief detours that returned to the prior activity</td>
+<td>Dilute challengers by turning and replanning time</td>
+<td>Unit fixtures reject a small detour while preserving a substantially better opportunity.</td>
+</tr>
+<tr>
+<td>Escape eligibility, <code>abb04cb</code></td>
+<td>Run-128 account reported escape disappearing and returning between decisions</td>
+<td>Apply the positive-score entry rule only to a new escape choice</td>
+<td>The retained rule preserves the incumbent for normal comparison; evidence of a particular subsequent match is separate.</td>
+</tr>
+</tbody></table>
+</div><div><p>The useful progress was making comparisons explainable: reward has a shared time basis, danger refers to a location, death has a physical exposure estimate, and switching consumes time. The remaining task is to judge the whole behavior against the meta with the intended configuration. Mathematical ordering checks establish a narrow property; the incomplete historical decision inputs prevent a full replay of the earlier utility pipeline.</p>
+</div><div><h2 id="8-inspect-the-code-and-reproduce-the-worked-checks">8. Inspect the code and reproduce the worked checks</h2>
+</div><div><p>The source files named here are retained in <code>bot/code-r2</code>. For the inspected utility files, the packaged <code>bb8d7f0</code> snapshot has no changes from the run-183 snapshot <code>3f7f431</code>; this does not make the legacy utility the decision path used by run 183. The later replica/control mode bypasses or replaces parts of that older path.</p>
+</div><div><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>Source or history to inspect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Generic score and final maximum selection</td>
+<td><code>FirstBot/Decision/Selection/UtilitySelector.cs</code></td>
+</tr>
+<tr>
+<td>Activity health terms and original target scoring</td>
+<td><code>FirstBot/Decision/Activities/LeashActivityScoring.cs</code>; <code>LeashingActivities.cs</code>; <code>config/personas/leash-aggressive.json</code>; <code>leash-cautious.json</code></td>
+</tr>
+<tr>
+<td>Position value and recovery cost</td>
+<td><code>FirstBot/Decision/Positioning/PositionNetValue.cs</code>; <code>PositionalScorer.cs</code>; host <code>LeashingNativeController.cs</code></td>
+</tr>
+<tr>
+<td>Original roaming score and shared-value substitution</td>
+<td><code>src/Utility/RoamingPolicy.cs</code>; <code>git show 1475f80^:src/Utility/RoamingPolicy.cs</code></td>
+</tr>
+<tr>
+<td>Reward, sharing and fight model</td>
+<td><code>src/Utility/OneValueUnitPolicy.cs</code>; <code>OneValueEngagements.cs</code>; <code>TargetKillValue.cs</code></td>
+</tr>
+<tr>
+<td>Danger and repeated switching</td>
+<td><code>src/Utility/DangerRealThreatPolicy.cs</code>; <code>OscillationGuard.cs</code>; <code>PricedSwitchCost.cs</code>; <code>EscapeValueRule.cs</code></td>
+</tr>
+<tr>
+<td>Worked ordering examples</td>
+<td><code>tests/TargetChoice.Tests/OneValueUnitTests.cs</code>; <code>FightRealDeathTests.cs</code>; <code>PricedSwitchCostTests.cs</code></td>
+</tr>
+<tr>
+<td>Runtime context for tuning</td>
+<td>Commit messages for <code>22f81d1</code>, <code>1bbf3a7</code>, <code>abb04cb</code>; <a href="../user-records/D74_2026-11-27-14-08_user-thinking_replay-tuning-oscillation-and-kill-preference.md" data-document-number="74">D74_run review D74</a>; <a href="D147_runs-and-learnings.md" data-document-number="147">D147_runs and learnings</a></td>
+</tr>
+</tbody></table>
+</div><div><p>From the handover folder, inspect a historical implementation without changing the checkout:</p>
+</div><div><pre><code class="language-sh"><span>git -C bot/code-r2 show 22f81d1:src/Utility/OneValueEngagements.cs</span>
+<span>git -C bot/code-r2 show 1bbf3a7:src/Utility/PricedSwitchCost.cs</span></code></pre>
+</div><div><p>The three named unit-fixture files define the reproducible examples. Running them requires the .NET test environment described by the code's setup references; no game match is needed for those arithmetic checks. A historical function is enabled in a match only when its caller, feature flags and run settings select that path. Check those settings before attributing a live result to an equation.</p>
+</div><div><p><a href="../../D01_2026-12-02-00-25_helper_ch01-goal-and-reactive-utility.md" data-document-number="01">D01_Project model</a> · <a href="../../D02_2026-12-02-00-38_helper_ch02-what-the-utility-brain-did.md" data-document-number="02">D02_Utility capabilities</a> · <a href="../../D00_00_README.md" data-document-number="00">D00_Contents</a></p>
+</div></main><nav class="pn" aria-hidden="true"><a class="pv" href="/.super/reference/D144_diagrams.md" data-document-number="144">D144_← Diagrams: responsibilities, interfaces and evidence</a><a class="ct" href="/D00_00_README.md" data-document-number="00">D00_Contents</a><a class="nx" href="/.super/reference/D147_runs-and-learnings.md" data-document-number="147">D147_Runs and learnings: significant experiments and inspection starting points →</a></nav>
+<script id="markdown-source" type="application/json">"**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)\n**Author:** /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1\n**Created:** 2026.12.02-18.37\n**Updated:** 2026.12.02-18.52\n**Purpose:** Explain the retained reactive-utility equations, worked decisions and the tuning changes motivated by observed behavior.\n**Audience:** A developer inspecting or extending the bot's decision model.\n**PII Exposure:** 0\n**Machine Exposure:** 1 (scrubbed author root path)\n\n```tags\nRM.doc.kind: reference\nRM.lifecycle.stage: draft\nRM.prov.author: Codex equations helper for n3\nRM.prov.grounding: Packaged code-r2 at bb8d7f0; inspected utility files unchanged from 3f7f431; commits 1475f80, 159be63, 22f81d1, 1bbf3a7, abb04cb; their source fixtures; USER replay record D74.\n```\n\n# How utility scores become bot decisions\n\nReactive utility ranks the things a bot could do by their desirability in the present situation. A **candidate** is a concrete choice, such as farming a particular wave or fighting a particular enemy. A **score** is the number used to compare candidates. The **incumbent** is the choice the bot is already following.\n\nThe homebrew utility line in this package has several generations of scoring. It began with weighted position, health and opportunity terms, then introduced a shared value-per-time model for farming, fighting and objectives. Later changes addressed excessive retreat, weak combat conversion and repeated plan changes. These are retained implementations to inspect; the later Valve-brain replica is a separate decision system.\n\n**Evidence scope: SUPPORTED.** The equations, defaults and fixture expectations below were read in the packaged code and its tests; they were not newly measured in a game. A pure function calculates from its supplied inputs without reading live game state; a unit fixture tests it with specified inputs. **Illustrative worked arithmetic (SUPPORTED)** reproduces those formulas for stated inputs and is not a recovered live decision. **Recorded finding (SUPPORTED)** means the user replay review or implementing agent's retained account, rather than a new independent game measurement. The run records do not contain every input needed to replay the full decision pipeline.\n\n## 1. The decision has more than one scoring step\n\n```\nObservable game state\n    \u2192 phase and safety rules determine available candidates\n    \u2192 score possible positions and targets\n    \u2192 score each activity at its proposed position\n    \u2192 apply enabled danger, value and switching policies\n    \u2192 choose the highest-scoring candidate\n    \u2192 movement and aim execute that intent\n    \u2192 observe the result and reconsider\n```\n\nThe [diagrams page](D144_diagrams.md) shows how these decision and execution responsibilities fit together. Candidate generation matters as much as scoring: a missing activity cannot win, and an activity removed by a fixed rule cannot be rescued by increasing its weight.\n\nThe final selector takes the best target within each activity kind and then the best activity. It does not add the scores of several targets together. Duplicate targets therefore do not make an activity stronger merely by being numerous. When final scores tie, the selector prefers the incumbent if it is among the tied best choices.\n\n## 2. The original weighted scoring framework\n\nThe common scoring function in `UtilitySelector.cs` is:\n\n```\nS = b + sum[w_i \u00d7 ln(clamp(q_i, epsilon_i, 1))]\n      - sum[c_j \u00d7 x_j] - switching_cost\n```\n\n| Symbol | Meaning |\n|---|---|\n| `S` | The candidate's utility score; larger wins. |\n| `b` | A starting score, such as a target-class preference. |\n| `q_i` | A desirability estimate between zero and one, such as how favorable a target is to finish. |\n| `w_i` | The nonnegative weight of that desirability term. |\n| `epsilon_i` | A small positive floor so a zero estimate does not require the logarithm of zero. |\n| `x_j`, `c_j` | A physical or opportunity cost and its nonnegative weight. |\n| `switching_cost` | A penalty applied when changing away from the incumbent. |\n\n`clamp` limits a value to the specified range. `ln` is the natural logarithm. A desirability of one contributes zero; smaller values contribute increasingly negative amounts. Increasing a term's weight makes that shortfall matter more. Invalid inputs produce no score. Missing observations can use an explicitly configured **prior**, a developer-supplied estimate, and the result retains that estimated status.\n\n### Activity health and danger\n\n`LeashActivityScoring.cs` combines position and opportunity with health-related terms:\n\n```\nS_activity = position + baseline + opportunity + retreat_bonus\n             - over_budget_cost - threat_weight \u00d7 expected_damage / current_health\n             - switching_cost\n\nretreat_bonus = retreat_weight \u00d7 (1 - health_fraction)^retreat_exponent\n```\n\nThe health fraction is current health divided by maximum health, limited to the range zero to one. The baseline is one for lane presence and zero for the other activity kinds. The retreat bonus applies to the retreat activity; the damage term applies to the other activities in this original path.\n\nThe aggressive and cautious profiles use retreat weights of 16 and 20 respectively, with an exponent of four. At half health, those bonuses are 1 and 1.25. At one-quarter health they grow to about 5 and 6.3. The curved response makes lost health increasingly important without making this particular term an unconditional retreat instruction. Other enabled safety policies can impose stronger conditions.\n\n### Position and target scores\n\nThe base position scorer uses:\n\n```\nP = - threat_weight \u00d7 expected_damage\n    + safety_weight \u00d7 ln(max(safety_floor, friendly_support))\n    + attraction - travel_weight \u00d7 travel_distance\n```\n\nFriendly support estimates how much nearby friendly units or structures help that position. Attraction rewards useful locations such as the wave. Travel penalizes moving to the candidate point. The host adds structure danger, commitment and other enabled adjustments around this base formula.\n\nA later position model estimates a short combat window:\n\n```\nactive_time = max(0, horizon - travel_time)\noutgoing = best damage to one visible, in-range target during active_time\nincoming = estimated incoming damage rate \u00d7 horizon\nrecovery_time = incoming / recovery_rate + retreat_time\nlost_opportunity = our_damage_rate \u00d7 min(horizon, recovery_time) \u00d7 recovery_fraction\nnet_position_value = damage_score_weight \u00d7 (outgoing - incoming - lost_opportunity)\n```\n\nIn the retained profiles the horizon is three seconds. The model considers one gun shooting one target; it does not sum simultaneous damage to every enemy. Its recovery and threat rates are declared estimates. The host removes the original ordinary threat charge when this net model is active, avoiding the same incoming damage being charged twice.\n\nThe original target selector also uses the logarithmic scoring function. Its finishability estimate is:\n\n```\nfinishability = 1 / [1 + max(0, target_health / shot_damage - 1) \u00d7 health_curve_scale]\n```\n\nA target close to dying has a larger finishability estimate. Target-class preference, aggression, expected incoming damage, tower exposure, relative kill time and distance contribute separately. Later target policies replace some of this with shared kill value or explicit priority bands. There is no single target formula active in every historical configuration.\n\n## 3. Why the shared value model was introduced\n\nThe original roaming equation was:\n\n```\nS_roam = basis \u00d7 opportunity\n         - 0.65 \u00d7 ln(1 + travel_seconds)\n         - 5 \u00d7 risk - 3 \u00d7 (1 - health_fraction)\n```\n\nHere `basis` is an activity's starting value, `opportunity` its estimated usefulness, and `risk` expected encounter damage divided by current health. The numbers are implementing-agent tuning choices, not measurements of what a human player should value. For example, the source assigns an other-lane wave a basis of 11 and Walker defense a basis of 16 before adjustments.\n\nThis could leave two activities on incompatible scales. In the retained unit fixture, an unattended other-lane wave twenty seconds away scored about 9 on the old equation. Own-wave value was anchored around 14, and the old comparison did not symmetrically account for how many allies were already farming that wave.\n\n`OneValueUnitPolicy` instead starts from reward per time committed:\n\n```\nV = W \u00d7 reward_souls \u00d7 share / max(1 second, travel_seconds + action_seconds)\nW = 14 \u00d7 15 / 200 = 1.05\n```\n\n**Souls** are the game's purchase currency. A structure can be assigned a soul-equivalent reward so its value can enter the same calculation. `share` is the retained code's expected per-hero fraction when allies already occupy the opportunity. `W` is a calibration factor that keeps the alone-at-own-wave reference at 14; it is not an additional game reward.\n\nThe wave model uses developer priors of 200 souls and fifteen seconds to clear it. A **prior** is an explicit estimate used where the live observation or decoded constant is incomplete. The source distinguishes these priors from values it attributes to game data.\n\n### Worked example: when rotating becomes worthwhile\n\nAssume no additional danger or health penalty. The same wave value formula gives:\n\n| Choice | Travel | Existing allies there | Value |\n|---|---:|---:|---:|\n| Farm the own wave alone | None | None | 14 |\n| Farm the own wave with two allies already there | None | Two | 5.0 |\n| Catch an unattended other wave | 20 seconds | None | 6.0 |\n\nFor the shared own wave the code uses a per-hero share of 0.36. The unattended other wave wins over that shared wave, but loses to the own wave when the bot has it to itself. This is the intended ordering demonstrated by `OneValueUnitTests`; it is not evidence that a particular live rotation was safe or successful.\n\nThe shared-value path replaces the old basis-and-log-travel part of the roaming score. It still has surrounding health and risk adjustments. A feature flag is a runtime switch that enables a particular code path. Those switches and additional policies determine which complete path a recorded run used.\n\n### Elapsed match time: score tuning and candidate unlocks were different mechanisms\n\nThe numbers **15:00, 17:00 and 23:00 are elapsed times within the match**. USER specified the desired roaming progression; implementing agents translated it into different mechanisms as the design changed. A phase or posture here means the set of activities a bot is permitted to consider.\n\nThe retained source establishes these distinctions (SUPPORTED):\n\n| Implementation | Runtime switch | What time changes |\n|---|---|---|\n| Earlier tuning, `fb38a07` | `N5_ROAMING_TUNING=1` | Between 12 and 18 game minutes, some rotation starting values increase up to 1.5 times and an uncontested own-lane score loses up to 3. This is soft score tuning. |\n| Separate unlock rule, also introduced at `fb38a07` | `N5_ROAMING_RULE6_UNLOCK=1` | From 15 game minutes, other-wave, gank, join-fight and split-push candidates unlock even while the phase label remains LANING. This is a fixed eligibility rule. |\n| First 15/17/23 progression, `7bb686c` | `N5_ROAMING_PROGRESSION=1` | A schedule promotes heroes into map-wide selection toward the 17- and 23-minute targets. This first version also increased rotation values and added time-scaled bonuses. |\n| Revised progression, `a84a92c` and the inspected package snapshot | `N5_ROAMING_PROGRESSION=1`, with the phase gate enabled | The target fraction begins rising from zero at 15 minutes, reaches 40 percent at 17 and all heroes at 23. Fixed promotion rules widen the candidate set. The earlier score ramps, lane-score discounts and consideration bonuses are disabled under this progression mode. |\n\nThe progression implements its target by promoting whole heroes, with quieter lanes first; it is not a timer that assigns a different weight to every action. Heroes already in roaming or ending count toward the target. For six registered heroes, the 40 percent target rounds up to three heroes in map-wide selection. The remaining utility comparison uses the shared scoring model.\n\nThe source definitions establish what each enabled path does. Which of these switches was active in every historical run is **UNKNOWN in this walkthrough**; inspect that run's configuration before assigning its behavior to a timer rule. The progression source and host integration are `RoamingProgressionPolicy.cs`, `RoamingTuningPolicy.cs`, `PhaseGatePolicy.cs`, `LeashingNativeController.Progression.cs`, `LeashingNativeController.PhaseGate.cs` and `LeashingNativeController.Roaming.cs`.\n\n## 4. Danger must discriminate between destinations\n\nThe replay review of run 88 identified a case where applying the same danger penalty to every option did not make retreat win. Subtracting the same amount from two scores leaves their ordering unchanged. The useful question is how much danger each proposed action exposes the bot to.\n\nThe later real-threat policy prices the fraction of health expected to be lost over a horizon:\n\n```\ndanger = threat_weight \u00d7 min(1, incoming_damage_per_second \u00d7 horizon / current_health)\n```\n\nFor an unsafe lane stand it also applies at least the configured unknown-threat estimate. The source retains stronger responses for immediate emergencies. The danger at the proposed destination is used where available, so leaving an enemy's range does not automatically erase the cost of returning to the same dangerous point.\n\n**Recorded failure and learning:** the run-93 source account describes repeated lane-to-retreat changes. Danger was assessed at the bot's current position: retreat made the danger disappear, lane won again, and the bot returned into the fire. Destination-based scoring addressed that feedback error. It is a change in what is being evaluated, not merely a larger retreat weight.\n\nSee the [replay-review source](../user-records/D74_2026-11-27-14-08_user-thinking_replay-tuning-oscillation-and-kill-preference.md) for the earlier observed failures and the distinction between utility intent and movement delegated to Valve.\n\n## 5. Fighting: reward, survival and the chance to finish\n\n`OneValueEngagements` estimates a fight's value from its reward and costs. Its model of winning is:\n\n```\np_win = U\u00b2 / (U\u00b2 + E\u00b2)\n```\n\n`U` is the sum of our side's health fractions and `E` the equivalent sum for the enemy side. Unknown enemy health counts as full health. This is a modeling assumption about comparative strength, not a measured win probability for Deadlock.\n\nThe original shared-unit fight calculation was:\n\n```\ngain = Value(hero_bounty \u00d7 kill_share \u00d7 p_win, travel, fight_time)\nold_death_cost = Value((1 - p_win) \u00d7 death_souls, travel, fight_time)\nS_fight_old = gain - incoming_health_loss_cost - old_death_cost\n```\n\n`Value` is the shared reward-per-time function from section 3. `kill_share` is the retained per-participant bounty fraction. `death_souls` combines the bot's modeled kill bounty, the reward associated with its elimination, with the farm it would miss during a modeled respawn. The bounty and respawn ramps include developer estimates; they are not complete observations of the actual reward and respawn mechanics.\n\n**Recorded failure:** the implementing agent's run-120 account reported very little kill conversion and strongly negative fight values. The old formula treated losing a fight as equivalent to dying, even when the projected damage would not kill the bot.\n\nThe correction in commit `22f81d1` models death risk and contact separately:\n\n```\np_death = min(1, incoming_damage_rate \u00d7 fight_time / own_health) \u00d7 (1 - p_win)\np_stays = min(1, 3 seconds / fight_time)\nS_fight_new = gain \u00d7 p_stays - incoming_health_loss_cost\n              - Value(p_death \u00d7 death_souls, travel, fight_time)\n```\n\nThe three-second contact window is a developer prior for how long an enemy hero stays available. It reduces the value of a long hypothetical kill that the enemy could leave. Fight time comes from visible enemy health and estimated allied damage in the host; the pure helper has an explicit fallback when that estimate is absent.\n\n### Worked example: the correction can favor a finishable fight\n\nThe retained `FightRealDeathTests` uses this illustrative situation:\n\n| Input | Fixture value |\n|---|---|\n| Elapsed match time | Five minutes |\n| Friendly participants | Our bot and one ally, both at full health |\n| Enemy participants | One hero, with health varied below |\n| Our health and damage rate | 1,000 health; 52 health per second |\n| Travel | One second |\n| Estimated incoming damage | 50 health per second |\n| Alternative action | A wave shared with one ally; value about 7.6 |\n\n| Enemy's remaining health | Modeled fight time | Corrected fight value | Ordering against the shared wave |\n|---|---:|---:|---|\n| Full | 9.6 seconds | -0.4 | Farm the wave |\n| Half | 4.8 seconds | 25 | Fight |\n| One-quarter | 2.4 seconds | 78 | Stronger fight preference |\n\nFor the half-health case, the estimated winning chance is about 0.94. The gain before contact adjustment is about 44; the contact factor reduces it to about 27. After incoming-health and death costs, the score is about 25. The source fixture verifies this ordering. The arithmetic was reproduced for this page; it is not a live-game replay or a calibrated promise that these fights will be won.\n\nIn the game host, an enemy at or below the configured finish threshold can retain the stronger of the legacy and shared-value scores. Thus this helper's value is only one part of the final host decision.\n\n## 6. Avoiding repeated changes of plan\n\n**Oscillation** means repeatedly switching back and forth between choices without making useful progress. The run-88 replay showed camp-and-wave oscillation; later source accounts describe retreat and short detour versions of the same symptom.\n\nThe first guard added temporary commitment and return penalties. With `k` recent abandonments of a choice, its default return penalty is `2.5 \u00d7 2^(k-1)`, while a short dwell bonus favors continuing the incumbent. Emergency handling can bypass these terms. This suppresses some reversals, but an additive penalty can hide an incorrect underlying value model.\n\nA later policy charges the challenger for the time lost turning and replanning:\n\n```\nswitch_time = min(180 degrees, absolute_turn) / 150 degrees_per_second + 0.2 seconds\nV_challenger_adjusted = V_challenger \u00d7 C / (C + switch_time)\n```\n\n`C` is the challenger's modeled commitment, floored at one second. The host version uses travel to the proposed point as that commitment estimate. Negative values are left unchanged; otherwise diluting a negative value would accidentally make it more attractive. The policy leaves the incumbent unchanged and exempts specified emergency, base-defense and finishing cases.\n\n### Worked example: a small detour loses, a valuable one survives\n\nThe switching time in this example assumes a 90-degree turn.\n\n| Choice | Value before switching cost | Commitment | Switching time | Adjusted value |\n|---|---:|---:|---:|---:|\n| Continue current task | 8 | \u2014 | None | 8 |\n| Small detour | 9.6 | 3 seconds | 0.8 seconds | 7.6 |\n| Valuable detour | 20 | 3 seconds | 0.8 seconds | 16 |\n\nThe small detour no longer wins simply because its raw score is slightly larger. A materially better action still wins. This ordering is reproduced in `PricedSwitchCostTests`, motivated by the implementing agent's run-127 account of frequent short return trips.\n\nCandidate availability is another source of apparent instability. In run 128's source account, a rule removed an already-active escape option when its value fell to zero, allowing a negative-valued wave choice to win. The escape option returned on the next decision. `EscapeValueRule` was changed so that positive value is required to enter escape, while an incumbent escape remains available to be outscored normally. No weight can retain a choice that has been deleted before comparison.\n\n## 7. What tuning changed, and what its evidence establishes\n\n| Stage | Problem or observation | Implementing-agent change | Supported result |\n|---|---|---|---|\n| Run 88 replay review | A bot repeatedly moved toward a camp and back; other choices crossed unsafe or irrelevant areas | Separate commitment, eligible camp selection, destination danger and execution ownership | USER observed the unwanted behavior; the linked review identifies distinct causes and requested fixes. |\n| Destination-threat change | Leaving danger made the lane attractive again, causing repeated returns | Score danger where the candidate would put the bot | Code addresses that feedback mechanism; its comment reports the motivating run-93 failures. |\n| Shared value, commits `1475f80` and `159be63` | Own and other-wave preferences used incompatible bases and sharing treatment | Compare expected reward per commitment time with symmetric sharing | Unit fixtures demonstrate that an unattended reachable wave can beat an oversubscribed own wave. |\n| Real-threat policy, `a0ab21c` | Large or equally applied penalties could dominate without distinguishing useful alternatives | Use expected health loss over a defined horizon, while retaining emergency handling | The code gives a common interpretable danger term; this alone does not establish good match play. |\n| Fight correction, `22f81d1` | Run-120 account reported missed fighting opportunities and poor kill conversion | Distinguish losing from dying; discount kills that require more contact than expected | Worked fixtures rank healthy fights below farming and damaged, finishable enemies above it under the stated inputs. |\n| Switching correction, `1bbf3a7` | Run-127 account reported many brief detours that returned to the prior activity | Dilute challengers by turning and replanning time | Unit fixtures reject a small detour while preserving a substantially better opportunity. |\n| Escape eligibility, `abb04cb` | Run-128 account reported escape disappearing and returning between decisions | Apply the positive-score entry rule only to a new escape choice | The retained rule preserves the incumbent for normal comparison; evidence of a particular subsequent match is separate. |\n\nThe useful progress was making comparisons explainable: reward has a shared time basis, danger refers to a location, death has a physical exposure estimate, and switching consumes time. The remaining task is to judge the whole behavior against the meta with the intended configuration. Mathematical ordering checks establish a narrow property; the incomplete historical decision inputs prevent a full replay of the earlier utility pipeline.\n\n## 8. Inspect the code and reproduce the worked checks\n\nThe source files named here are retained in `bot/code-r2`. For the inspected utility files, the packaged `bb8d7f0` snapshot has no changes from the run-183 snapshot `3f7f431`; this does not make the legacy utility the decision path used by run 183. The later replica/control mode bypasses or replaces parts of that older path.\n\n| Subject | Source or history to inspect |\n|---|---|\n| Generic score and final maximum selection | `FirstBot/Decision/Selection/UtilitySelector.cs` |\n| Activity health terms and original target scoring | `FirstBot/Decision/Activities/LeashActivityScoring.cs`; `LeashingActivities.cs`; `config/personas/leash-aggressive.json`; `leash-cautious.json` |\n| Position value and recovery cost | `FirstBot/Decision/Positioning/PositionNetValue.cs`; `PositionalScorer.cs`; host `LeashingNativeController.cs` |\n| Original roaming score and shared-value substitution | `src/Utility/RoamingPolicy.cs`; `git show 1475f80^:src/Utility/RoamingPolicy.cs` |\n| Reward, sharing and fight model | `src/Utility/OneValueUnitPolicy.cs`; `OneValueEngagements.cs`; `TargetKillValue.cs` |\n| Danger and repeated switching | `src/Utility/DangerRealThreatPolicy.cs`; `OscillationGuard.cs`; `PricedSwitchCost.cs`; `EscapeValueRule.cs` |\n| Worked ordering examples | `tests/TargetChoice.Tests/OneValueUnitTests.cs`; `FightRealDeathTests.cs`; `PricedSwitchCostTests.cs` |\n| Runtime context for tuning | Commit messages for `22f81d1`, `1bbf3a7`, `abb04cb`; [run review D74](../user-records/D74_2026-11-27-14-08_user-thinking_replay-tuning-oscillation-and-kill-preference.md); [runs and learnings](D147_runs-and-learnings.md) |\n\nFrom the handover folder, inspect a historical implementation without changing the checkout:\n\n```sh\ngit -C bot/code-r2 show 22f81d1:src/Utility/OneValueEngagements.cs\ngit -C bot/code-r2 show 1bbf3a7:src/Utility/PricedSwitchCost.cs\n```\n\nThe three named unit-fixture files define the reproducible examples. Running them requires the .NET test environment described by the code's setup references; no game match is needed for those arithmetic checks. A historical function is enabled in a match only when its caller, feature flags and run settings select that path. Check those settings before attributing a live result to an equation.\n\n[Project model](../../D01_2026-12-02-00-25_helper_ch01-goal-and-reactive-utility.md) \u00b7 [Utility capabilities](../../D02_2026-12-02-00-38_helper_ch02-what-the-utility-brain-did.md) \u00b7 [Contents](../../D00_00_README.md)"</script>
+</body></html>

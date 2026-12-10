@@ -1,0 +1,306 @@
+{
+  "schema": "provider-input-obligations-v1",
+  "records": {
+    "ControllerFrame": {
+      "declaration": "public sealed record ControllerFrame(string Schema,string Run,uint Actor,uint Life,int Tick,int Phase,int Ordinal,\n    float CurTime,float FrameTime,bool Reset,bool Complete,string[] MissingInputs,string ProfileId,int Team,int Lane,\n    LeashMovementExecutor Executor,PositionEstimate Home,bool Plan,bool Apply,PawnValue Pawn,EntityValue[] Inventory,\n    PolicyFrame PlanObservation,PolicyFrame? AimObservation,Vector3[] LanePoints,SnapAnswer[] Snaps,\n    bool ConstructedIdentitySnaps,float? GuardianRange,DamageValue[] Damage,Vector3? Velocity=null,string? NativeSchedule=null,int? NativeTaskIndex=null)",
+      "sha256": "708fdb1f5b76395f6157e6a2846c623beec392621f531d6353f09e16bdf55316",
+      "fields": [
+        {
+          "name": "Schema",
+          "type": "string",
+          "obligation": "root.schema + reviewed legacy tape adapter"
+        },
+        {
+          "name": "Run",
+          "type": "string",
+          "obligation": "external pinned run manifest"
+        },
+        {
+          "name": "Actor",
+          "type": "uint",
+          "obligation": "root.actor"
+        },
+        {
+          "name": "Life",
+          "type": "uint",
+          "obligation": "root.life"
+        },
+        {
+          "name": "Tick",
+          "type": "int",
+          "obligation": "inputs.clocks.nativeTickCount"
+        },
+        {
+          "name": "Phase",
+          "type": "int",
+          "obligation": "root.phase"
+        },
+        {
+          "name": "Ordinal",
+          "type": "int",
+          "obligation": "root.ordinal"
+        },
+        {
+          "name": "CurTime",
+          "type": "float",
+          "obligation": "inputs.clocks.curTime"
+        },
+        {
+          "name": "FrameTime",
+          "type": "float",
+          "obligation": "inputs.clocks.frameTime"
+        },
+        {
+          "name": "Reset",
+          "type": "bool",
+          "obligation": "explicit lifecycle/preState restoration, never inferred"
+        },
+        {
+          "name": "Complete",
+          "type": "bool",
+          "obligation": "root.complete"
+        },
+        {
+          "name": "MissingInputs",
+          "type": "string[]",
+          "obligation": "root.missingInputs"
+        },
+        {
+          "name": "ProfileId",
+          "type": "string",
+          "obligation": "inputs.profileRef.profileId"
+        },
+        {
+          "name": "Team",
+          "type": "int",
+          "obligation": "inputs.preState.Team"
+        },
+        {
+          "name": "Lane",
+          "type": "int",
+          "obligation": "inputs.preState.Lane"
+        },
+        {
+          "name": "Executor",
+          "type": "LeashMovementExecutor",
+          "obligation": "inputs.preState.Executor"
+        },
+        {
+          "name": "Home",
+          "type": "PositionEstimate",
+          "obligation": "inputs.preState.Home"
+        },
+        {
+          "name": "Plan",
+          "type": "bool",
+          "obligation": "root.phase discriminator"
+        },
+        {
+          "name": "Apply",
+          "type": "bool",
+          "obligation": "root.phase discriminator"
+        },
+        {
+          "name": "Pawn",
+          "type": "PawnValue",
+          "obligation": "ordered getter taps + inputs.ownPrepared + inputs.ownWeaponBind"
+        },
+        {
+          "name": "Inventory",
+          "type": "EntityValue[]",
+          "obligation": "ordered producerOnly native-inventory/entity taps, not admitted facts"
+        },
+        {
+          "name": "PlanObservation",
+          "type": "PolicyFrame",
+          "obligation": "inputs.policyFrame"
+        },
+        {
+          "name": "AimObservation",
+          "type": "PolicyFrame?",
+          "obligation": "inputs.nativeTargetRefresh + inputs.admission:native-aim-utility-target"
+        },
+        {
+          "name": "LanePoints",
+          "type": "Vector3[]",
+          "obligation": "inputs.laneGeometry._points"
+        },
+        {
+          "name": "Snaps",
+          "type": "SnapAnswer[]",
+          "obligation": "inputs.navSnaps"
+        },
+        {
+          "name": "ConstructedIdentitySnaps",
+          "type": "bool",
+          "obligation": "forbidden for recorded captures; importer must refuse identity snapping"
+        },
+        {
+          "name": "GuardianRange",
+          "type": "float?",
+          "obligation": "actual conditional ordered runtime-guardian-range tap, fail on absent access"
+        },
+        {
+          "name": "Damage",
+          "type": "DamageValue[]",
+          "obligation": "ordered damage events OR reviewed complete preState/risk checkpoint restoration"
+        },
+        {
+          "name": "Velocity",
+          "type": "Vector3?",
+          "obligation": "actual conditional native-delegation-state velocity; no default on access"
+        },
+        {
+          "name": "NativeSchedule",
+          "type": "string?",
+          "obligation": "actual conditional native-delegation-state schedule; legacy migration only"
+        },
+        {
+          "name": "NativeTaskIndex",
+          "type": "int?",
+          "obligation": "actual conditional native-delegation-state task; legacy migration only"
+        }
+      ]
+    },
+    "SnapAnswer": {
+      "declaration": "public sealed record SnapAnswer(Vector3 Query,float MaximumDistance,int Hull,Vector3? Result)",
+      "sha256": "4d84398ec9505a24b28e6dc75346c3561ea202932d18b5742da3462bfb4c6b65",
+      "fields": [
+        {
+          "name": "Query",
+          "type": "Vector3",
+          "obligation": "navSnaps[].query"
+        },
+        {
+          "name": "MaximumDistance",
+          "type": "float",
+          "obligation": "navSnaps[].maxDistance"
+        },
+        {
+          "name": "Hull",
+          "type": "int",
+          "obligation": "navSnaps[].hull"
+        },
+        {
+          "name": "Result",
+          "type": "Vector3?",
+          "obligation": "navSnaps[].result"
+        }
+      ]
+    },
+    "PawnValue": {
+      "declaration": "public sealed record PawnValue(uint Handle,int Team,Vector3 Position,Vector3 Eye,int Health,int MaximumHealth,bool Alive,\n    bool PoseKnown,float Range,float BulletDamage,float CycleTime,int Bullets)",
+      "sha256": "015b160c2d73a8eb393e6822445f261eedfab25ff23440a9418cd260edeaff95",
+      "fields": [
+        {
+          "name": "Handle",
+          "type": "uint",
+          "obligation": "preState.Handle"
+        },
+        {
+          "name": "Team",
+          "type": "int",
+          "obligation": "preState.Team"
+        },
+        {
+          "name": "Position",
+          "type": "Vector3",
+          "obligation": "ordered pawn.Position"
+        },
+        {
+          "name": "Eye",
+          "type": "Vector3",
+          "obligation": "ordered pawn.EyePosition"
+        },
+        {
+          "name": "Health",
+          "type": "int",
+          "obligation": "ordered pawn.Health"
+        },
+        {
+          "name": "MaximumHealth",
+          "type": "int",
+          "obligation": "ordered pawn.GetMaxHealth()"
+        },
+        {
+          "name": "Alive",
+          "type": "bool",
+          "obligation": "ordered pawn.IsAlive"
+        },
+        {
+          "name": "PoseKnown",
+          "type": "bool",
+          "obligation": "ordered own-scene-node"
+        },
+        {
+          "name": "Range",
+          "type": "float",
+          "obligation": "conditional w.m_flRange"
+        },
+        {
+          "name": "BulletDamage",
+          "type": "float",
+          "obligation": "conditional w.m_flBulletDamage"
+        },
+        {
+          "name": "CycleTime",
+          "type": "float",
+          "obligation": "conditional w.m_flCycleTime; no fabricated unused answer"
+        },
+        {
+          "name": "Bullets",
+          "type": "int",
+          "obligation": "conditional w.m_iBullets; no fabricated unused answer"
+        }
+      ]
+    },
+    "EntityValue": {
+      "declaration": "public sealed record EntityValue(uint Handle,int Team,Vector3 Position,string Kind,bool Valid=true)",
+      "sha256": "c6ea5503eb42c8edd33a541964257a1072668e9f7823ef767c68a37e75fc10ee",
+      "fields": [
+        {
+          "name": "Handle",
+          "type": "uint",
+          "obligation": "per-session identity resolution"
+        },
+        {
+          "name": "Team",
+          "type": "int",
+          "obligation": "producer-only ordered entity team"
+        },
+        {
+          "name": "Position",
+          "type": "Vector3",
+          "obligation": "producer-only ordered entity position"
+        },
+        {
+          "name": "Kind",
+          "type": "string",
+          "obligation": "producer-only category/schema"
+        },
+        {
+          "name": "Valid",
+          "type": "bool",
+          "obligation": "producer-only ordered validity"
+        }
+      ]
+    },
+    "DamageValue": {
+      "declaration": "public sealed record DamageValue(float Applied, bool Structure)",
+      "sha256": "9cf65ca8209b2629dd820718f3fa77c07ba2f8d16205bdff220526363b71f8e2",
+      "fields": [
+        {
+          "name": "Applied",
+          "type": "float",
+          "obligation": "recorded applied own damage/checkpoint"
+        },
+        {
+          "name": "Structure",
+          "type": "bool",
+          "obligation": "recorded damage source category/checkpoint"
+        }
+      ]
+    }
+  },
+  "scope": "Declared provider DTO drift only. Does not prove Actor state/source-read completeness; missing/unused native answers still require real-provider validation."
+}

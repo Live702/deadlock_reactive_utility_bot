@@ -1,0 +1,1267 @@
+[
+  {
+    "rva": "0x831f50",
+    "label": "PhysicsSimulate",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x831f50",
+        "end_rva_exclusive": "0x83203d"
+      },
+      {
+        "start_rva": "0x83203d",
+        "end_rva_exclusive": "0x832372"
+      },
+      {
+        "start_rva": "0x832372",
+        "end_rva_exclusive": "0x832712"
+      },
+      {
+        "start_rva": "0x832712",
+        "end_rva_exclusive": "0x832722"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x822580",
+    "label": "InputOrchestration",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x822580",
+        "end_rva_exclusive": "0x822814"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x82f4a0",
+    "label": "CombatDecision",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x82f4a0",
+        "end_rva_exclusive": "0x82f4b0"
+      },
+      {
+        "start_rva": "0x82f4b0",
+        "end_rva_exclusive": "0x82f5dd"
+      },
+      {
+        "start_rva": "0x82f5dd",
+        "end_rva_exclusive": "0x82f5fa"
+      },
+      {
+        "start_rva": "0x82f5fa",
+        "end_rva_exclusive": "0x82f670"
+      },
+      {
+        "start_rva": "0x82f670",
+        "end_rva_exclusive": "0x82f678"
+      },
+      {
+        "start_rva": "0x82f678",
+        "end_rva_exclusive": "0x82f6d7"
+      },
+      {
+        "start_rva": "0x82f6d7",
+        "end_rva_exclusive": "0x82f806"
+      },
+      {
+        "start_rva": "0x82f806",
+        "end_rva_exclusive": "0x82f88b"
+      },
+      {
+        "start_rva": "0x82f88b",
+        "end_rva_exclusive": "0x82f9f3"
+      },
+      {
+        "start_rva": "0x82f9f3",
+        "end_rva_exclusive": "0x82fa2b"
+      },
+      {
+        "start_rva": "0x82fa2b",
+        "end_rva_exclusive": "0x82fa41"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x84c450",
+    "label": "AimUpdate",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x84c450",
+        "end_rva_exclusive": "0x84c477"
+      },
+      {
+        "start_rva": "0x84c477",
+        "end_rva_exclusive": "0x84c5a1"
+      },
+      {
+        "start_rva": "0x84c5a1",
+        "end_rva_exclusive": "0x84c5ac"
+      },
+      {
+        "start_rva": "0x84c5ac",
+        "end_rva_exclusive": "0x84c9d8"
+      },
+      {
+        "start_rva": "0x84c9d8",
+        "end_rva_exclusive": "0x84ca29"
+      },
+      {
+        "start_rva": "0x84ca29",
+        "end_rva_exclusive": "0x84ca51"
+      },
+      {
+        "start_rva": "0x84ca51",
+        "end_rva_exclusive": "0x84cac8"
+      },
+      {
+        "start_rva": "0x84cac8",
+        "end_rva_exclusive": "0x84cc4d"
+      },
+      {
+        "start_rva": "0x84cc4d",
+        "end_rva_exclusive": "0x84cc53"
+      },
+      {
+        "start_rva": "0x84cc53",
+        "end_rva_exclusive": "0x84cc63"
+      },
+      {
+        "start_rva": "0x84cc63",
+        "end_rva_exclusive": "0x84cc6d"
+      },
+      {
+        "start_rva": "0x84cc6d",
+        "end_rva_exclusive": "0x84cd10"
+      },
+      {
+        "start_rva": "0x84cd10",
+        "end_rva_exclusive": "0x84cd57"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x8036d0",
+    "label": "DifficultyAimError",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x8036d0",
+        "end_rva_exclusive": "0x803e1a"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x830af0",
+    "label": "GunGate",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x830af0",
+        "end_rva_exclusive": "0x830d25"
+      },
+      {
+        "start_rva": "0x830d25",
+        "end_rva_exclusive": "0x830e86"
+      },
+      {
+        "start_rva": "0x830e86",
+        "end_rva_exclusive": "0x830f0a"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x7e0080",
+    "label": "SerializeInput",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x7e0080",
+        "end_rva_exclusive": "0x7e009e"
+      },
+      {
+        "start_rva": "0x7e009e",
+        "end_rva_exclusive": "0x7e00ba"
+      },
+      {
+        "start_rva": "0x7e00ba",
+        "end_rva_exclusive": "0x7e0454"
+      },
+      {
+        "start_rva": "0x7e0454",
+        "end_rva_exclusive": "0x7e05d5"
+      },
+      {
+        "start_rva": "0x7e05d5",
+        "end_rva_exclusive": "0x7e05db"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x7e5720",
+    "label": "ResetScratch",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x7e5720",
+        "end_rva_exclusive": "0x7e594c"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x609830",
+    "label": "GatherConditions",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x609830",
+        "end_rva_exclusive": "0x609cad"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x60a310",
+    "label": "InheritedSensesDispatch",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x60a310",
+        "end_rva_exclusive": "0x60a321"
+      }
+    ],
+    "boundary_source": "n8 explicit leaf interval"
+  },
+  {
+    "rva": "0xd42b40",
+    "label": "PerformSensing",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xd42b40",
+        "end_rva_exclusive": "0xd42bb6"
+      },
+      {
+        "start_rva": "0xd42bb6",
+        "end_rva_exclusive": "0xd42c65"
+      },
+      {
+        "start_rva": "0xd42c65",
+        "end_rva_exclusive": "0xd42ce7"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0xd3d0b0",
+    "label": "CachedRadialQuery",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xd3d0b0",
+        "end_rva_exclusive": "0xd3d0f6"
+      },
+      {
+        "start_rva": "0xd3d0f6",
+        "end_rva_exclusive": "0xd3d238"
+      },
+      {
+        "start_rva": "0xd3d238",
+        "end_rva_exclusive": "0xd3d254"
+      },
+      {
+        "start_rva": "0xd3d254",
+        "end_rva_exclusive": "0xd3d34a"
+      },
+      {
+        "start_rva": "0xd3d34a",
+        "end_rva_exclusive": "0xd3d373"
+      },
+      {
+        "start_rva": "0xd3d373",
+        "end_rva_exclusive": "0xd3d3a0"
+      },
+      {
+        "start_rva": "0xd3d3a0",
+        "end_rva_exclusive": "0xd3d5c5"
+      },
+      {
+        "start_rva": "0xd3d5c5",
+        "end_rva_exclusive": "0xd3d5d4"
+      },
+      {
+        "start_rva": "0xd3d5d4",
+        "end_rva_exclusive": "0xd3d677"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0xc45b60",
+    "label": "SpatialQuery",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xc45b60",
+        "end_rva_exclusive": "0xc45c59"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0xc39800",
+    "label": "LOSModeDispatch",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xc39800",
+        "end_rva_exclusive": "0xc39904"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0xd3fa20",
+    "label": "NPCRecordRefreshDispatch",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xd3fa20",
+        "end_rva_exclusive": "0xd3fa46"
+      },
+      {
+        "start_rva": "0xd3fa46",
+        "end_rva_exclusive": "0xd3fa68"
+      },
+      {
+        "start_rva": "0xd3fa68",
+        "end_rva_exclusive": "0xd3fc6a"
+      },
+      {
+        "start_rva": "0xd3fc6a",
+        "end_rva_exclusive": "0xd3fc7a"
+      },
+      {
+        "start_rva": "0xd3fc7a",
+        "end_rva_exclusive": "0xd3fc9f"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0xd4d920",
+    "label": "EnemyRecordRefresh",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xd4d920",
+        "end_rva_exclusive": "0xd4db96"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0xd46120",
+    "label": "EnemyRecordCleanup",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xd46120",
+        "end_rva_exclusive": "0xd46150"
+      },
+      {
+        "start_rva": "0xd46150",
+        "end_rva_exclusive": "0xd4627b"
+      },
+      {
+        "start_rva": "0xd4627b",
+        "end_rva_exclusive": "0xd46282"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x5e1970",
+    "label": "ChooseEnemy",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x5e1970",
+        "end_rva_exclusive": "0x5e2259"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0xd49fa0",
+    "label": "EnemyDecision",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xd49fa0",
+        "end_rva_exclusive": "0xd49fb9"
+      },
+      {
+        "start_rva": "0xd49fb9",
+        "end_rva_exclusive": "0xd49fdb"
+      },
+      {
+        "start_rva": "0xd49fdb",
+        "end_rva_exclusive": "0xd4a02a"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0xd2b430",
+    "label": "BestEnemy",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xd2b430",
+        "end_rva_exclusive": "0xd2b5db"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0xd35440",
+    "label": "CandidateCollector",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xd35440",
+        "end_rva_exclusive": "0xd356da"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x7ffdb0",
+    "label": "IntegerPriorityWrapper",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x7ffdb0",
+        "end_rva_exclusive": "0x7ffde8"
+      },
+      {
+        "start_rva": "0x7ffde8",
+        "end_rva_exclusive": "0x7ffe5c"
+      },
+      {
+        "start_rva": "0x7ffe5c",
+        "end_rva_exclusive": "0x7ffeac"
+      },
+      {
+        "start_rva": "0x7ffeac",
+        "end_rva_exclusive": "0x7fff00"
+      },
+      {
+        "start_rva": "0x7fff00",
+        "end_rva_exclusive": "0x7fff46"
+      },
+      {
+        "start_rva": "0x7fff46",
+        "end_rva_exclusive": "0x7fff84"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x7ff430",
+    "label": "TargetPriority",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x7ff430",
+        "end_rva_exclusive": "0x7ff669"
+      },
+      {
+        "start_rva": "0x7ff669",
+        "end_rva_exclusive": "0x7ff66f"
+      },
+      {
+        "start_rva": "0x7ff66f",
+        "end_rva_exclusive": "0x7ffd1c"
+      },
+      {
+        "start_rva": "0x7ffd1c",
+        "end_rva_exclusive": "0x7ffd74"
+      },
+      {
+        "start_rva": "0x7ffd74",
+        "end_rva_exclusive": "0x7ffda1"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0xd48580",
+    "label": "VisiblePreferenceSelector",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xd48580",
+        "end_rva_exclusive": "0xd48613"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x6127e0",
+    "label": "SetEnemy",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x6127e0",
+        "end_rva_exclusive": "0x612a34"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x62c4c0",
+    "label": "EnemyServicesSetter",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x62c4c0",
+        "end_rva_exclusive": "0x62c507"
+      },
+      {
+        "start_rva": "0x62c507",
+        "end_rva_exclusive": "0x62c6ec"
+      },
+      {
+        "start_rva": "0x62c6ec",
+        "end_rva_exclusive": "0x62c7ac"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x5f2cd0",
+    "label": "GetNewSchedule",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x5f2cd0",
+        "end_rva_exclusive": "0x5f2cfd"
+      },
+      {
+        "start_rva": "0x5f2cfd",
+        "end_rva_exclusive": "0x5f2de9"
+      },
+      {
+        "start_rva": "0x5f2de9",
+        "end_rva_exclusive": "0x5f2e4c"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x6edc90",
+    "label": "GetScheduleOfType",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x6edc90",
+        "end_rva_exclusive": "0x6edcde"
+      },
+      {
+        "start_rva": "0x6edcde",
+        "end_rva_exclusive": "0x6edd27"
+      },
+      {
+        "start_rva": "0x6edd27",
+        "end_rva_exclusive": "0x6edd32"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x6f6eb0",
+    "label": "SetSchedule",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x6f6eb0",
+        "end_rva_exclusive": "0x6f6fb0"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x83f970",
+    "label": "BrainScheduleSelection",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x83f970",
+        "end_rva_exclusive": "0x83fbcb"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x80acb0",
+    "label": "BotScheduleDefinitions",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x80acb0",
+        "end_rva_exclusive": "0x80accc"
+      },
+      {
+        "start_rva": "0x80accc",
+        "end_rva_exclusive": "0x80ae76"
+      },
+      {
+        "start_rva": "0x80ae76",
+        "end_rva_exclusive": "0x80af21"
+      },
+      {
+        "start_rva": "0x80af21",
+        "end_rva_exclusive": "0x80afd8"
+      },
+      {
+        "start_rva": "0x80afd8",
+        "end_rva_exclusive": "0x80b73e"
+      },
+      {
+        "start_rva": "0x80b73e",
+        "end_rva_exclusive": "0x80b746"
+      },
+      {
+        "start_rva": "0x80b746",
+        "end_rva_exclusive": "0x80b756"
+      },
+      {
+        "start_rva": "0x80b756",
+        "end_rva_exclusive": "0x80b766"
+      },
+      {
+        "start_rva": "0x80b766",
+        "end_rva_exclusive": "0x80b76f"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x7aabd0",
+    "label": "PathToEnemyTask",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x7aabd0",
+        "end_rva_exclusive": "0x7aaca3"
+      },
+      {
+        "start_rva": "0x7aaca3",
+        "end_rva_exclusive": "0x7aaceb"
+      },
+      {
+        "start_rva": "0x7aaceb",
+        "end_rva_exclusive": "0x7aad42"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x848cc0",
+    "label": "PathTaskHelper",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x848cc0",
+        "end_rva_exclusive": "0x848d22"
+      },
+      {
+        "start_rva": "0x848d22",
+        "end_rva_exclusive": "0x848d93"
+      },
+      {
+        "start_rva": "0x848d93",
+        "end_rva_exclusive": "0x848e6e"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x82fa50",
+    "label": "MovementInput",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x82fa50",
+        "end_rva_exclusive": "0x82fb11"
+      },
+      {
+        "start_rva": "0x82fb11",
+        "end_rva_exclusive": "0x82fb63"
+      },
+      {
+        "start_rva": "0x82fb63",
+        "end_rva_exclusive": "0x82fb6f"
+      },
+      {
+        "start_rva": "0x82fb6f",
+        "end_rva_exclusive": "0x82fbb6"
+      },
+      {
+        "start_rva": "0x82fbb6",
+        "end_rva_exclusive": "0x82fd62"
+      },
+      {
+        "start_rva": "0x82fd62",
+        "end_rva_exclusive": "0x82fe5f"
+      },
+      {
+        "start_rva": "0x82fe5f",
+        "end_rva_exclusive": "0x82fea9"
+      },
+      {
+        "start_rva": "0x82fea9",
+        "end_rva_exclusive": "0x82ff02"
+      },
+      {
+        "start_rva": "0x82ff02",
+        "end_rva_exclusive": "0x82ff0d"
+      },
+      {
+        "start_rva": "0x82ff0d",
+        "end_rva_exclusive": "0x82ff5b"
+      },
+      {
+        "start_rva": "0x82ff5b",
+        "end_rva_exclusive": "0x8300cd"
+      },
+      {
+        "start_rva": "0x8300cd",
+        "end_rva_exclusive": "0x8300d5"
+      },
+      {
+        "start_rva": "0x8300d5",
+        "end_rva_exclusive": "0x8300dd"
+      },
+      {
+        "start_rva": "0x8300dd",
+        "end_rva_exclusive": "0x8300f6"
+      },
+      {
+        "start_rva": "0x8300f6",
+        "end_rva_exclusive": "0x830101"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x803e20",
+    "label": "AimTargetSource",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x803e20",
+        "end_rva_exclusive": "0x803e94"
+      },
+      {
+        "start_rva": "0x803e94",
+        "end_rva_exclusive": "0x803eb9"
+      },
+      {
+        "start_rva": "0x803eb9",
+        "end_rva_exclusive": "0x803efe"
+      },
+      {
+        "start_rva": "0x803efe",
+        "end_rva_exclusive": "0x803f20"
+      },
+      {
+        "start_rva": "0x803f20",
+        "end_rva_exclusive": "0x803fa5"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x844540",
+    "label": "AimEnemyPredicate",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x844540",
+        "end_rva_exclusive": "0x8445c9"
+      },
+      {
+        "start_rva": "0x8445c9",
+        "end_rva_exclusive": "0x844642"
+      },
+      {
+        "start_rva": "0x844642",
+        "end_rva_exclusive": "0x8446bd"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x7faa30",
+    "label": "OrbTargetSubstitution",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x7faa30",
+        "end_rva_exclusive": "0x7faae9"
+      },
+      {
+        "start_rva": "0x7faae9",
+        "end_rva_exclusive": "0x7faf1c"
+      },
+      {
+        "start_rva": "0x7faf1c",
+        "end_rva_exclusive": "0x7faf40"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x804160",
+    "label": "EnemyChangeElapsed",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x804160",
+        "end_rva_exclusive": "0x8041f8"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0xc39e20",
+    "label": "GunVisibilityRoot",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xc39e20",
+        "end_rva_exclusive": "0xc39e31"
+      }
+    ],
+    "boundary_source": "n4 exact17-byte scalar-load/register-extend/tail-jump leaf"
+  },
+  {
+    "rva": "0xc39910",
+    "label": "VisibilitySamples",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xc39910",
+        "end_rva_exclusive": "0xc39e1a"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0xc39670",
+    "label": "VisibilityTrace",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0xc39670",
+        "end_rva_exclusive": "0xc397f2"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x82ec80",
+    "label": "AbilityCandidate",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x82ec80",
+        "end_rva_exclusive": "0x82ee5a"
+      },
+      {
+        "start_rva": "0x82ee5a",
+        "end_rva_exclusive": "0x82f41b"
+      },
+      {
+        "start_rva": "0x82f41b",
+        "end_rva_exclusive": "0x82f493"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x830430",
+    "label": "ParryGate",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x830430",
+        "end_rva_exclusive": "0x830508"
+      },
+      {
+        "start_rva": "0x830508",
+        "end_rva_exclusive": "0x830a23"
+      },
+      {
+        "start_rva": "0x830a23",
+        "end_rva_exclusive": "0x830a78"
+      },
+      {
+        "start_rva": "0x830a78",
+        "end_rva_exclusive": "0x830a94"
+      },
+      {
+        "start_rva": "0x830a94",
+        "end_rva_exclusive": "0x830aa4"
+      },
+      {
+        "start_rva": "0x830aa4",
+        "end_rva_exclusive": "0x830ae4"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x830110",
+    "label": "MeleeGate",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x830110",
+        "end_rva_exclusive": "0x83042a"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x830f10",
+    "label": "ReloadGate",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x830f10",
+        "end_rva_exclusive": "0x8311b1"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x8311c0",
+    "label": "CombatMovementAction",
+    "label_source": "n8 map / analyst semantics, not original symbol",
+    "ranges": [
+      {
+        "start_rva": "0x8311c0",
+        "end_rva_exclusive": "0x831369"
+      }
+    ],
+    "boundary_source": "independent PE chained unwind parse"
+  },
+  {
+    "rva": "0x5e0ce0",
+    "label": "NPCThinkVectorAndOwnerDispatch",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x5e0ce0",
+        "end_rva_exclusive": "0x5e0cec"
+      },
+      {
+        "start_rva": "0x5e0cec",
+        "end_rva_exclusive": "0x5e0d14"
+      },
+      {
+        "start_rva": "0x5e0d14",
+        "end_rva_exclusive": "0x5e0db7"
+      },
+      {
+        "start_rva": "0x5e0db7",
+        "end_rva_exclusive": "0x5e0deb"
+      },
+      {
+        "start_rva": "0x5e0deb",
+        "end_rva_exclusive": "0x5e0df1"
+      },
+      {
+        "start_rva": "0x5e0df1",
+        "end_rva_exclusive": "0x5e0e74"
+      },
+      {
+        "start_rva": "0x5e0e74",
+        "end_rva_exclusive": "0x5e0f2e"
+      },
+      {
+        "start_rva": "0x5e0f2e",
+        "end_rva_exclusive": "0x5e0f6f"
+      },
+      {
+        "start_rva": "0x5e0f6f",
+        "end_rva_exclusive": "0x5e0f79"
+      }
+    ]
+  },
+  {
+    "rva": "0x609ff0",
+    "label": "PerformNPCThink",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x609ff0",
+        "end_rva_exclusive": "0x60a306"
+      }
+    ]
+  },
+  {
+    "rva": "0x611370",
+    "label": "NPCThinkGatherAndSchedule",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x611370",
+        "end_rva_exclusive": "0x61154d"
+      }
+    ]
+  },
+  {
+    "rva": "0x7fc6e0",
+    "label": "BrainGatherConditionsOverride",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x7fc6e0",
+        "end_rva_exclusive": "0x7fc8af"
+      }
+    ]
+  },
+  {
+    "rva": "0xd33610",
+    "label": "CitadelGatherConditions",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0xd33610",
+        "end_rva_exclusive": "0xd339d8"
+      }
+    ]
+  },
+  {
+    "rva": "0x6f35a0",
+    "label": "MaintainSchedule",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x6f35a0",
+        "end_rva_exclusive": "0x6f3ef2"
+      }
+    ]
+  },
+  {
+    "rva": "0x6ee210",
+    "label": "StartTaskDispatch",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x6ee210",
+        "end_rva_exclusive": "0x6ee3fc"
+      }
+    ]
+  },
+  {
+    "rva": "0x6ef5c0",
+    "label": "InstallNewSchedule",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x6ef5c0",
+        "end_rva_exclusive": "0x6ef7d1"
+      }
+    ]
+  },
+  {
+    "rva": "0x609cb0",
+    "label": "AlternateGatherConditions",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x609cb0",
+        "end_rva_exclusive": "0x609d6c"
+      }
+    ]
+  },
+  {
+    "rva": "0x60bfe0",
+    "label": "InheritedSlot487",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x60bfe0",
+        "end_rva_exclusive": "0x60c0b4"
+      }
+    ]
+  },
+  {
+    "rva": "0x1d72c80",
+    "label": "UpdateLastKnownNav",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x1d72c80",
+        "end_rva_exclusive": "0x1d72cf3"
+      },
+      {
+        "start_rva": "0x1d72cf3",
+        "end_rva_exclusive": "0x1d72d4c"
+      },
+      {
+        "start_rva": "0x1d72d4c",
+        "end_rva_exclusive": "0x1d73142"
+      },
+      {
+        "start_rva": "0x1d73142",
+        "end_rva_exclusive": "0x1d73362"
+      },
+      {
+        "start_rva": "0x1d73362",
+        "end_rva_exclusive": "0x1d73373"
+      },
+      {
+        "start_rva": "0x1d73373",
+        "end_rva_exclusive": "0x1d73380"
+      }
+    ]
+  },
+  {
+    "rva": "0x60c190",
+    "label": "PostThinkFlagSetter",
+    "boundary_source": "n4 exact8-byte store/return leaf; excludes padding and next RET stub",
+    "ranges": [
+      {
+        "start_rva": "0x60c190",
+        "end_rva_exclusive": "0x60c198"
+      }
+    ]
+  },
+  {
+    "rva": "0x81a2b0",
+    "label": "PhysicsInputPathPredicate",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x81a2b0",
+        "end_rva_exclusive": "0x81a2de"
+      },
+      {
+        "start_rva": "0x81a2de",
+        "end_rva_exclusive": "0x81a460"
+      },
+      {
+        "start_rva": "0x81a460",
+        "end_rva_exclusive": "0x81a46d"
+      },
+      {
+        "start_rva": "0x81a46d",
+        "end_rva_exclusive": "0x81a475"
+      }
+    ]
+  },
+  {
+    "rva": "0x84f6a0",
+    "label": "BrainNPCThinkVirtual370",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x84f6a0",
+        "end_rva_exclusive": "0x84f6bb"
+      }
+    ]
+  },
+  {
+    "rva": "0x6148f0",
+    "label": "ThinkScheduleSuppressionPredicate",
+    "boundary_source": "n4 exact3-byte false-return leaf",
+    "ranges": [
+      {
+        "start_rva": "0x6148f0",
+        "end_rva_exclusive": "0x6148f3"
+      }
+    ]
+  },
+  {
+    "rva": "0x836df0",
+    "label": "PostGatherVirtual407",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x836df0",
+        "end_rva_exclusive": "0x8372dd"
+      }
+    ]
+  },
+  {
+    "rva": "0x8040f0",
+    "label": "TaskCallbackMap",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x8040f0",
+        "end_rva_exclusive": "0x80415c"
+      }
+    ]
+  },
+  {
+    "rva": "0x60a330",
+    "label": "TaskNameCallbackDispatcher",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x60a330",
+        "end_rva_exclusive": "0x60a376"
+      },
+      {
+        "start_rva": "0x60a376",
+        "end_rva_exclusive": "0x60a433"
+      },
+      {
+        "start_rva": "0x60a433",
+        "end_rva_exclusive": "0x60a445"
+      }
+    ]
+  },
+  {
+    "rva": "0x7febc0",
+    "label": "PathEnemyGoalBuilder",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x7febc0",
+        "end_rva_exclusive": "0x7fedaa"
+      },
+      {
+        "start_rva": "0x7fedaa",
+        "end_rva_exclusive": "0x7ff1f3"
+      },
+      {
+        "start_rva": "0x7ff1f3",
+        "end_rva_exclusive": "0x7ff3ec"
+      },
+      {
+        "start_rva": "0x7ff3ec",
+        "end_rva_exclusive": "0x7ff42e"
+      }
+    ]
+  }
+]

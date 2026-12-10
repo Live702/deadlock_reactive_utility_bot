@@ -1,0 +1,1 @@
+{"scope":"actual pinned API plain CBaseEntity constructed with uint-only managed ctor; only stored identity read; no entity system/native calls","checks":10,"owned":114721,"recordCalls":2,"crossingRate":0.5416384563303994,"guardianRate":0.09288537549407115,"sourceProfileUnchanged":true}

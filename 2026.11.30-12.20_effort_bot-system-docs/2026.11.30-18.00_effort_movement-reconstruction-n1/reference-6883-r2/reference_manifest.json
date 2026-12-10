@@ -1,0 +1,695 @@
+{
+  "binary": "/var/tmp/deadlock-scratch/aim6883/s6883.dll",
+  "preferred_image_base": "0x180000000",
+  "code": [
+    {
+      "name": "update_movement",
+      "begin_rva": "0x854810",
+      "end_rva_exclusive": "0x854ec1"
+    },
+    {
+      "name": "movement_gate",
+      "begin_rva": "0x8411d0",
+      "end_rva_exclusive": "0x84126e"
+    },
+    {
+      "name": "schedule_id",
+      "begin_rva": "0x6f3070",
+      "end_rva_exclusive": "0x6f30a8"
+    },
+    {
+      "name": "task_id",
+      "begin_rva": "0x6f30e0",
+      "end_rva_exclusive": "0x6f312b"
+    },
+    {
+      "name": "direction",
+      "begin_rva": "0x82ab70",
+      "end_rva_exclusive": "0x82adf6"
+    },
+    {
+      "name": "abs_origin",
+      "begin_rva": "0xe39490",
+      "end_rva_exclusive": "0xe394bb"
+    },
+    {
+      "name": "abs_velocity",
+      "begin_rva": "0xe394f0",
+      "end_rva_exclusive": "0xe395ca"
+    },
+    {
+      "name": "get_enemy",
+      "begin_rva": "0x5f6000",
+      "end_rva_exclusive": "0x5f6066"
+    },
+    {
+      "name": "node_transform",
+      "begin_rva": "0xe38640",
+      "end_rva_exclusive": "0xe38668"
+    },
+    {
+      "name": "motor_entry_find",
+      "begin_rva": "0x6514e0",
+      "end_rva_exclusive": "0x65155c"
+    },
+    {
+      "name": "normalize",
+      "begin_rva": "0x24d240",
+      "end_rva_exclusive": "0x24d314"
+    },
+    {
+      "name": "normalize_double",
+      "begin_rva": "0x25f4da0",
+      "end_rva_exclusive": "0x25f4e69"
+    },
+    {
+      "name": "angle_vectors",
+      "begin_rva": "0x25f38b0",
+      "end_rva_exclusive": "0x25f3a28"
+    },
+    {
+      "name": "vec_to_yaw",
+      "begin_rva": "0x1d3fbf0",
+      "end_rva_exclusive": "0x1d3fc4c"
+    },
+    {
+      "name": "time_compare",
+      "begin_rva": "0x257500",
+      "end_rva_exclusive": "0x25753d"
+    },
+    {
+      "name": "time_equal",
+      "begin_rva": "0x2559c0",
+      "end_rva_exclusive": "0x2559d1"
+    },
+    {
+      "name": "nav_interface",
+      "begin_rva": "0x5f8e80",
+      "end_rva_exclusive": "0x5f8e95"
+    },
+    {
+      "name": "nav_get_path",
+      "begin_rva": "0x686f80",
+      "end_rva_exclusive": "0x686f96"
+    },
+    {
+      "name": "nav_owner",
+      "begin_rva": "0x686f60",
+      "end_rva_exclusive": "0x686f65"
+    },
+    {
+      "name": "path_cur_waypoint",
+      "begin_rva": "0x6ca490",
+      "end_rva_exclusive": "0x6ca495"
+    },
+    {
+      "name": "path_cur_waypoint_pos",
+      "begin_rva": "0x6c0060",
+      "end_rva_exclusive": "0x6c00b6"
+    },
+    {
+      "name": "path_tolerance",
+      "begin_rva": "0x6cc980",
+      "end_rva_exclusive": "0x6cc99d"
+    },
+    {
+      "name": "pawn_alive",
+      "begin_rva": "0x28cc40",
+      "end_rva_exclusive": "0x28cc4b"
+    },
+    {
+      "name": "motorpath_waypoint",
+      "begin_rva": "0x650390",
+      "end_rva_exclusive": "0x650397"
+    },
+    {
+      "name": "motorpath_waypoint_impl",
+      "begin_rva": "0x6503a0",
+      "end_rva_exclusive": "0x6503cc"
+    },
+    {
+      "name": "motorpath_tolerance",
+      "begin_rva": "0x6521d0",
+      "end_rva_exclusive": "0x6521e0"
+    },
+    {
+      "name": "motorpath_reached",
+      "begin_rva": "0x6531e0",
+      "end_rva_exclusive": "0x65324b"
+    },
+    {
+      "name": "ground_step",
+      "begin_rva": "0x847b40",
+      "end_rva_exclusive": "0x847db8"
+    },
+    {
+      "name": "climb_step",
+      "begin_rva": "0x8479b0",
+      "end_rva_exclusive": "0x847b3c"
+    },
+    {
+      "name": "jump_step",
+      "begin_rva": "0x847dc0",
+      "end_rva_exclusive": "0x847ffd"
+    },
+    {
+      "name": "move_parent",
+      "begin_rva": "0xe3bf80",
+      "end_rva_exclusive": "0xe3bf97"
+    },
+    {
+      "name": "segment_closest",
+      "begin_rva": "0x25ed730",
+      "end_rva_exclusive": "0x25ed81e"
+    }
+  ],
+  "constants": [
+    {
+      "name": "rdata_time_zero",
+      "begin_rva": "0x29ec460",
+      "end_rva_exclusive": "0x29ec470"
+    },
+    {
+      "name": "rdata_zero_vectors",
+      "begin_rva": "0x29ece00",
+      "end_rva_exclusive": "0x29ece80"
+    },
+    {
+      "name": "rdata_floats",
+      "begin_rva": "0x29fb500",
+      "end_rva_exclusive": "0x29fb780"
+    },
+    {
+      "name": "rdata_segment_eps",
+      "begin_rva": "0x2b39bd0",
+      "end_rva_exclusive": "0x2b39be0"
+    },
+    {
+      "name": "rdata_flt_max2",
+      "begin_rva": "0x2a2cb20",
+      "end_rva_exclusive": "0x2a2cb30"
+    },
+    {
+      "name": "rdata_flt_max_double",
+      "begin_rva": "0x311a030",
+      "end_rva_exclusive": "0x311a038"
+    }
+  ],
+  "stubs": {
+    "0xb911a0": "step height (pawn movement VData, engine)",
+    "0xa1deb0": "GetCurTime for a world group (engine)",
+    "0x80d290": "Mantle ability readiness (ability system query)",
+    "0xc3f1b0": "zipline finder (engine zipline data)",
+    "0xc41720": "zipline node lookup",
+    "0xc5a760": "team helper for the zipline lookup",
+    "0x6bad30": "nav-mesh distance to waypoint (not reconstructed)",
+    "0x26f9f0": "ConVar float read",
+    "0x619ad0": "navigator notification after a climb (0x697e90)",
+    "0x1cca360": "scene node recompute (must not run: dirty flag clear)",
+    "0x1d6a4a0": "velocity recompute (must not run)",
+    "0x28ffc88": "sqrtf of a negative value (must not run)",
+    "0x290097c": "sqrt of a negative double (must not run)",
+    "0x1cd1810": "scene-node parent to owner entity (engine)"
+  },
+  "closure": [
+    [
+      "update_movement",
+      "0x854834",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x85486e",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x8548c4",
+      "call",
+      "0x8411d0",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x8548f2",
+      "call",
+      "0x82ab70",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x854997",
+      "call",
+      "0x28ffc88",
+      "stub"
+    ],
+    [
+      "update_movement",
+      "0x8549f5",
+      "call",
+      "0x25f4da0",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x854a0e",
+      "call",
+      "0x25f38b0",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x854a51",
+      "call",
+      "0x28ffc88",
+      "stub"
+    ],
+    [
+      "update_movement",
+      "0x854ab5",
+      "call",
+      "0x25f4da0",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x854b0e",
+      "call",
+      "0x28ffc88",
+      "stub"
+    ],
+    [
+      "update_movement",
+      "0x854b83",
+      "call",
+      "0x25f4da0",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x854c71",
+      "call",
+      "0x5f8e80",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x854cf0",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x854cfb",
+      "call",
+      "0xb911a0",
+      "stub"
+    ],
+    [
+      "update_movement",
+      "0x854d3a",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x854d72",
+      "call",
+      "0x1d3fbf0",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x854d8c",
+      "call",
+      "0x6514e0",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x854dd1",
+      "call",
+      "0x257500",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x854e38",
+      "call",
+      "0xa1deb0",
+      "stub"
+    ],
+    [
+      "update_movement",
+      "0x854e49",
+      "call",
+      "0x257500",
+      "included"
+    ],
+    [
+      "update_movement",
+      "0x854e56",
+      "call",
+      "0x80d290",
+      "stub"
+    ],
+    [
+      "movement_gate",
+      "0x8411e8",
+      "call",
+      "0x6f3070",
+      "included"
+    ],
+    [
+      "movement_gate",
+      "0x8411f5",
+      "call",
+      "0x6f30e0",
+      "included"
+    ],
+    [
+      "direction",
+      "0x82ab90",
+      "call",
+      "0x6f30e0",
+      "included"
+    ],
+    [
+      "direction",
+      "0x82abd6",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "direction",
+      "0x82abf0",
+      "call",
+      "0xc3f1b0",
+      "stub"
+    ],
+    [
+      "direction",
+      "0x82ac1e",
+      "call",
+      "0xc5a760",
+      "stub"
+    ],
+    [
+      "direction",
+      "0x82ac28",
+      "call",
+      "0xc41720",
+      "stub"
+    ],
+    [
+      "direction",
+      "0x82ac35",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "direction",
+      "0x82ac40",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "direction",
+      "0x82ac7f",
+      "call",
+      "0x6f30e0",
+      "included"
+    ],
+    [
+      "direction",
+      "0x82ac9e",
+      "call",
+      "0x6514e0",
+      "included"
+    ],
+    [
+      "direction",
+      "0x82acdb",
+      "call",
+      "0xe394f0",
+      "included"
+    ],
+    [
+      "direction",
+      "0x82ad19",
+      "call",
+      "0x5f6000",
+      "included"
+    ],
+    [
+      "direction",
+      "0x82ad26",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "direction",
+      "0x82ad31",
+      "call",
+      "0x5f6000",
+      "included"
+    ],
+    [
+      "direction",
+      "0x82ad4a",
+      "call",
+      "0xe38640",
+      "included"
+    ],
+    [
+      "direction",
+      "0x82addc",
+      "call",
+      "0x24d240",
+      "included"
+    ],
+    [
+      "abs_origin",
+      "0xe394a9",
+      "call",
+      "0x1cca360",
+      "stub"
+    ],
+    [
+      "abs_velocity",
+      "0xe395a2",
+      "call",
+      "0x1d6a4a0",
+      "stub"
+    ],
+    [
+      "node_transform",
+      "0xe38659",
+      "call",
+      "0x1cca360",
+      "stub"
+    ],
+    [
+      "normalize",
+      "0x24d28d",
+      "call",
+      "0x28ffc88",
+      "stub"
+    ],
+    [
+      "normalize",
+      "0x24d30f",
+      "jmp",
+      "0x25f4da0",
+      "included"
+    ],
+    [
+      "normalize_double",
+      "0x25f4e03",
+      "call",
+      "0x290097c",
+      "stub"
+    ],
+    [
+      "path_tolerance",
+      "0x6cc997",
+      "jmp",
+      "0x26f9f0",
+      "stub"
+    ],
+    [
+      "motorpath_tolerance",
+      "0x6521db",
+      "jmp",
+      "0x6cc980",
+      "included"
+    ],
+    [
+      "motorpath_reached",
+      "0x653214",
+      "call",
+      "0x686f60",
+      "included"
+    ],
+    [
+      "motorpath_reached",
+      "0x65321f",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "motorpath_reached",
+      "0x653230",
+      "call",
+      "0x6bad30",
+      "stub"
+    ],
+    [
+      "ground_step",
+      "0x847bd4",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "ground_step",
+      "0x847c38",
+      "call",
+      "0x28ffc88",
+      "stub"
+    ],
+    [
+      "ground_step",
+      "0x847ca0",
+      "call",
+      "0x25f4da0",
+      "included"
+    ],
+    [
+      "ground_step",
+      "0x847d4a",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "ground_step",
+      "0x847d7b",
+      "call",
+      "0x25ed730",
+      "included"
+    ],
+    [
+      "climb_step",
+      "0x847a33",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "climb_step",
+      "0x847a64",
+      "call",
+      "0x24d240",
+      "included"
+    ],
+    [
+      "climb_step",
+      "0x847a8e",
+      "call",
+      "0x2559c0",
+      "included"
+    ],
+    [
+      "climb_step",
+      "0x847aba",
+      "call",
+      "0xa1deb0",
+      "stub"
+    ],
+    [
+      "climb_step",
+      "0x847b0f",
+      "call",
+      "0x619ad0",
+      "stub"
+    ],
+    [
+      "jump_step",
+      "0x847e3b",
+      "call",
+      "0xe3bf80",
+      "included"
+    ],
+    [
+      "jump_step",
+      "0x847e48",
+      "call",
+      "0xe3bf80",
+      "included"
+    ],
+    [
+      "jump_step",
+      "0x847e69",
+      "call",
+      "0x619ad0",
+      "stub"
+    ],
+    [
+      "jump_step",
+      "0x847e9b",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "jump_step",
+      "0x847f01",
+      "call",
+      "0x28ffc88",
+      "stub"
+    ],
+    [
+      "jump_step",
+      "0x847f6f",
+      "call",
+      "0x25f4da0",
+      "included"
+    ],
+    [
+      "jump_step",
+      "0x847f95",
+      "call",
+      "0xe39490",
+      "included"
+    ],
+    [
+      "jump_step",
+      "0x847fd4",
+      "call",
+      "0xa1deb0",
+      "stub"
+    ],
+    [
+      "move_parent",
+      "0xe3bf8e",
+      "jne",
+      "0x1cd1810",
+      "stub"
+    ]
+  ],
+  "hashes_computed": false,
+  "instructions_modified": false,
+  "scope": "Standalone benchmark of Valve movement routines against the reconstruction; not game parity"
+}

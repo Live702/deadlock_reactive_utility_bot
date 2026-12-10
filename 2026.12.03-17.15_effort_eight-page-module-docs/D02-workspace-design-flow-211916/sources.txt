@@ -1,0 +1,7 @@
+2026.11.27-22.33_helper_workspace-instance-flowchart.md
+command/workspaces/workspaces.md
+command/instances/instances.md
+Alphalisk 4.1: Ticket Flow and Requirement Validation Flow
+Alphalisk workspace and instance registry specifications
+2026.11.24-18.34_user-thinking_deadlock-bot-project.md
+USER-provided team map: foo.png

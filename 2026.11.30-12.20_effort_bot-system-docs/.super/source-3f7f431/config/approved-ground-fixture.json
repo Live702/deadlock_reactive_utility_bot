@@ -1,0 +1,427 @@
+{
+  "protocol": "approved-ground-fixture-v1",
+  "authority": "n2 2026.11.25-04.42.09",
+  "probeRun": "s08-004-18-guardian-nav-probe",
+  "probeCandidate": "5d95c2c",
+  "rawProbeSHA256": "9247790f631beb3ec8f23fefaa66920c1c99ac660ad537d793ac6c22abe785bb",
+  "maximumPinnedSnapDisplacement": 50,
+  "pins": [
+    {
+      "lane": 1,
+      "point": {
+        "x": -8167.92,
+        "y": -2384.3052,
+        "z": 259.24982
+      },
+      "snapId": 21,
+      "candidateId": 12,
+      "areaId": 31514,
+      "pathDistanceToGuardian": 528.9142,
+      "approvalPoint": {
+        "x": -8167.92,
+        "y": -2384.31,
+        "z": 259.25
+      }
+    },
+    {
+      "lane": 4,
+      "point": {
+        "x": 71.020065,
+        "y": -2337.0037,
+        "z": 379.2497
+      },
+      "snapId": 50,
+      "candidateId": 12,
+      "areaId": 2990,
+      "pathDistanceToGuardian": 549.6115,
+      "approvalPoint": {
+        "x": 71.02,
+        "y": -2337,
+        "z": 379.25
+      }
+    },
+    {
+      "lane": 6,
+      "point": {
+        "x": 7217.0024,
+        "y": -2502.5999,
+        "z": 261.1117
+      },
+      "snapId": 75,
+      "candidateId": 18,
+      "areaId": 26485,
+      "pathDistanceToGuardian": 548.005,
+      "approvalPoint": {
+        "x": 7217,
+        "y": -2502.6,
+        "z": 261.11
+      }
+    }
+  ],
+  "probeGroundPoints": [
+    {
+      "lane": 1,
+      "point": {
+        "x": -8186.0117,
+        "y": -1855.8811,
+        "z": 251.24979
+      },
+      "snapId": 4,
+      "areaId": 30554,
+      "pathDistanceToGuardian": 5.9894614
+    },
+    {
+      "lane": 1,
+      "point": {
+        "x": -8195.41,
+        "y": -1909.0835,
+        "z": 251.24979
+      },
+      "snapId": 7,
+      "areaId": 31043,
+      "pathDistanceToGuardian": 53.19292
+    },
+    {
+      "lane": 1,
+      "point": {
+        "x": -8203.5,
+        "y": -1962.2859,
+        "z": 251.24979
+      },
+      "snapId": 10,
+      "areaId": 31043,
+      "pathDistanceToGuardian": 106.90622
+    },
+    {
+      "lane": 1,
+      "point": {
+        "x": -8214.11,
+        "y": -2015.3931,
+        "z": 254.11317
+      },
+      "snapId": 13,
+      "areaId": 31950,
+      "pathDistanceToGuardian": 160.94476
+    },
+    {
+      "lane": 1,
+      "point": {
+        "x": -8213.073,
+        "y": -2087.954,
+        "z": 255.23073
+      },
+      "snapId": 15,
+      "areaId": 31950,
+      "pathDistanceToGuardian": 232.94342
+    },
+    {
+      "lane": 1,
+      "point": {
+        "x": -8198.098,
+        "y": -2186.6262,
+        "z": 253.99597
+      },
+      "snapId": 17,
+      "areaId": 31185,
+      "pathDistanceToGuardian": 330.69385
+    },
+    {
+      "lane": 1,
+      "point": {
+        "x": -8183.009,
+        "y": -2285.2761,
+        "z": 257.0788
+      },
+      "snapId": 19,
+      "areaId": 31185,
+      "pathDistanceToGuardian": 429.40985
+    },
+    {
+      "lane": 1,
+      "point": {
+        "x": -8167.92,
+        "y": -2384.3052,
+        "z": 259.24982
+      },
+      "snapId": 21,
+      "areaId": 31514,
+      "pathDistanceToGuardian": 528.9142
+    },
+    {
+      "lane": 1,
+      "point": {
+        "x": -8126.2686,
+        "y": -2464.5852,
+        "z": 259.24982
+      },
+      "snapId": 23,
+      "areaId": 31515,
+      "pathDistanceToGuardian": 612.1769
+    },
+    {
+      "lane": 1,
+      "point": {
+        "x": -8039.9907,
+        "y": -2513.8413,
+        "z": 259.24982
+      },
+      "snapId": 25,
+      "areaId": 31516,
+      "pathDistanceToGuardian": 675.2229
+    },
+    {
+      "lane": 1,
+      "point": {
+        "x": -7953.713,
+        "y": -2563.0972,
+        "z": 259.24982
+      },
+      "snapId": 27,
+      "areaId": 30628,
+      "pathDistanceToGuardian": 746.2112
+    },
+    {
+      "lane": 4,
+      "point": {
+        "x": -5.4721985,
+        "y": -1733.6967,
+        "z": 379.2497
+      },
+      "snapId": 29,
+      "areaId": 2280,
+      "pathDistanceToGuardian": 58.559586
+    },
+    {
+      "lane": 4,
+      "point": {
+        "x": 7.314625,
+        "y": -1776.2333,
+        "z": 379.2497
+      },
+      "snapId": 32,
+      "areaId": 2280,
+      "pathDistanceToGuardian": 17.38083
+    },
+    {
+      "lane": 4,
+      "point": {
+        "x": 20.101456,
+        "y": -1818.7698,
+        "z": 379.2497
+      },
+      "snapId": 35,
+      "areaId": 2280,
+      "pathDistanceToGuardian": 33.4767
+    },
+    {
+      "lane": 4,
+      "point": {
+        "x": 45.10928,
+        "y": -1873.1648,
+        "z": 379.2497
+      },
+      "snapId": 38,
+      "areaId": 2540,
+      "pathDistanceToGuardian": 92.86266
+    },
+    {
+      "lane": 4,
+      "point": {
+        "x": 93.32028,
+        "y": -1950.0746,
+        "z": 379.2497
+      },
+      "snapId": 41,
+      "areaId": 2540,
+      "pathDistanceToGuardian": 183.59602
+    },
+    {
+      "lane": 4,
+      "point": {
+        "x": 108.24182,
+        "y": -2039.1525,
+        "z": 381.36234
+      },
+      "snapId": 44,
+      "areaId": 2540,
+      "pathDistanceToGuardian": 269.84543
+    },
+    {
+      "lane": 4,
+      "point": {
+        "x": 95.92881,
+        "y": -2138.7458,
+        "z": 382.38873
+      },
+      "snapId": 46,
+      "areaId": 2968,
+      "pathDistanceToGuardian": 359.7845
+    },
+    {
+      "lane": 4,
+      "point": {
+        "x": 83.491196,
+        "y": -2237.8904,
+        "z": 379.7085
+      },
+      "snapId": 48,
+      "areaId": 2968,
+      "pathDistanceToGuardian": 453.63995
+    },
+    {
+      "lane": 4,
+      "point": {
+        "x": 71.020065,
+        "y": -2337.0037,
+        "z": 379.2497
+      },
+      "snapId": 50,
+      "areaId": 2990,
+      "pathDistanceToGuardian": 549.6115
+    },
+    {
+      "lane": 4,
+      "point": {
+        "x": 50.581284,
+        "y": -2433.1245,
+        "z": 379.2497
+      },
+      "snapId": 52,
+      "areaId": 3424,
+      "pathDistanceToGuardian": 643.1167
+    },
+    {
+      "lane": 4,
+      "point": {
+        "x": -6.5897217,
+        "y": -2514.944,
+        "z": 379.92267
+      },
+      "snapId": 54,
+      "areaId": 3521,
+      "pathDistanceToGuardian": 722.9744
+    },
+    {
+      "lane": 6,
+      "point": {
+        "x": 7108.0405,
+        "y": -1963.4001,
+        "z": 261.36652
+      },
+      "snapId": 56,
+      "areaId": 24564,
+      "pathDistanceToGuardian": 71.18165
+    },
+    {
+      "lane": 6,
+      "point": {
+        "x": 7135.6904,
+        "y": -2014.415,
+        "z": 262.26154
+      },
+      "snapId": 59,
+      "areaId": 24564,
+      "pathDistanceToGuardian": 100.500206
+    },
+    {
+      "lane": 6,
+      "point": {
+        "x": 7163.34,
+        "y": -2065.4297,
+        "z": 263.15652
+      },
+      "snapId": 62,
+      "areaId": 25907,
+      "pathDistanceToGuardian": 147.88261
+    },
+    {
+      "lane": 6,
+      "point": {
+        "x": 7190.9897,
+        "y": -2116.4446,
+        "z": 264.05154
+      },
+      "snapId": 65,
+      "areaId": 25907,
+      "pathDistanceToGuardian": 200.9329
+    },
+    {
+      "lane": 6,
+      "point": {
+        "x": 7201.6963,
+        "y": -2203.6982,
+        "z": 263.20798
+      },
+      "snapId": 68,
+      "areaId": 26392,
+      "pathDistanceToGuardian": 272.8483
+    },
+    {
+      "lane": 6,
+      "point": {
+        "x": 7206.7563,
+        "y": -2303.4365,
+        "z": 261.7388
+      },
+      "snapId": 71,
+      "areaId": 26392,
+      "pathDistanceToGuardian": 360.38727
+    },
+    {
+      "lane": 6,
+      "point": {
+        "x": 7211.9546,
+        "y": -2403.1052,
+        "z": 259.24982
+      },
+      "snapId": 73,
+      "areaId": 26419,
+      "pathDistanceToGuardian": 453.05157
+    },
+    {
+      "lane": 6,
+      "point": {
+        "x": 7217.0024,
+        "y": -2502.5999,
+        "z": 261.1117
+      },
+      "snapId": 75,
+      "areaId": 26485,
+      "pathDistanceToGuardian": 548.005
+    },
+    {
+      "lane": 6,
+      "point": {
+        "x": 7166.752,
+        "y": -2586.843,
+        "z": 265.9155
+      },
+      "snapId": 77,
+      "areaId": 26485,
+      "pathDistanceToGuardian": 616.0584
+    },
+    {
+      "lane": 6,
+      "point": {
+        "x": 7110.991,
+        "y": -2670.763,
+        "z": 264.4367
+      },
+      "snapId": 79,
+      "areaId": 25945,
+      "pathDistanceToGuardian": 690.4379
+    },
+    {
+      "lane": 6,
+      "point": {
+        "x": 7037.0586,
+        "y": -2736.1926,
+        "z": 263.05106
+      },
+      "snapId": 81,
+      "areaId": 25945,
+      "pathDistanceToGuardian": 752.20605
+    }
+  ],
+  "scope": "fixed approved fixture; other accepted guardian-z points are probe-verified ground navigation anchors, not alternative runtime spawn searches"
+}

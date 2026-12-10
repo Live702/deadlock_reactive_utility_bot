@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="830" viewBox="0 0 1000 830" role="img"><title>Valve brain: decisions and task execution</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#35465e"/></marker></defs>
+<rect width="1000" height="830" fill="white"/>
+<style>text{font-family:Arial,sans-serif;fill:#1b293e}.t{font-size:25px;font-weight:700}.s{font-size:16px;fill:#52627a}.h{font-size:21px;font-weight:700}.b{font-size:18px}.a{font-size:16px;fill:#435875}</style>
+<text class="t" x="500" y="38" text-anchor="middle">Valve brain: decisions and task execution</text>
+<text class="s" x="500" y="68" text-anchor="middle">Candidate model from the 6883 reading, with native scheduling observed in historical runs</text>
+<rect x="190" y="110" width="620" height="110" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="h" x="500.0" y="142" text-anchor="middle">Gather conditions and choose an enemy</text>
+<text class="b" x="500.0" y="171" text-anchor="middle">Update the state used by the brain</text>
+<rect x="190" y="300" width="620" height="110" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="h" x="500.0" y="332" text-anchor="middle">Select a schedule</text>
+<text class="b" x="500.0" y="361" text-anchor="middle">First-matching rule chooses an activity</text>
+<rect x="190" y="490" width="620" height="110" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="h" x="500.0" y="522" text-anchor="middle">Run the activity’s tasks</text>
+<text class="b" x="500.0" y="551" text-anchor="middle">Request a path, maintain travel, finish or fail</text>
+<rect x="190" y="680" width="620" height="110" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="h" x="500.0" y="712" text-anchor="middle">Build character commands</text>
+<text class="b" x="500.0" y="741" text-anchor="middle">Movement and aim read the object and task state</text>
+<polyline points="500,220 500,300" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="a" x="660" y="264" text-anchor="middle">when a new schedule is needed</text>
+<polyline points="500,410 500,490" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="a" x="690" y="454" text-anchor="middle">selected task sequence</text>
+<polyline points="500,600 500,680" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="a" x="690" y="644" text-anchor="middle">execution state and output</text>
+<polyline points="810,550 940,550 940,355 810,355" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="a" x="876" y="468" text-anchor="middle">finish / fail</text>
+<polyline points="190,165 70,165 70,545 190,545" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/><text class="a" x="133" y="346" text-anchor="middle">continue</text><text class="a" x="133" y="370" text-anchor="middle">current task</text></svg>

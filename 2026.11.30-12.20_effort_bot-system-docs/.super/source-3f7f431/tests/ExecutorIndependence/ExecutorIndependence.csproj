@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup>
+<ItemGroup>
+<Compile Include="../../FirstBot/Decision/**/*.cs" Link="Baseline/Decision/%(RecursiveDir)%(Filename)%(Extension)" />
+<Compile Include="../../FirstBot/Model/*.cs" Link="Baseline/Model/%(Filename)%(Extension)" />
+<Compile Include="../../FirstBot/ApprovedGroundMovement.cs" Link="Baseline/ApprovedGroundMovement.cs" />
+</ItemGroup>
+<ItemGroup><None Update="legacy-results.json" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+<Target Name="ExtractPinnedControllerMethods" BeforeTargets="BeforeCompile">
+  <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/extract.py&quot;" />
+</Target>
+<ItemGroup>
+<Compile Include="../../FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs" Link="HostBinding/LegacyPerceptionFacade.cs" />
+<ProjectReference Include="../../src/Contracts/Contracts.csproj" />
+</ItemGroup><ItemGroup><Compile Condition="Exists('../../FirstBot/PerceptionRange.cs')" Include="../../FirstBot/PerceptionRange.cs" Link="HostBinding/PerceptionRange.cs"/><ProjectReference Condition="Exists('../../src/Perception/Perception.csproj')" Include="../../src/Perception/Perception.csproj"/></ItemGroup></Project>

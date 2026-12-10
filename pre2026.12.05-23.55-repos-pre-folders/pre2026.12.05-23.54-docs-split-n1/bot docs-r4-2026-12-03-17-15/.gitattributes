@@ -1,0 +1,6 @@
+# Preserve the captured viewer sources and Windows launcher byte-for-byte.
+docviewer/** -text -filter whitespace=cr-at-eol
+open-docs.cmd -text -filter whitespace=cr-at-eol
+# Third-party notices retain their original formatting.
+docviewer/licenses/** -whitespace
+docviewer/reader/licenses/** -whitespace

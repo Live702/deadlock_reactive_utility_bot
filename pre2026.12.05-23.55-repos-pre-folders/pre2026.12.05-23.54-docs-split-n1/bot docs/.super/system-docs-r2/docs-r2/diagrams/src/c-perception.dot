@@ -1,0 +1,34 @@
+digraph perception {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, label="Our perception layer: how a native entity becomes a policy fact (UML class view). Native reads on the left, admitted policy data on the right.", labelloc=t, nodesep=0.25, ranksep=0.6];
+  node [shape=record, fontname="Helvetica", fontsize=9, style=filled, fillcolor="#ffffff"];
+  edge [fontname="Helvetica", fontsize=8, arrowhead=vee];
+
+  subgraph cluster_native { label="native-facing producers (FirstBot, global namespace)"; style=filled; fillcolor="#f6f6f6";
+    NCI [label="{NativeCandidateInventory|identity index by category\l(Trooper, Guardian, Walker, Patron, ...)\l|For(category) Prime()\l}"];
+    SII [label="{StructureIdentityInventory|structure identities only\l}"];
+    NTF [label="{NativeTargetFacts|Observe(entity, team): ObservedEntity\lClassify()\l}"];
+    NLO [label="{NativeLeashObservation \| NativeHeroKnowledge \| NativeEndingObservation \| StructureHpSight|enrich facts after admission\l}"];
+    DP [label="{DeveloperPerception|FOV config (N5_DEV_FOV)\l|ObserveFrom(): FOV + LOS trace\l}"];
+    NPS [label="{NativePlanningSight|TryBodyPoint() Observe()\l(engine trace, bullet filter)\l}"];
+    LFA [label="{LeashFiringAuthority|dedicated self line-of-fire ray\l}"];
+  }
+  TK [label="{«static» TeamKnowledge|ObserverRange 2500 u\lMaximumNativeAge 0.25 s\lper-actor trace budget\l|Observe() ObserveAction()\lRecordTransmit() (diagnostic only)\l}", fillcolor="#e3f1e3"];
+  PP [label="{PolicyPerception «plugin»|the only native-entity to policy entry\l|Capture(pawn, candidates, consumer)\lCaptureFiring(pawn, target, out FiringLease)\l}", fillcolor="#c9eac9"];
+  PF [label="{«record» PolicyFrame|Time, Self, AdmittedEntities,\lBoundary, AuditId, Sensing\l}", fillcolor="#e3f1e3"];
+  OE [label="{«record» ObservedEntity|Handle, Team, Position, Kind,\lFields: PolicyField flags,\lVisibleHealth, StructureRole, ...\l}", fillcolor="#e3f1e3"];
+  PFL [label="{PolicyFields|Scope(entity, evidence): keeps only\lfields admitted by the visibility evidence\l}", fillcolor="#e3f1e3"];
+  BEL [label="{Belief / Belief.Lease|BeliefEntity[] with Estimate values\l(source, age, spread)\l}", fillcolor="#e3f1e3"];
+  FL [label="{«record struct» FiringLease|per-shot proof: observer, target,\ltick, origin, endpoint, denial\l}", fillcolor="#e3f1e3"];
+  EST [label="{«record struct» Estimate / PositionEstimate|Value, Status, Source, Age, Spread\l}", fillcolor="#e3f1e3"];
+  subgraph cluster_src { label="Bot.Perception (src/Perception, pure)"; style=filled; fillcolor="#eef3fb";
+    SRCP [label="{PointRangeAssessmentService \| SustainedFireGeometry \| TowerDamageLimits \| StructureHealthSight \| StaticTowerKillPerception \| HeroMotionPerception \| TargetChoiceThreatHistory \| WeakCampCatalogue \| ZiplineCatalogue \| SynchronousFireRay|geometry, memory and forecast helpers\l(no game references)\l}", fillcolor="#dbe8fb"];
+  }
+  LNC [label="{LeashingNativeController.Plan / Apply}", fillcolor="#ffe3b3"];
+
+  LNC -> NCI [label="candidates"]; LNC -> PP [label="Capture (plan)\nCaptureFiring (frame)"];
+  PP -> NTF; PP -> TK; PP -> NLO; PP -> PFL; PP -> PF [label="returns"]; PP -> FL [label="out"];
+  PF -> OE [arrowhead=diamond, dir=back]; TK -> DP; DP -> NPS; TK -> LFA [style=dashed];
+  NCI -> SII [style=dashed];
+  LNC -> BEL [label="Capture(frame)"]; BEL -> PF [label="copies"]; BEL -> EST;
+  LNC -> SRCP [label="flag-gated"]; PP -> SRCP [label="range"];
+}

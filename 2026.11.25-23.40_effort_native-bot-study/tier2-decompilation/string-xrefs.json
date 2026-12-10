@@ -1,0 +1,320 @@
+[
+  {
+    "string": "citadel_bot_brain_move_goal_tolerance",
+    "va": 6487812120,
+    "xrefs": [
+      6443068435
+    ],
+    "functions": [
+      6443068416
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_move_max_fallback_path_length",
+    "va": 6487812328,
+    "xrefs": [
+      6443068595
+    ],
+    "functions": [
+      6443068576
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_draw_debug",
+    "va": 6487812408,
+    "xrefs": [
+      6443067361
+    ],
+    "functions": [
+      6443067232
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_aim_angle_attack",
+    "va": 6487812520,
+    "xrefs": [
+      6443066083
+    ],
+    "functions": [
+      6443066064
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_aim_inaccuracy",
+    "va": 6487812592,
+    "xrefs": [
+      6443066237
+    ],
+    "functions": [
+      6443066224
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_aim_inaccuracy_speed",
+    "va": 6487812704,
+    "xrefs": [
+      6443066403
+    ],
+    "functions": [
+      6443066384
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_aim_vertical_offset",
+    "va": 6487812832,
+    "xrefs": [
+      6443066557
+    ],
+    "functions": [
+      6443066544
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_stop_shooting_los_time",
+    "va": 6487812928,
+    "xrefs": [
+      6443069107
+    ],
+    "functions": [
+      6443069088
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_enemy_reaction_time",
+    "va": 6487813024,
+    "xrefs": [
+      6443067427
+    ],
+    "functions": [
+      6443067408
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_parry_tick_frequency",
+    "va": 6487813064,
+    "xrefs": [
+      6443069047
+    ],
+    "functions": [
+      6443068912
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_melee_tick_frequency",
+    "va": 6487813104,
+    "xrefs": [
+      6443068375
+    ],
+    "functions": [
+      6443068240
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_heavy_melee_distance",
+    "va": 6487813144,
+    "xrefs": [
+      6443067763
+    ],
+    "functions": [
+      6443067744
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_melee_heavy_hold_time",
+    "va": 6487813184,
+    "xrefs": [
+      6443068099
+    ],
+    "functions": [
+      6443068080
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_infrequent_tick_rate",
+    "va": 6487813328,
+    "xrefs": [
+      6443068039
+    ],
+    "functions": [
+      6443067904
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_disable_attacks",
+    "va": 6487813440,
+    "xrefs": [
+      6443066833
+    ],
+    "functions": [
+      6443066704
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_disable_gun_attacks",
+    "va": 6487813480,
+    "xrefs": [
+      6443067009
+    ],
+    "functions": [
+      6443066880
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_disable_movement",
+    "va": 6487813520,
+    "xrefs": [
+      6443067185
+    ],
+    "functions": [
+      6443067056
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_override_calc_movement_task_target",
+    "va": 6487813680,
+    "xrefs": [
+      6443068865
+    ],
+    "functions": [
+      6443068736
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_force_schedule",
+    "va": 6487816032,
+    "xrefs": [
+      6443067703
+    ],
+    "functions": [
+      6443067568
+    ]
+  },
+  {
+    "string": "engage_priority_hero_mult",
+    "va": 6487721424,
+    "xrefs": [
+      6450131606,
+      6450138473
+    ],
+    "functions": [
+      6450131307,
+      6450138200
+    ]
+  },
+  {
+    "string": "engage_priority_human_mult",
+    "va": 6487721456,
+    "xrefs": [
+      6450131680,
+      6450138538
+    ],
+    "functions": [
+      6450131307,
+      6450138200
+    ]
+  },
+  {
+    "string": "engage_last_hit_threshold",
+    "va": 6487721488,
+    "xrefs": [
+      6450131754,
+      6450138603
+    ],
+    "functions": [
+      6450131307,
+      6450138200
+    ]
+  },
+  {
+    "string": "attack_enemies_inaccuracy",
+    "va": 6487721824,
+    "xrefs": [
+      6450132618,
+      6450139359
+    ],
+    "functions": [
+      6450131307,
+      6450138200
+    ]
+  },
+  {
+    "string": "attack_enemies_inaccuracy_scale",
+    "va": 6487721856,
+    "xrefs": [
+      6450132692,
+      6450139424
+    ],
+    "functions": [
+      6450131307,
+      6450138200
+    ]
+  },
+  {
+    "string": "attack_enemies_inaccuracy_distance",
+    "va": 6487721888,
+    "xrefs": [
+      6450132760,
+      6450139483
+    ],
+    "functions": [
+      6450131307,
+      6450138200
+    ]
+  },
+  {
+    "string": "attack_enemies_inaccuracy_distance_scale",
+    "va": 6487721928,
+    "xrefs": [
+      6450132834,
+      6450139548
+    ],
+    "functions": [
+      6450131307,
+      6450138200
+    ]
+  },
+  {
+    "string": "attack_enemies_inaccuracy_threat_scale",
+    "va": 6487721976,
+    "xrefs": [
+      6450132908,
+      6450139613
+    ],
+    "functions": [
+      6450131307,
+      6450138200
+    ]
+  },
+  {
+    "string": "bot_difficulty.vdata",
+    "va": 6487715101,
+    "xrefs": [],
+    "functions": []
+  },
+  {
+    "string": "bot_difficulty",
+    "va": 6487815984,
+    "xrefs": [],
+    "functions": []
+  },
+  {
+    "string": "CCitadelPlayerBotNPCBrain::UpdateInputCommands",
+    "va": 6487884064,
+    "xrefs": [
+      6450980510
+    ],
+    "functions": [
+      6450980224
+    ]
+  },
+  {
+    "string": "CCitadelPlayerBotNPCBrain::NPCBrainThink",
+    "va": 6487884128,
+    "xrefs": [
+      6450980393
+    ],
+    "functions": [
+      6450980224
+    ]
+  }
+]

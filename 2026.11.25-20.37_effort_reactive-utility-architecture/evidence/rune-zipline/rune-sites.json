@@ -1,0 +1,16 @@
+[
+  {
+    "classname": "citadel_item_powerup_spawner",
+    "targetname": "",
+    "origin": "[ -3936.0, 136.0, 912.0 ]",
+    "hammeruniqueid": "14781:2735",
+    "compile_source_id": "14251"
+  },
+  {
+    "classname": "citadel_item_powerup_spawner",
+    "targetname": "",
+    "origin": "[ 3936.0, -128.0, 912.0 ]",
+    "hammeruniqueid": "14781:2736",
+    "compile_source_id": "14252"
+  }
+]

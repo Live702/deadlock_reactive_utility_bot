@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en" style="--viewer-header-height: 75.828125px;"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D04_perception_reactive_utility_and_meta.md</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/_viewer/assets/viewer.css">
+<script defer="" src="/_viewer/assets/marked-12.0.2.min.js"></script>
+<script defer="" src="/_viewer/assets/viewer.js"></script>
+</head><body data-document-number="04"><header class="viewer-header"><nav><a href="/" data-document-number="00">D00_bot docs-r4-2026-12-03-17-15</a> / <a href="/D04_perception_reactive_utility_and_meta.md" data-document-number="04">D04_perception_reactive_utility_and_meta.md</a></nav><nav class="pn pn-top" aria-hidden="true" aria-label="Top page navigation"><a class="pv" href="/D03_how_our_code_reaches_the_game.md" data-document-number="03">D03_← How our code reaches the game</a><a class="ct" href="/D00_00_README.md" data-document-number="00">D00_Contents</a><a class="nx" href="/D05_aim_controller.md" data-document-number="05">D05_Aim controller: versions and results →</a></nav></header><main id="m"><div id="g" aria-hidden="true"><span style="top: 31px; height: 23.25px;">1</span><span style="top: 53.625px; height: 23.25px;">2</span><span style="top: 76.875px; height: 23.25px;">3</span><span style="top: 100.125px; height: 23.25px;">4</span><span style="top: 123.375px; height: 23.25px;">5</span><span style="top: 146.625px; height: 23.25px;">6</span><span style="top: 169.875px; height: 23.25px;">7</span><span style="top: 193.125px; height: 23.25px;">8</span><span style="top: 243.037px; height: 20.925px;">11</span><span style="top: 266.288px; height: 20.925px;">12</span><span style="top: 289.538px; height: 20.925px;">13</span><span style="top: 324.413px; height: 20.925px;">14</span><span style="top: 386.922px; height: 34.875px;">17</span><span style="top: 440.469px; height: 23.25px;">19</span><span style="top: 501.969px; height: 23.25px;">21</span><span style="top: 591.812px; height: 46.5px;">23</span><span style="top: 658.406px; height: 23.25px;">25</span><span style="top: 723.578px; height: 34.875px;">27</span><span style="top: 777.125px; height: 23.25px;">29</span><span style="top: 838.625px; height: 23.25px;">31</span><span style="top: 924.719px; height: 23.25px;">33</span><span style="top: 987.219px; height: 23.25px;">35</span><span style="top: 1794.88px; height: 23.25px;">37</span><span style="top: 1880.3px; height: 23.25px;">39</span><span style="top: 1965.05px; height: 23.25px;">41</span><span style="top: 2026.55px; height: 23.25px;">43</span><span style="top: 2091.72px; height: 34.875px;">45</span><span style="top: 2145.27px; height: 23.25px;">47</span><span style="top: 2230.02px; height: 23.25px;">49</span><span style="top: 2294.06px; height: 27.2025px;">51</span><span style="top: 2338.8px; height: 23.25px;">53</span><span style="top: 2446.8px; height: 23.25px;">55</span><span style="top: 2531.55px; height: 23.25px;">57</span><span style="top: 2580.83px; height: 20.925px;">60</span><span style="top: 2604.08px; height: 20.925px;">61</span><span style="top: 2627.33px; height: 20.925px;">62</span><span style="top: 2650.58px; height: 20.925px;">63</span><span style="top: 2673.83px; height: 20.925px;">64</span><span style="top: 2697.08px; height: 20.925px;">65</span><span style="top: 2720.33px; height: 20.925px;">66</span><span style="top: 2743.58px; height: 20.925px;">67</span><span style="top: 2766.83px; height: 20.925px;">68</span><span style="top: 2790.08px; height: 20.925px;">69</span><span style="top: 2813.33px; height: 20.925px;">70</span><span style="top: 2836.58px; height: 20.925px;">71</span><span style="top: 2859.83px; height: 20.925px;">72</span><span style="top: 2883.08px; height: 20.925px;">73</span><span style="top: 2906.33px; height: 20.925px;">74</span><span style="top: 2929.58px; height: 20.925px;">75</span><span style="top: 2952.83px; height: 20.925px;">76</span><span style="top: 2976.08px; height: 20.925px;">77</span><span style="top: 2999.33px; height: 20.925px;">78</span><span style="top: 3022.58px; height: 20.925px;">79</span><span style="top: 3045.83px; height: 20.925px;">80</span><span style="top: 3069.08px; height: 20.925px;">81</span><span style="top: 3092.33px; height: 20.925px;">82</span><span style="top: 3115.58px; height: 20.925px;">83</span><span style="top: 3138.83px; height: 20.925px;">84</span><span style="top: 3162.08px; height: 20.925px;">85</span><span style="top: 3185.33px; height: 20.925px;">86</span><span style="top: 3208.58px; height: 20.925px;">87</span><span style="top: 3231.83px; height: 20.925px;">88</span><span style="top: 3255.08px; height: 20.925px;">89</span><span style="top: 3278.33px; height: 20.925px;">90</span><span style="top: 3301.58px; height: 20.925px;">91</span><span style="top: 3324.83px; height: 20.925px;">92</span><span style="top: 3348.08px; height: 20.925px;">93</span><span style="top: 3397.84px; height: 27.2025px;">96</span><span style="top: 3442.58px; height: 23.25px;">98</span><span style="top: 3527.33px; height: 23.25px;">100</span><span style="top: 3614.62px; height: 27.2025px;">102</span><span style="top: 3659.36px; height: 23.25px;">104</span><span style="top: 3720.86px; height: 23.25px;">106</span><span style="top: 3786.03px; height: 34.875px;">108</span><span style="top: 3839.58px; height: 23.25px;">110</span><span style="top: 3924.33px; height: 23.25px;">112</span><span style="top: 4011.62px; height: 27.2025px;">114</span><span style="top: 4056.36px; height: 23.25px;">116</span><span style="top: 4164.36px; height: 23.25px;">118</span><span style="top: 4202.61px; height: 23.25px;">120</span><span style="top: 4225.86px; height: 23.25px;">121</span><span style="top: 4249.11px; height: 23.25px;">122</span><span style="top: 4295.61px; height: 23.25px;">123</span><span style="top: 4358.11px; height: 23.25px;">125</span><span style="top: 5290.77px; height: 23.25px;">127</span><span style="top: 5363.3px; height: 20.925px;">130</span><span style="top: 5386.55px; height: 20.925px;">131</span><span style="top: 5433.77px; height: 23.25px;">134</span><span style="top: 5565.02px; height: 23.25px;">136</span><span style="top: 5630.19px; height: 34.875px;">140</span><span style="top: 5683.73px; height: 23.25px;">142</span><span style="top: 5768.48px; height: 23.25px;">144</span><span style="top: 5832.53px; height: 27.2025px;">146</span><span style="top: 5877.27px; height: 23.25px;">148</span><span style="top: 5938.77px; height: 23.25px;">150</span><span style="top: 6011.3px; height: 20.925px;">153</span><span style="top: 6058.52px; height: 23.25px;">156</span><span style="top: 6126.52px; height: 23.25px;">158</span><span style="top: 6160.77px; height: 23.25px;">160</span><span style="top: 6195.69px; height: 23.25px;">161</span><span style="top: 6230.61px; height: 23.25px;">162</span><span style="top: 6275.03px; height: 23.25px;">164</span><span style="top: 6313.28px; height: 23.25px;">166</span><span style="top: 6398.03px; height: 23.25px;">168</span><span style="top: 6509.25px; height: 27.2025px;">170</span><span style="top: 6553.98px; height: 23.25px;">172</span><span style="top: 6638.73px; height: 23.25px;">174</span><span style="top: 6724.16px; height: 23.25px;">176</span><span style="top: 6768.91px; height: 23.25px;">178</span><span style="top: 6803.16px; height: 23.25px;">180</span><span style="top: 6838.08px; height: 23.25px;">181</span><span style="top: 6873px; height: 23.25px;">182</span><span style="top: 6907.92px; height: 23.25px;">183</span><span style="top: 6942.84px; height: 23.25px;">184</span><span style="top: 6977.77px; height: 23.25px;">185</span><span style="top: 7012.69px; height: 23.25px;">186</span><span style="top: 7047.61px; height: 23.25px;">187</span><span style="top: 7092.03px; height: 23.25px;">189</span><span style="top: 7178.12px; height: 23.25px;">191</span><span style="top: 7222.88px; height: 23.25px;">193</span><span style="top: 7257.12px; height: 23.25px;">195</span><span style="top: 7291.38px; height: 23.25px;">196</span><span style="top: 7325.62px; height: 23.25px;">197</span><span style="top: 7369.38px; height: 23.25px;">199</span><span style="top: 7430.88px; height: 23.25px;">201</span><span style="top: 7542.09px; height: 27.2025px;">203</span><span style="top: 7586.83px; height: 23.25px;">205</span><span style="top: 7648.33px; height: 23.25px;">207</span><span style="top: 7697.62px; height: 20.925px;">210</span><span style="top: 7720.87px; height: 20.925px;">211</span><span style="top: 7744.12px; height: 20.925px;">212</span><span style="top: 7767.37px; height: 20.925px;">213</span><span style="top: 7821.08px; height: 23.25px;">216</span><span style="top: 7855.33px; height: 23.25px;">218</span><span style="top: 7889.58px; height: 23.25px;">219</span><span style="top: 7924.5px; height: 23.25px;">220</span><span style="top: 7968.92px; height: 23.25px;">222</span><span style="top: 8007.17px; height: 23.25px;">224</span><span style="top: 8068.67px; height: 23.25px;">226</span><span style="top: 8177.34px; height: 23.25px;">228</span><span style="top: 8181.02px; height: 34.875px;">230</span><span style="top: 8234.56px; height: 23.25px;">232</span><span style="top: 8296.06px; height: 23.25px;">234</span><span style="top: 8360.11px; height: 27.2025px;">236</span><span style="top: 8404.84px; height: 23.25px;">238</span><span style="top: 8477.38px; height: 20.925px;">241</span><span style="top: 8500.63px; height: 20.925px;">242</span><span style="top: 8547.84px; height: 23.25px;">245</span><span style="top: 8620.38px; height: 20.925px;">248</span><span style="top: 8643.63px; height: 20.925px;">249</span><span style="top: 8690.84px; height: 23.25px;">252</span><span style="top: 8776.27px; height: 23.25px;">254</span><span style="top: 8840.31px; height: 27.2025px;">256</span><span style="top: 8885.05px; height: 23.25px;">258</span><span style="top: 8957.58px; height: 20.925px;">261</span><span style="top: 8980.83px; height: 20.925px;">262</span><span style="top: 9004.08px; height: 20.925px;">263</span><span style="top: 9027.33px; height: 20.925px;">264</span><span style="top: 9074.55px; height: 23.25px;">267</span><span style="top: 9136.05px; height: 23.25px;">269</span><span style="top: 9200.77px; height: 27.2025px;">271</span><span style="top: 9245.5px; height: 23.25px;">273</span><span style="top: 9294.79px; height: 20.925px;">276</span><span style="top: 9318.04px; height: 20.925px;">277</span><span style="top: 9341.29px; height: 20.925px;">278</span><span style="top: 9364.54px; height: 20.925px;">279</span><span style="top: 9411.75px; height: 23.25px;">282</span><span style="top: 9473.25px; height: 23.25px;">284</span><span style="top: 9545.79px; height: 20.925px;">287</span><span style="top: 9569.04px; height: 20.925px;">288</span><span style="top: 9592.29px; height: 20.925px;">289</span><span style="top: 9639.5px; height: 23.25px;">292</span><span style="top: 9712.04px; height: 20.925px;">295</span><span style="top: 9735.29px; height: 20.925px;">296</span><span style="top: 9782.5px; height: 23.25px;">299</span><span style="top: 9846.55px; height: 27.2025px;">301</span><span style="top: 9891.28px; height: 23.25px;">303</span><span style="top: 9940.57px; height: 20.925px;">306</span><span style="top: 9987.78px; height: 23.25px;">309</span><span style="top: 10075.1px; height: 27.2025px;">311</span><span style="top: 10119.8px; height: 23.25px;">313</span><span style="top: 10192.4px; height: 20.925px;">316</span><span style="top: 10215.6px; height: 20.925px;">317</span><span style="top: 10262.8px; height: 23.25px;">320</span><span style="top: 10324.3px; height: 23.25px;">322</span><span style="top: 10369.1px; height: 23.25px;">324</span><span style="top: 10403.3px; height: 23.25px;">326</span><span style="top: 10437.6px; height: 23.25px;">327</span><span style="top: 10495.1px; height: 23.25px;">328</span><span style="top: 10552.6px; height: 23.25px;">329</span><span style="top: 10619.6px; height: 23.25px;">331</span><span style="top: 10705.7px; height: 23.25px;">333</span><span style="top: 10754.9px; height: 20.925px;">336</span><span style="top: 10778.2px; height: 20.925px;">337</span><span style="top: 10801.4px; height: 20.925px;">338</span><span style="top: 10848.7px; height: 23.25px;">341</span><span style="top: 10912.7px; height: 27.2025px;">343</span><span style="top: 10957.4px; height: 23.25px;">345</span><span style="top: 11006.7px; height: 20.925px;">348</span><span style="top: 11030px; height: 20.925px;">349</span><span style="top: 11077.2px; height: 23.25px;">352</span><span style="top: 11138.7px; height: 23.25px;">354</span><span style="top: 11202.7px; height: 27.2025px;">356</span><span style="top: 11247.5px; height: 23.25px;">358</span><span style="top: 11309px; height: 23.25px;">360</span><span style="top: 11358.3px; height: 20.925px;">363</span><span style="top: 11381.5px; height: 20.925px;">364</span><span style="top: 11428.7px; height: 23.25px;">367</span><span style="top: 11467px; height: 23.25px;">369</span><span style="top: 11539.5px; height: 20.925px;">372</span><span style="top: 11562.8px; height: 20.925px;">373</span><span style="top: 11586px; height: 20.925px;">374</span><span style="top: 11609.3px; height: 20.925px;">375</span><span style="top: 11632.5px; height: 20.925px;">376</span><span style="top: 11655.8px; height: 20.925px;">377</span><span style="top: 11703px; height: 23.25px;">380</span><span style="top: 11775.5px; height: 20.925px;">383</span><span style="top: 11798.8px; height: 20.925px;">384</span><span style="top: 11846px; height: 23.25px;">387</span><span style="top: 11930.7px; height: 23.25px;">389</span><span style="top: 11995.4px; height: 27.2025px;">391</span><span style="top: 12040.2px; height: 23.25px;">393</span><span style="top: 12089.5px; height: 20.925px;">396</span><span style="top: 12112.7px; height: 20.925px;">397</span><span style="top: 12136px; height: 20.925px;">398</span><span style="top: 12183.2px; height: 23.25px;">401</span><span style="top: 12267.9px; height: 23.25px;">403</span><span style="top: 12332px; height: 27.2025px;">405</span><span style="top: 12376.7px; height: 23.25px;">407</span><span style="top: 12426px; height: 20.925px;">410</span><span style="top: 12449.2px; height: 20.925px;">411</span><span style="top: 12472.5px; height: 20.925px;">412</span><span style="top: 12495.7px; height: 20.925px;">413</span><span style="top: 12543px; height: 23.25px;">416</span><span style="top: 12627.7px; height: 23.25px;">418</span><span style="top: 12689.9px; height: 23.25px;">420</span><span style="top: 12753.9px; height: 27.2025px;">422</span><span style="top: 12798.7px; height: 23.25px;">424</span><span style="top: 12866.7px; height: 23.25px;">426</span><span style="top: 12900.9px; height: 23.25px;">428</span><span style="top: 12958.4px; height: 23.25px;">429</span><span style="top: 13015.9px; height: 23.25px;">430</span><span style="top: 13082.9px; height: 23.25px;">432</span><span style="top: 13144.4px; height: 23.25px;">434</span><span style="top: 13185.2px; height: 27.2025px;">436</span><span style="top: 13229.9px; height: 23.25px;">438</span><span style="top: 13274.7px; height: 23.25px;">440</span><span style="top: 13308.9px; height: 23.25px;">442</span><span style="top: 13366.4px; height: 23.25px;">443</span><span style="top: 13425.3px; height: 23.25px;">444</span><span style="top: 13484.1px; height: 23.25px;">445</span><span style="top: 13519px; height: 23.25px;">446</span><span style="top: 13576.5px; height: 23.25px;">447</span><span style="top: 13611.5px; height: 23.25px;">448</span><span style="top: 13669px; height: 23.25px;">449</span><span style="top: 13703.9px; height: 23.25px;">450</span><span style="top: 13761.4px; height: 23.25px;">451</span><span style="top: 13818.9px; height: 23.25px;">452</span><span style="top: 13867px; height: 34.875px;">454</span><span style="top: 13920.5px; height: 23.25px;">456</span><span style="top: 13967px; height: 23.25px;">457</span><span style="top: 14013.5px; height: 23.25px;">458</span><span style="top: 14060px; height: 23.25px;">459</span><span style="top: 14125.2px; height: 34.875px;">461</span><span style="top: 14178.8px; height: 23.25px;">463</span><span style="top: 14240.2px; height: 23.25px;">465</span><span style="top: 14325px; height: 23.25px;">467</span><span style="top: 14386.5px; height: 23.25px;">469</span><span style="top: 14451.7px; height: 34.875px;">471</span><span style="top: 14505.2px; height: 23.25px;">473</span><span style="top: 14573.9px; height: 23.25px;">475</span><span style="top: 14608.1px; height: 23.25px;">477</span><span style="top: 14712.1px; height: 23.25px;">478</span><span style="top: 14792.9px; height: 23.25px;">479</span><span style="top: 14873.6px; height: 23.25px;">480</span><span style="top: 14954.4px; height: 23.25px;">481</span><span style="top: 15011.9px; height: 23.25px;">482</span><span style="top: 15129.1px; height: 34.875px;">484</span><span style="top: 15189.1px; height: 23.25px;">486</span><span style="top: 15223.4px; height: 23.25px;">488</span><span style="top: 15306.1px; height: 23.25px;">489</span><span style="top: 15386.9px; height: 23.25px;">490</span><span style="top: 15445.7px; height: 23.25px;">491</span><span style="top: 15503.2px; height: 23.25px;">492</span><span style="top: 15560.7px; height: 23.25px;">493</span><span style="top: 15631.4px; height: 34.875px;">495</span><span style="top: 15691.4px; height: 23.25px;">497</span><span style="top: 15748.9px; height: 23.25px;">499</span><span style="top: 15806.4px; height: 23.25px;">500</span><span style="top: 15863.9px; height: 23.25px;">501</span><span style="top: 15921.4px; height: 23.25px;">502</span><span style="top: 15978.9px; height: 23.25px;">503</span><span style="top: 16049.4px; height: 23.25px;">505</span><span style="top: 16083.7px; height: 23.25px;">507</span><span style="top: 16141.2px; height: 23.25px;">508</span><span style="top: 16198.7px; height: 23.25px;">509</span><span style="top: 16256.2px; height: 23.25px;">510</span><span style="top: 16323.2px; height: 23.25px;">512</span><span style="top: 16388.4px; height: 34.875px;">514</span><span style="top: 16441.9px; height: 23.25px;">516</span><span style="top: 16465.2px; height: 23.25px;">517</span><span style="top: 16488.4px; height: 23.25px;">518</span></div><div aria-hidden="true"><p><strong>Interface:</strong> 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)<br><span></span><strong>Author:</strong> /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15<br><span></span><strong>Created:</strong> 2026.12.03-17.15<br><span></span><strong>Updated:</strong> 2026.12.03-22.01<br><span></span><strong>Purpose:</strong> Explain perception, reactive utility and the meta within the eight-page module edition.<br><span></span><strong>Audience:</strong> The attending developer.<br><span></span><strong>PII Exposure:</strong> 0<br><span></span><strong>Machine Exposure:</strong> 1 (scrubbed author root)</p>
+</div><div aria-hidden="true"><pre class="has-copy"><code class="language-tags"><span>RM.doc.kind: chapter</span>
+<span>RM.lifecycle.stage: maintained</span>
+<span>RM.prov.author: n3 (Codex), consolidating the existing documentation under USER’s eight-page instruction</span>
+<span>RM.prov.grounding: Existing project documentation, retained bot/code-r2 source and source history; attending developer’s play review; no new game run</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div aria-hidden="true"><h2 id="recap">Recap</h2>
+</div><div aria-hidden="true"><p>FAB uses English, indentation and arrows to express the intended flow. Deadworks supplies game observations and character-input access. The decision layer chooses an action; movement and aim execute it. The later baseline is 6v6 Infernus, primary fire only, without purchases or abilities.</p>
+</div><div aria-hidden="true"><p><strong>Evidence conventions.</strong> TESTED identifies a measurement counted from a named game run by a team script. SUPPORTED identifies code, offline checks or retained reports. UNKNOWN identifies an unestablished result. The attending developer’s play observations are qualitative judgments. This edition reorganizes the existing evidence; it adds no game tests.</p>
+</div><div><h1 id="perception-reactive-utility-and-the-meta" data-document-number="04">D04_Perception, reactive utility and the meta</h1>
+</div><div><p><strong>Perception</strong> gathers the observations a decision can use. <strong>Reactive utility</strong> compares the available actions by how desirable they are now. The <strong>meta</strong> is the written model of intended play: which activities should be considered and what good play should look like.</p>
+</div><div><h2 id="perception-module">Perception module</h2>
+</div><div><p>The decision layer needs more than a list of objects. It needs to know which observations belong to the bot’s allowed view of the game, whether a target is visible, whether it is within range, and whether a shot can reach it.</p>
+</div><div><p>The retained model distinguishes a raw diagnostic snapshot from a policy input. <code>WorldSnapshot</code> records broad server state for investigation. <code>PolicyFrame</code> carries the admitted observations used by the decision layer. An <strong>admitted</strong> observation has passed the checks required for that use; merely appearing in a server snapshot does not make an enemy available for targeting.</p>
+</div><div><p>Diagnostics also recorded reactive utility calculations, candidate scores and the selected action. The captured detail varied by build and enabled settings.</p>
+</div><div><p><a href="diagrams/perception-inputs.svg"><img src="diagrams/perception-inputs.svg" alt="Game observations feed perception and reactive utility; diagnostic logs capture server snapshots, utility calculations and scores, and execution results"></a></p>
+</div><div><p>The modular contracts also carry observations about the bot itself, public map geometry, range and route assessments, and movement, aim and combat outcomes. The shared <code>ObservationSnapshot</code> groups those messages; some historical code still used the legacy model alongside these contracts.</p>
+</div><div><p>A <strong>trace</strong> is an engine query along a line through collision geometry. The extracted fire-ray service checks a shot in the current engine tick, caches an identical same-tick query and consumes an explicit query budget. When the budget is unavailable, it reports unknown rather than inventing a clear shot. The range service gives planning and aim the same distance predicate.</p>
+</div><div><p>Some observation freshness remained incomplete. The retained health sample records when our code read the value, while the age of the engine’s producing sample remains unknown. The read timestamp and the producer’s update time describe different things.</p>
+</div><div><p>These details mattered in play: nearby troopers could appear in raw observations but never become combat candidates. No scoring weight could select an enemy missing from that candidate list.</p>
+</div><div><h2 id="the-meta-flow">The meta flow</h2>
+</div><div><p>The attending developer created the FAB flow below as an <strong>ad hoc starting point for how the bot should move through a game</strong>. It brings their initial model of useful play into one readable outline: recognize the match phase, assess where it is safe, and consider the activities that make sense in that situation. This project calls that model the <strong>meta</strong>.</p>
+</div><div><p>Writing the model in FAB made it possible to discuss the intended behavior before translating it into candidate actions and utility scores. It gave implementation and play testing a shared starting point, with its priorities and assumptions available for refinement as the bot developed.</p>
+</div><div><h3 id="game-terms-in-the-flow">Game terms in the flow</h3>
+</div><div><p>A <strong>lane</strong> is a route through the map; a <strong>wave</strong> is a group of lane troopers. <strong>Souls</strong> are the resource used for purchases; denying souls prevents the opposing team from collecting them. A <strong>camp</strong> is a neutral-enemy group that can be killed for resources. <strong>Ganking</strong> means engaging an enemy who is unaware of your presence or is not expecting your participation in the fight; <strong>split pushing</strong> means applying pressure on a different lane while attention is elsewhere.</p>
+</div><div><p>The source's lane-defense sequence is <strong>Guardian</strong>, <strong>Walker</strong>, then <strong>T3</strong>, its shorthand for tier-three lane/base defenses. <strong>Shrines</strong> and the <strong>Patron</strong> are shared base objectives, with the Patron the final objective. <strong>Mid Boss</strong> is a neutral team objective, and the <strong>Urn</strong> is a carry-and-deliver objective. <strong>Sinners</strong> is a resource label preserved from the source whose exact object was not conclusively identified in that record.</p>
+</div><div><p>Read the outline as three connected questions: which phase am I in, where is safe, and which actions should I consider now?</p>
+</div><div><pre class="has-copy"><code><span>Which phase am I in?</span>
+<span>├─ two Walkers have fallen, or any T3 is at half health or lower → ENDING</span>
+<span>├─ my lane is won or lost, the other lanes are roaming, or another Walker needs me → ROAMING</span>
+<span>└─ otherwise → LANING</span>
+<span></span>
+<span>Where is safe?</span>
+<span>├─ behind my wave, or near my teammates → SAFE</span>
+<span>└─ near strong or unseen enemies → DANGEROUS</span>
+<span></span>
+<span>What do I do? (every moment: list my options, score them, do the best one)</span>
+<span>├─ ALWAYS</span>
+<span>│  ├─ get out of danger (low health, tower fire, Walker slam)</span>
+<span>│  ├─ catch my wave if it is safe ← my default</span>
+<span>│  ├─ take and deny souls</span>
+<span>│  ├─ fight an enemy I can beat</span>
+<span>│  ├─ hit the tower while my wave tanks it</span>
+<span>│  └─ buy the next item, once my souls reach its cost (from 800)</span>
+<span>├─ FROM 2 MINUTES</span>
+<span>│  └─ take my side camp (the camp next to my lane)</span>
+<span>├─ FROM 5 MINUTES</span>
+<span>│  └─ take the rune</span>
+<span>├─ ROAMING adds</span>
+<span>│  ├─ catch other lanes' waves (still beats camps)</span>
+<span>│  ├─ farm the other safe camps</span>
+<span>│  ├─ take sinners, if my health is above what they would deal</span>
+<span>│  ├─ defend a threatened Walker ← top priority</span>
+<span>│  ├─ gank a lane</span>
+<span>│  ├─ join useful fights</span>
+<span>│  ├─ run the Urn</span>
+<span>│  └─ split push</span>
+<span>└─ ENDING adds</span>
+<span>   ├─ mid boss</span>
+<span>   ├─ push to the base, shrines and Patron</span>
+<span>   └─ defend our base</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><h3 id="why-start-with-this-model">Why start with this model?</h3>
+</div><div><p>The model gives the bot a local rhythm during laning: stay useful around the wave, secure souls, find favorable fights and pressure the tower when the wave makes it safe. As the map opens up, it adds other lanes, team support and objectives. Base threats and opportunities then expand that set again. Farming, fighting and defending can compete within one decision process as the situation changes.</p>
+</div><div><p>This is an opinionated starting point. It makes the desired behavior visible enough to discuss and test, while leaving the numerical tradeoffs to the utility model. Its phase thresholds, priorities and safety judgments need evaluation through observed play. The tree alone neither supplies scoring weights nor demonstrates that an implementation plays well.</p>
+</div><div><h3 id="refinements-recorded-with-the-tree">Refinements recorded with the tree</h3>
+</div><div><p>Later refinements broadened roaming as the match progressed, while keeping lane activities available. Several approaches were tried to implement that progression; the equations below explain the timing rules and scoring changes.</p>
+</div><div><p>Later refinements also addressed finishing an engaged camp, defending the base, attacking shrines before the Patron and avoiding hazards. The compact tree preserves the original overview; subsequent implementations attempted these refinements as well.</p>
+</div><div><h2 id="reactive-utility-choosing-an-action">Reactive utility: choosing an action</h2>
+</div><div><p>Reactive utility compares the actions a bot could take now and updates that comparison as the game changes. An option is concrete: catch a particular wave, attack a particular enemy or defend a particular structure. Each option receives a score representing how desirable it is in the current situation. The bot chooses an option and keeps reconsidering as new information arrives.</p>
+</div><div><p>For example, a wave may be the best available farm while the lane is safe. An approaching enemy can make that position dangerous; a threatened allied Walker can make rotating more valuable. A strong preference for farming remains a preference that can yield to the situation. This is the reason the project chose reactive utility (the architectural rationale, SUPPORTED as a design requirement).</p>
+</div><div><h3 id="our-strategy-one-scoring-model-a-changing-set-of-options">Our strategy: one scoring model, a changing set of options</h3>
+</div><div><p>The project uses the meta to decide which actions and locations are available, and <strong>one shared scoring model</strong> to compare those candidates. LANING restricts that selection space to a local area and its permitted activities. ROAMING widens it. ENDING adds base objectives and defense while retaining earlier options. Distance, value and safety remain considerations throughout; the phase does not replace the scoring model with a separate behavior script.</p>
+</div><div><p>The decision cycle has four parts:</p>
+</div><div><ol>
+<li><strong>Observe.</strong> Gather what a human player could know through team sight and public information: waves, enemies, allies, health and objectives.</li>
+<li><strong>Build candidates.</strong> Use the meta and the current situation to list relevant actions at specific locations or targets.</li>
+<li><strong>Compare.</strong> Score the candidates with the shared model, accounting for their value, travel and danger. The meta's stated preferences must be reflected in those comparisons.</li>
+<li><strong>Act and reconsider.</strong> Send the chosen intent to movement, aim and other execution modules. Revisit it as conditions change, while preserving enough state to continue useful work and avoid <strong>oscillation</strong>, repeated unnecessary switching between actions or positions.</li>
+</ol>
+</div><div><p><a href="diagrams/reactive-utility-selection-cycle.svg"><img src="diagrams/reactive-utility-selection-cycle.svg" alt="How candidates, scores, execution and new observations form the utility decision cycle"></a></p>
+</div><div><p>The scoring changed during development. Early versions combined weighted estimates of position, health and opportunity with costs for danger, travel and switching actions. A later model compared activities using expected reward per time committed:</p>
+</div><div><pre class="has-copy"><code><span>activity value = calibration × expected reward × expected share</span>
+<span>                 / max(one second, travel time + action time)</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>The calibration puts values on a common scale. Expected share accounts for allies already collecting the same reward. Other enabled policies then adjust for health, danger and changing away from the current action. For example, an unattended distant wave can become more valuable than a nearby wave already shared with allies, while the nearby wave can still win when the bot has it to itself. These are the intended comparisons; the estimates and configuration determine the actual choice. The worked decisions and equation explanations below show how those comparisons are calculated.</p>
+</div><div><p>This separates the decision to go somewhere or engage a target from the machinery that moves and aims. It also makes the meta inspectable: a developer can ask whether an expected option was generated, why its score won or lost, and whether execution carried out the chosen action.</p>
+</div><div><h2 id="three-worked-decisions">Three worked decisions</h2>
+</div><div><p>The examples below use the implemented scoring functions and inputs from their retained source tests. They show how the comparisons produce useful choices in a game situation. The related play observations explain why those comparisons mattered. The numbers are controlled examples, rather than recovered decisions from a particular moment in a match.</p>
+</div><div><p>Each example compares eligible actions, with other adjustments held equal. The larger final score wins. Displayed results are rounded; calculations use the unrounded values.</p>
+</div><div><h3 id="1-stay-with-a-wave-when-alone-rotate-when-it-is-crowded">1. Stay with a wave when alone; rotate when it is crowded</h3>
+</div><div><p><strong>Situation.</strong> Our wave is immediately available. An unattended wave in another lane is twenty seconds away. The route is assumed safe. Should the bot stay or rotate?</p>
+</div><div><p>The implemented wave model estimates 200 souls and fifteen seconds to clear a wave. It multiplies the reward by the bot’s expected share, then divides by travel plus clear time:</p>
+</div><div><pre class="has-copy"><code><span>wave value = 1.05 × 200 × share / (travel seconds + 15)</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>The factor 1.05 calibrates an unshared local wave to a score of 14. The code’s share table gives this bot a share of 1 when alone and 0.36 when two allies are already collecting that wave.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Candidate</th>
+<th>Substitution</th>
+<th align="right">Score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Own wave, alone</td>
+<td><code>1.05 × 200 × 1 / (0 + 15)</code></td>
+<td align="right">14</td>
+</tr>
+<tr>
+<td>Own wave, two allies already there</td>
+<td><code>1.05 × 200 × 0.36 / (0 + 15)</code></td>
+<td align="right">5.04</td>
+</tr>
+<tr>
+<td>Other wave, unattended</td>
+<td><code>1.05 × 200 × 1 / (20 + 15)</code></td>
+<td align="right">6</td>
+</tr>
+</tbody></table>
+</div><div><p><strong>Decision.</strong> Stay when alone: 14 beats 6. Rotate when two allies already cover the local wave: 6 beats 5.04.</p>
+</div><div><p><strong>Why this is useful in play.</strong> The same rule preserves the useful default of playing with the wave and allows the bot to collect otherwise unattended resources. The decision changes because the local wave is shared, without requiring a separate “always rotate” instruction. A dangerous route or different travel estimate can change that result.</p>
+</div><div><p><strong>Connection to the project.</strong> Playing with the wave and resetting when it died were promising observed behaviors. The sharing comparison addressed the separate problem of an own-wave preference that could dominate even when allies already covered it. <code>OneValueUnitTests.TravelCostsTimeNotALogPenalty</code> verifies both orderings. Resource collection remained weak in play, so the successful comparison still needed reliable execution and farming.</p>
+</div><div><h3 id="2-farm-instead-of-chasing-a-healthy-enemy-fight-when-a-finish-is-plausible">2. Farm instead of chasing a healthy enemy; fight when a finish is plausible</h3>
+</div><div><p><strong>Situation.</strong> At five game minutes, our full-health bot and one full-health ally can attack one enemy. They each deal an estimated 52 health per second. Our bot has 1,000 health, expects 50 incoming damage per second and needs one second to reach the fight. The alternative is an immediately available wave shared with one ally.</p>
+</div><div><p>The shared wave scores <code>1.05 × 200 × 0.54 / 15 = 7.56</code>. For the fight, the model combines the possible reward, the chance of finishing while the enemy remains in contact, incoming damage and death risk. Its contact estimate is three seconds. These estimates describe the implemented model, not measured probabilities of winning a real fight.</p>
+</div><div><p>First consider the enemy at half health: 500 of an assumed maximum of 1,000. The two friendly health fractions sum to 2; the enemy’s is 0.5.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Calculation step</th>
+<th>Substitution</th>
+<th align="right">Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Modeled chance of winning</td>
+<td><code>2² / (2² + 0.5²)</code></td>
+<td align="right">0.941176</td>
+</tr>
+<tr>
+<td>Time needed to finish</td>
+<td><code>500 / (52 + 52)</code></td>
+<td align="right">4.807692 seconds</td>
+</tr>
+<tr>
+<td>Gain before contact adjustment</td>
+<td><code>1.05 × 450 × 0.575 × 0.941176 / (1 + 4.807692)</code></td>
+<td align="right">44.028827</td>
+</tr>
+<tr>
+<td>Contact factor</td>
+<td><code>min(1, 3 / 4.807692)</code></td>
+<td align="right">0.624</td>
+</tr>
+<tr>
+<td>Incoming-health cost</td>
+<td><code>3 × min(1, (50 / 1,000) × 3)</code></td>
+<td align="right">0.45</td>
+</tr>
+<tr>
+<td>Modeled chance of dying</td>
+<td><code>min(1, 50 × 4.807692 / 1,000) × (1 − 0.941176)</code></td>
+<td align="right">0.014140</td>
+</tr>
+<tr>
+<td>Death cost in the shared score unit</td>
+<td><code>1.05 × 0.014140 × 666.67 / (1 + 4.807692)</code></td>
+<td align="right">1.704324</td>
+</tr>
+<tr>
+<td>Final fight score</td>
+<td><code>44.028827 × 0.624 − 0.45 − 1.704324</code></td>
+<td align="right"><strong>25.320</strong></td>
+</tr>
+</tbody></table>
+</div><div><p>At five minutes, the code’s estimated hero bounty is 450 souls, and its two-participant reward share is 0.575. Its modeled death loss is <code>450 + 16.25 × (200 / 15) = 666.67</code> souls: the bot’s bounty plus missed farming during the estimated respawn. Those bounty, damage, contact and respawn estimates are part of the model and are exposed for tuning.</p>
+</div><div><p>Repeating the calculation with only enemy health changed gives:</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Enemy health</th>
+<th align="right">Fight score</th>
+<th align="right">Shared-wave score</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Full</td>
+<td align="right">−0.402</td>
+<td align="right">7.56</td>
+<td>Farm; the long fight has poor expected conversion.</td>
+</tr>
+<tr>
+<td>Half</td>
+<td align="right">25.320</td>
+<td align="right">7.56</td>
+<td>Fight; a finish is more plausible.</td>
+</tr>
+<tr>
+<td>One-quarter</td>
+<td align="right">77.760</td>
+<td align="right">7.56</td>
+<td>Prefer the stronger finishing opportunity.</td>
+</tr>
+</tbody></table>
+</div><div><p><strong>Why this is useful in play.</strong> Nearby enemies do not automatically displace farming. An increasingly finishable enemy becomes more valuable, while a long chase loses reward through the contact estimate.</p>
+</div><div><p><strong>Connection to the project.</strong> The run-120 development account reported poor kill conversion and missed fighting opportunities. The correction separated dying from merely losing a fight and accounted for the enemy leaving. <code>FightRealDeathTests.OrderingAgainstFarm</code> verifies the three orderings above. The retained evidence establishes that scoring behavior; it does not establish that these exact situations produced kills in a later match.</p>
+</div><div><h3 id="3-continue-useful-work-instead-of-taking-a-marginal-detour">3. Continue useful work instead of taking a marginal detour</h3>
+</div><div><p><strong>Situation.</strong> The current action scores 8. A new option scores 9.6, but reaching it requires a ninety-degree turn and a short detour. A second possible detour scores 20. Each detour has a three-second commitment estimate.</p>
+</div><div><p>Changing direction consumes time. The implemented rule charges the challenger for the turn and for replanning:</p>
+</div><div><pre class="has-copy"><code><span>switch time = 90 degrees / 150 degrees per second + 0.2 seconds</span>
+<span>            = 0.8 seconds</span>
+<span></span>
+<span>adjusted challenger = raw score × 3 / (3 + 0.8)</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Candidate</th>
+<th>Substitution</th>
+<th align="right">Final score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Continue the current action</td>
+<td>Incumbent is unchanged</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td>Small detour</td>
+<td><code>9.6 × 3 / 3.8</code></td>
+<td align="right">7.579</td>
+</tr>
+<tr>
+<td>Valuable detour</td>
+<td><code>20 × 3 / 3.8</code></td>
+<td align="right">15.789</td>
+</tr>
+</tbody></table>
+</div><div><p><strong>Decision.</strong> Ignore the small detour because 7.579 is below 8. Take the valuable detour because 15.789 remains above 8.</p>
+</div><div><p><strong>Why this is useful in play.</strong> The bot can finish useful work without being pulled away by every small score improvement. A substantially better opportunity still wins. Emergency exceptions remain available in the implementation.</p>
+</div><div><p><strong>Connection to the project.</strong> Repeated unnecessary switching is <strong>oscillation</strong>. The run-88 review described camp-and-wave oscillation, and the run-127 development account described brief trips that returned to the previous activity. <code>PricedSwitchCostTests.ChallengerValueIsDilutedByTheSwitchOverItsCommitment</code> checks this small-detour versus worthwhile-detour distinction. It verifies the comparison designed to address the observed behavior; a later match measurement of reduced detours is a separate check.</p>
+</div><div><p><span id="calculation-reference" aria-hidden="true"></span></p>
+</div><div><h2 id="how-the-utility-equations-work">How the utility equations work</h2>
+</div><div><p>The three examples ask a practical question: <strong>which useful job is worth doing next?</strong> The equations below break that judgment into smaller questions. Each starts with the idea in ordinary language, then shows how the code expresses it.</p>
+</div><div><p>These are the scoring families used by the implementations described on this page. The earlier weighted model and the later reward-per-time model are successive versions. Their supporting rules changed too; the version map below connects those changes to the source.</p>
+</div><div><h3 id="how-do-we-compare-different-reasons-for-choosing-an-action">How do we compare different reasons for choosing an action?</h3>
+</div><div><p>The early model starts an action with a score, then adjusts it for the things that make it attractive or costly. A <strong>weight</strong> controls how strongly one consideration affects that score.</p>
+</div><div><pre class="has-copy"><code><span>score = starting value + weighted desirability terms</span>
+<span>        − weighted costs − cost of changing actions</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>Some desirability terms use a number between zero and one. One means the consideration is fully satisfied; lower numbers mean it is less favorable. The code turns that number into a penalty:</p>
+</div><div><pre class="has-copy"><code><span>desirability term = weight × ln(clamp(desirability, floor, 1))</span>
+<span>cost term = cost weight × cost amount</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p><code>clamp</code> keeps the input within the stated bounds. The small positive floor keeps zero out of <code>ln</code>, the natural logarithm. In this use, <code>ln</code> makes a small shortfall inexpensive and a very poor fit increasingly costly. A desirability of one contributes zero penalty. With a weight of two, a desirability of one-half contributes about −1.39.</p>
+</div><div><p>The bot adds the terms and compares the resulting scores. Where an observation is missing, some policies use a <strong>prior</strong>: an explicitly supplied estimate. The estimate remains identifiable in the recorded result.</p>
+</div><div><h3 id="when-should-low-health-make-retreat-more-attractive">When should low health make retreat more attractive?</h3>
+</div><div><p>The activity model combines the value of being somewhere with the opportunity available there. It subtracts danger, excessive travel and changing-plan costs. Retreat receives a bonus that grows as health falls:</p>
+</div><div><pre class="has-copy"><code><span>activity score = position value + activity baseline + opportunity + retreat bonus</span>
+<span>                 − over-budget cost − danger cost − switching cost</span>
+<span></span>
+<span>retreat bonus = retreat weight × (1 − current health / maximum health)^4</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>The power of four makes the response gentle at high health and much stronger near death. With the aggressive profile’s retreat weight of 16, half health gives a bonus of 1; one-quarter health gives about 5. The cautious profile uses a weight of 20.</p>
+</div><div><p>In this earlier model, ordinary activities pay <code>threat weight × expected damage / current health</code>; retreat receives the health bonus instead. Lane presence also starts with a baseline of one. These terms shape the comparison alongside the other enabled policies, including emergency responses.</p>
+</div><div><h3 id="which-position-lets-us-do-useful-work-safely">Which position lets us do useful work safely?</h3>
+</div><div><p>The first position model rewards friendly support and attraction to useful places, such as a wave. It charges for expected damage and travel:</p>
+</div><div><pre class="has-copy"><code><span>position score = attraction</span>
+<span>                 + safety weight × ln(max(support floor, friendly support))</span>
+<span>                 − threat weight × expected damage</span>
+<span>                 − travel weight × travel distance</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>The support floor supplies a minimum positive value for the logarithm. More support improves this part of the score, with diminishing returns. A nearby useful position can beat a distant one, while an exposed position loses value through its expected damage.</p>
+</div><div><p>A later model asks a more concrete question: <strong>over the next few seconds, how much can we do here, and what will it cost us?</strong> It estimates a three-second window:</p>
+</div><div><pre class="has-copy"><code><span>time available to shoot = max(0, window − travel time)</span>
+<span>position score = damage-score weight × (outgoing damage − incoming damage</span>
+<span>                                        − damage opportunity lost while recovering)</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>Outgoing damage is the best damage available against one currently visible, in-range target during the remaining time, capped by known target health. Incoming damage is the estimated incoming rate multiplied by the window. Recovering from that damage takes time:</p>
+</div><div><pre class="has-copy"><code><span>recovery time = incoming damage / recovery rate + retreat time</span>
+<span>lost opportunity = our damage rate × min(window, recovery time) × recovery fraction</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>A spot can therefore offer a shot and still be poor overall because reaching it takes too long or recovering afterward costs too much. When this net model is enabled, the host removes the earlier ordinary threat charge so that charge is not added on top of the new incoming-damage term.</p>
+</div><div><h3 id="which-target-is-easier-to-finish">Which target is easier to finish?</h3>
+</div><div><p>The original target model gives an enemy more value as fewer shots are needed to finish it. Its <strong>finishability</strong> estimate is:</p>
+</div><div><pre class="has-copy"><code><span>finishability = 1 / (1 + max(0, target health / shot damage − 1) × health-curve scale)</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>A target that needs one shot gets a value of one. More required shots lower the value; the health-curve scale controls how quickly it falls. This estimate enters the weighted target comparison alongside target type, distance, expected return damage and tower exposure. Later versions also use shared kill value or explicit target-priority rules.</p>
+</div><div><h3 id="is-a-wave-camp-or-structure-worth-the-time">Is a wave, camp or structure worth the time?</h3>
+</div><div><p>The later shared-value model treats time as the price of an opportunity. It asks how much reward our bot expects to receive for the time it must commit:</p>
+</div><div><pre class="has-copy"><code><span>value = 1.05 × expected reward × expected share</span>
+<span>        / max(1 second, travel time + action time)</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>The calibration factor 1.05 keeps an unshared local wave at the earlier reference score of 14. The one-second minimum prevents tiny time estimates from producing enormous values. The first worked example shows how travel and sharing change the result.</p>
+</div><div><p>The same equation is used with different reward and time estimates:</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Activity</th>
+<th>What enters the comparison</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Wave</td>
+<td>A prior of 200 souls and fifteen seconds to clear it, adjusted for travel and allies sharing it.</td>
+</tr>
+<tr>
+<td>Camp</td>
+<td>The members’ estimated soul reward; clear time is seen camp health divided by our damage rate, or a six-second prior when that estimate is unavailable.</td>
+</tr>
+<tr>
+<td>Structure pressure</td>
+<td>Wave reward plus the value assigned to the fraction of a structure’s health we expect to remove. This prices progress in soul-equivalent units.</td>
+</tr>
+<tr>
+<td>Own-lane tower pressure</td>
+<td>The same structure-pressure calculation, with action time limited to how long our wave can absorb the tower’s attacks.</td>
+</tr>
+</tbody></table>
+</div><div><p>For a weak camp, the retained estimate is <code>members × 43 × (1 + 0.0108 × elapsed game minutes)</code> souls; a later path accepts the camp’s authored reward directly. For structure pressure, the modeled damage fraction is <code>our landed damage rate × action time / structure health</code>, limited to the range zero to one.</p>
+</div><div><p>The shared model replaced an earlier roaming equation:</p>
+</div><div><pre class="has-copy"><code><span>earlier roam score = starting value × opportunity</span>
+<span>                     − 0.65 × ln(1 + travel seconds)</span>
+<span>                     − 5 × risk − 3 × (1 − health fraction)</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>Here, risk is expected encounter damage divided by current health. The earlier model gave activities separate starting values. The shared model made wave, camp and structure opportunities easier to compare on a common reward-and-time basis.</p>
+</div><div><h3 id="how-much-danger-does-an-action-expose-us-to">How much danger does an action expose us to?</h3>
+</div><div><p>The later danger rule asks what fraction of our current health we expect to lose over a short window:</p>
+</div><div><pre class="has-copy"><code><span>expected health fraction lost = incoming damage rate × window / current health</span>
+<span>danger cost = threat weight × min(1, expected health fraction lost)</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>The location matters. The bot should price the danger at the place an action would take it. Otherwise, retreat can briefly remove the current danger, make the old position attractive again, and send the bot straight back into the same problem.</p>
+</div><div><p>An unsafe lane position also pays at least the configured unknown-threat estimate. Structure threat depends on whether allied troopers are absorbing its attacks or the structure is attacking us. Immediate emergencies can invoke stronger responses.</p>
+</div><div><h3 id="is-this-fight-worth-taking">Is this fight worth taking?</h3>
+</div><div><p>The second worked example shows the corrected fight model. It combines the reward for a possible kill with the expected damage, the chance of dying and the time available to finish the enemy.</p>
+</div><div><p>First, the model estimates relative strength from health fractions. It adds the friendly fractions together and does the same for the enemy:</p>
+</div><div><pre class="has-copy"><code><span>modeled chance of winning = friendly strength²</span>
+<span>                           / (friendly strength² + enemy strength²)</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>Unknown enemy health counts as full health. These are model estimates used to compare choices.</p>
+</div><div><p>The reward starts with the shared value of the kill bounty, our participant share and that modeled winning chance. The correction then asks whether the enemy is likely to stay in contact long enough, and whether the expected damage could kill us:</p>
+</div><div><pre class="has-copy"><code><span>gain = shared value of (enemy bounty × our reward share × chance of winning)</span>
+<span>contact factor = min(1, 3 seconds / estimated fight time)</span>
+<span>chance of dying = min(1, incoming damage rate × fight time / our health)</span>
+<span>                  × (1 − chance of winning)</span>
+<span></span>
+<span>fight score = gain × contact factor − incoming-health cost − death cost</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>The three-second contact window discounts long hypothetical kills. Death cost uses the same shared-value equation, with this expected loss as its reward input:</p>
+</div><div><pre class="has-copy"><code><span>expected death loss = chance of dying</span>
+<span>                      × (our bounty + respawn time × missed farming rate)</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>The bounty and respawn estimates rise with elapsed game time. The retained model uses linear ramps over forty minutes: bounty from 200 to 2,200 souls, and respawn from ten to sixty seconds. Its missed-farming rate is the wave prior divided by its clear time. The half-health example above shows those inputs producing a modeled loss of 666.67 souls before multiplying by death probability.</p>
+</div><div><p>The earlier fight version charged <code>(1 − chance of winning)</code> as the chance of dying. The correction ties death risk to the damage expected during the fight. In the host, a sufficiently low-health target can also retain the stronger legacy finishing score.</p>
+</div><div><h3 id="how-urgent-is-defending-a-walker">How urgent is defending a Walker?</h3>
+</div><div><p>The Walker-defense model asks how likely the structure is to fall during the time needed to reach it and help:</p>
+</div><div><pre class="has-copy"><code><span>time until it falls = Walker health / estimated incoming damage rate</span>
+<span>urgency = clamp((travel time + defend time) / time until it falls, 0, 1)</span>
+<span>defense score = shared value of (Walker reward × urgency)</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>The damage estimate combines nearby enemy heroes and troopers. With no estimated incoming damage, this defense score is zero. The retained defend-time prior is fifteen seconds, and the modeled Walker reward is 3,675 souls. Allies already defending reduce the bot’s expected share in the common value function.</p>
+</div><div><p>A threatened Walker can therefore outweigh ordinary farming. Successful defense still depends on detecting the threat and reaching it. The observed gaps in map-wide defense remain part of the play assessment below.</p>
+</div><div><h3 id="when-is-it-worth-changing-the-plan">When is it worth changing the plan?</h3>
+</div><div><p>The third worked example prices turning and replanning as time that a new action must repay:</p>
+</div><div><pre class="has-copy"><code><span>switch time = min(180 degrees, absolute turn) / 150 degrees per second</span>
+<span>              + 0.2 seconds</span>
+<span>adjusted challenger = challenger value × commitment time</span>
+<span>                      / (commitment time + switch time)</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>The current action keeps its value. A challenger needs enough advantage to cover the switch. Commitment is floored at one second; the host uses estimated travel time for that term. Negative challenger scores are left unchanged. Emergency, base-defense and finishing cases have specified exceptions.</p>
+</div><div><p>An earlier guard instead added a brief bonus for staying with an action and a temporary penalty for returning to recently abandoned work. Its default return penalty was <code>2.5 × 2^(recent abandonments − 1)</code>. Repeated returns became increasingly expensive.</p>
+</div><div><p>Keeping a useful option available also matters. A new escape normally needs a positive value to enter the comparison. Once escape is the current action, it remains available to be outscored normally. Removing it just because its value briefly reached zero had allowed an even worse option to win.</p>
+</div><div><h3 id="how-does-elapsed-game-time-change-the-choices">How does elapsed game time change the choices?</h3>
+</div><div><p>The development explored both changing scores over time and widening the set of available actions. The revised progression uses the latter approach: more heroes can consider map-wide work as the game develops, while the shared utility model compares their options.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Plain-language effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Earlier score tuning</td>
+<td>From twelve to eighteen game minutes, some rotation values increased while an uncontested own-lane score was reduced.</td>
+</tr>
+<tr>
+<td>Separate fifteen-minute unlock</td>
+<td>Other-wave, gank, join-fight and split-push options became available even while a hero’s phase remained LANING.</td>
+</tr>
+<tr>
+<td>Revised progression</td>
+<td>The target share of heroes considering map-wide work rises from zero at fifteen minutes to 40 percent at seventeen, then to everyone at twenty-three.</td>
+</tr>
+</tbody></table>
+</div><div><p>The revised target rises linearly between those times. It promotes whole heroes, starting with quieter lanes, and counts heroes already roaming or ending. For a six-hero team, the 40 percent target means three heroes. Under this mode, the earlier time-based score bonuses are disabled.</p>
+</div><div><p>These are elapsed match times. The version and configuration determine which mechanism a run used.</p>
+</div><div><h3 id="equation-source-lookup">Equation source lookup</h3>
+</div><div><p>The explanations above are enough to follow the comparisons. This table points to the exact implementation and tests for further inspection.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Question</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Weighted scores and final selection</td>
+<td><code>FirstBot/Decision/Selection/UtilitySelector.cs</code></td>
+</tr>
+<tr>
+<td>Activity health and retreat</td>
+<td><code>FirstBot/Decision/Activities/LeashActivityScoring.cs</code>; <code>config/personas/leash-aggressive.json</code>; <code>leash-cautious.json</code></td>
+</tr>
+<tr>
+<td>Position and recovery costs</td>
+<td><code>FirstBot/Decision/Positioning/PositionalScorer.cs</code>; <code>PositionNetValue.cs</code>; host <code>LeashingNativeController.cs</code></td>
+</tr>
+<tr>
+<td>Original target desirability</td>
+<td><code>FirstBot/Decision/Activities/LeashingActivities.cs</code></td>
+</tr>
+<tr>
+<td>Wave, camp and structure value</td>
+<td><code>src/Utility/OneValueUnitPolicy.cs</code></td>
+</tr>
+<tr>
+<td>Earlier roaming comparison</td>
+<td><code>src/Utility/RoamingPolicy.cs</code>; history before <code>1475f80</code></td>
+</tr>
+<tr>
+<td>Fight and Walker-defense value</td>
+<td><code>src/Utility/OneValueEngagements.cs</code>; <code>TargetKillValue.cs</code></td>
+</tr>
+<tr>
+<td>Danger</td>
+<td><code>src/Utility/DangerRealThreatPolicy.cs</code></td>
+</tr>
+<tr>
+<td>Commitment, switching and escape</td>
+<td><code>src/Utility/OscillationGuard.cs</code>; <code>PricedSwitchCost.cs</code>; <code>EscapeValueRule.cs</code></td>
+</tr>
+<tr>
+<td>Time-based tuning and eligibility</td>
+<td><code>src/Utility/RoamingTuningPolicy.cs</code>; <code>RoamingProgressionPolicy.cs</code>; <code>PhaseGatePolicy.cs</code></td>
+</tr>
+<tr>
+<td>The three worked comparisons</td>
+<td><code>tests/TargetChoice.Tests/OneValueUnitTests.cs</code>; <code>FightRealDeathTests.cs</code>; <code>PricedSwitchCostTests.cs</code></td>
+</tr>
+</tbody></table>
+</div><div><h2 id="strengths-and-promising-behaviors">Strengths and promising behaviors</h2>
+</div><div><ul>
+<li><strong>Playing with the wave.</strong> A wave is the group of allied troopers advancing along a lane. Bots played alongside it and reset their position when it died, showing a recognizable response to the changing lane situation.</li>
+<li><strong>Emergent tower diving.</strong> Bots sometimes committed to attacking an enemy beneath a defensive tower. These dives emerged during play and were an interesting behavior to investigate further.</li>
+<li><strong>Engaging a side camp.</strong> Bots successfully drew the attention and attacks of a nearby neutral-enemy camp, although they did not successfully clear it.</li>
+<li><strong>Some team fighting.</strong> Limited fighting alongside teammates was observed. This gave the work a starting point for coordinated combat, while sustained useful participation remained weak.</li>
+</ul>
+</div><div><h2 id="weaknesses-and-gaps">Weaknesses and gaps</h2>
+</div><div><ul>
+<li><p><strong>Map-wide priorities were unreliable.</strong> Bots sometimes failed to defend the base and wandered during teamfights. These were problems with choosing and committing to useful work at the scale of the match.</p>
+</li>
+<li><p><strong>The scoring weights still needed tuning.</strong> A weight controls how strongly a consideration affects an action’s score. Bots sometimes stood under tower fire and absorbed damage—often called <em>facetanking</em>—rather than responding sensibly to the danger. The observed play showed that the balance between opportunity and risk still needed work.</p>
+</li>
+<li><p><strong>There was little, if any, useful farming.</strong> Following a wave or engaging a camp did not consistently turn into collecting resources. The side-camp attempt illustrates the gap: starting the encounter worked, but finishing it did not.</p>
+</li>
+<li><p>Pathing problems and interference from Valve’s own bot decisions held back the result. A poor choice and a failed attempt to execute a useful choice needed different fixes.</p>
+</li>
+</ul>
+</div><div><h2 id="perception-version-map">Perception version map</h2>
+</div><div><p>The modular <code>Bot.Contracts</code>, <code>Bot.Perception</code> and <code>Bot.Utility</code> projects declare assembly version <strong>0.1.0</strong> in this source snapshot. The revisions below identify the actual code changes; enabled settings and the run configuration determine which path was exercised.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Implementation</th>
+<th>Source revision and files</th>
+<th>What it supplies</th>
+<th>Associated evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Legacy observation and admission</td>
+<td><code>FirstBot/Model/Perception.cs</code>, <code>PolicyPerception.cs</code>, <code>WorldSnapshot.cs</code></td>
+<td>Separates raw diagnostics, admitted entities and policy observations.</td>
+<td>Early combat and decision-recording investigations.</td>
+</tr>
+<tr>
+<td>Shared modular contracts</td>
+<td><code>76b03da</code>, <code>src/Contracts/Types.cs</code></td>
+<td>Typed observations, assessments, intents and outcomes.</td>
+<td>Retained contract and host preparation.</td>
+</tr>
+<tr>
+<td>Legacy sensing facade</td>
+<td><code>664e45f</code>, then <code>c0d61dd</code>; <code>FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs</code></td>
+<td>Makes the old sensing and route contributions explicit during migration.</td>
+<td>Retained implementation and modular review.</td>
+</tr>
+<tr>
+<td>Synchronous fire-ray kernel</td>
+<td><code>37eb2b4</code>, <code>src/Perception/SynchronousFireRay.cs</code></td>
+<td>Same-tick shot query, cache, budget and unknown result.</td>
+<td>Preparation reports offline ray tests; runtime neutrality remained a separate check.</td>
+</tr>
+<tr>
+<td>Shared range assessment</td>
+<td><code>9efb8cf</code>, <code>src/Perception/PointRangeAssessment.cs</code></td>
+<td>One range predicate for planning and aim callers.</td>
+<td>Retained range checks and preparation report.</td>
+</tr>
+<tr>
+<td>Native-brain observation</td>
+<td><code>20d4228</code>, <code>f63fbbb</code>; <code>FirstBot/NativeFieldReader.cs</code>, <code>NativeBrainObserver.cs</code></td>
+<td>Seen-list and enemy-retention state for replica comparisons.</td>
+<td>Later shadow/control diagnostics, distinct from player-visible policy perception.</td>
+</tr>
+</tbody></table>
+</div><div><h2 id="reactive-utility-version-map">Reactive utility version map</h2>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Generation</th>
+<th>Source revision or file</th>
+<th>Main change</th>
+<th>Result to inspect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Weighted utility</td>
+<td><code>UtilitySelector.cs</code>, <code>LeashActivityScoring.cs</code>, <code>RoamingPolicy.cs</code></td>
+<td>Combines position, opportunity and health with danger, travel and switching costs.</td>
+<td>Early hybrid play and later missed opportunities.</td>
+</tr>
+<tr>
+<td>Shared reward per time</td>
+<td><code>1475f80</code>, <code>159be63</code>; <code>OneValueUnitPolicy.cs</code></td>
+<td>Puts activities on a shared reward/time scale and accounts for allies sharing a wave.</td>
+<td>Worked own-wave versus unattended-wave comparison; run 105 generation.</td>
+</tr>
+<tr>
+<td>Destination danger</td>
+<td><code>DangerRealThreatPolicy.cs</code>, <code>OscillationGuard.cs</code>; <code>a0ab21c</code></td>
+<td>Evaluates danger at the proposed destination.</td>
+<td>Repeated returns to unsafe positions.</td>
+</tr>
+<tr>
+<td>Fight-value correction</td>
+<td><code>22f81d1</code>, <code>OneValueEngagements.cs</code></td>
+<td>Separates losing a fight from dying and discounts uncertain kill opportunities.</td>
+<td>Run-120 account and worked fight comparisons.</td>
+</tr>
+<tr>
+<td>Switching-cost correction</td>
+<td><code>1bbf3a7</code>, <code>PricedSwitchCost.cs</code></td>
+<td>Charges time for turning and replanning.</td>
+<td>Run-127 account of short detours.</td>
+</tr>
+<tr>
+<td>Escape eligibility correction</td>
+<td><code>abb04cb</code>, <code>EscapeValueRule.cs</code></td>
+<td>Keeps an existing escape action available for normal comparison.</td>
+<td>Run-128 account of an option disappearing between decisions.</td>
+</tr>
+</tbody></table>
+</div><div><h2 id="run-table">Run table</h2>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Run</th>
+<th>Game build</th>
+<th>Code revision</th>
+<th>Why review it?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>5</strong></td>
+<td>6868</td>
+<td><code>b3db599</code></td>
+<td>The early hybrid combined our utility and movement with Valve’s aim. The attending developer described it as the first lifelike build. Start here for the early promising behavior.</td>
+</tr>
+<tr>
+<td><strong>36</strong></td>
+<td>6868</td>
+<td><code>615372d</code></td>
+<td>A useful comparison point: the attending developer later preferred its play to run 48. Our goals were carried out through Valve’s movement.</td>
+</tr>
+<tr>
+<td><strong>48</strong></td>
+<td>6871</td>
+<td>—</td>
+<td>The comparison exposed missed wave advances and jumping in place. Review alongside run 36 to examine the regression.</td>
+</tr>
+<tr>
+<td><strong>105</strong></td>
+<td>6880</td>
+<td><code>c65205a</code></td>
+<td>A live demonstration of the shared-value utility model using Valve execution. Useful for inspecting that scoring generation; the server stopped with an error before game end.</td>
+</tr>
+<tr>
+<td><strong>133</strong></td>
+<td>6882</td>
+<td><code>5512499</code></td>
+<td>A later complete 6v6 game with our aim and input composition, still using Valve’s path and task machinery. Useful for inspecting the more integrated system.</td>
+</tr>
+</tbody></table>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Additional investigation</th>
+<th>What was observed</th>
+<th>Development implication</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>6</td>
+<td>Nearby troopers existed in raw observations but were absent from combat candidates.</td>
+<td>Check admission and visibility before changing combat weights.</td>
+</tr>
+<tr>
+<td>43–48</td>
+<td>Final scores were recorded without every input needed to replay the decision.</td>
+<td>Keep the candidate set, observations and active parameters with the chosen action.</td>
+</tr>
+<tr>
+<td>88 replay review</td>
+<td>Camp approaches and returns, unsafe routes and unproductive choices.</td>
+<td>Separate commitment, candidate eligibility, destination danger and execution ownership.</td>
+</tr>
+<tr>
+<td>120, 127 and 128 source accounts</td>
+<td>Weak fight conversion, short detours and unstable escape eligibility.</td>
+<td>Motivated the specific tuning changes in the version map.</td>
+</tr>
+</tbody></table>
+</div><div><p>The table identifies configurations worth inspecting. The behavior observations above are the attending developer’s qualitative review across the experiments; early recordings are not all included in the package.</p>
+</div><div><h2 id="navigation">Navigation</h2>
+</div><div><ol>
+<li><a href="D03_how_our_code_reaches_the_game.md" data-document-number="03">D03_Previous: How our code reaches the game</a></li>
+<li><a href="D00_00_README.md" data-document-number="00">D00_Contents</a></li>
+<li><a href="D05_aim_controller.md" data-document-number="05">D05_Next: Aim controller: versions and results</a></li>
+</ol>
+</div></main><nav class="pn" aria-hidden="true" aria-label="Bottom page navigation"><a class="pv" href="/D03_how_our_code_reaches_the_game.md" data-document-number="03">D03_← How our code reaches the game</a><a class="ct" href="/D00_00_README.md" data-document-number="00">D00_Contents</a><a class="nx" href="/D05_aim_controller.md" data-document-number="05">D05_Aim controller: versions and results →</a></nav>
+<script id="markdown-source" type="application/json">"**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)\n**Author:** /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15\n**Created:** 2026.12.03-17.15\n**Updated:** 2026.12.03-22.01\n**Purpose:** Explain perception, reactive utility and the meta within the eight-page module edition.\n**Audience:** The attending developer.\n**PII Exposure:** 0\n**Machine Exposure:** 1 (scrubbed author root)\n\n```tags\nRM.doc.kind: chapter\nRM.lifecycle.stage: maintained\nRM.prov.author: n3 (Codex), consolidating the existing documentation under USER\u2019s eight-page instruction\nRM.prov.grounding: Existing project documentation, retained bot/code-r2 source and source history; attending developer\u2019s play review; no new game run\n```\n\n## Recap\n\nFAB uses English, indentation and arrows to express the intended flow. Deadworks supplies game observations and character-input access. The decision layer chooses an action; movement and aim execute it. The later baseline is 6v6 Infernus, primary fire only, without purchases or abilities.\n\n**Evidence conventions.** TESTED identifies a measurement counted from a named game run by a team script. SUPPORTED identifies code, offline checks or retained reports. UNKNOWN identifies an unestablished result. The attending developer\u2019s play observations are qualitative judgments. This edition reorganizes the existing evidence; it adds no game tests.\n\n# Perception, reactive utility and the meta\n\n**Perception** gathers the observations a decision can use. **Reactive utility** compares the available actions by how desirable they are now. The **meta** is the written model of intended play: which activities should be considered and what good play should look like.\n\n## Perception module\n\nThe decision layer needs more than a list of objects. It needs to know which observations belong to the bot\u2019s allowed view of the game, whether a target is visible, whether it is within range, and whether a shot can reach it.\n\nThe retained model distinguishes a raw diagnostic snapshot from a policy input. `WorldSnapshot` records broad server state for investigation. `PolicyFrame` carries the admitted observations used by the decision layer. An **admitted** observation has passed the checks required for that use; merely appearing in a server snapshot does not make an enemy available for targeting.\n\nDiagnostics also recorded reactive utility calculations, candidate scores and the selected action. The captured detail varied by build and enabled settings.\n\n[![Game observations feed perception and reactive utility; diagnostic logs capture server snapshots, utility calculations and scores, and execution results](diagrams/perception-inputs.svg)](diagrams/perception-inputs.svg)\n\nThe modular contracts also carry observations about the bot itself, public map geometry, range and route assessments, and movement, aim and combat outcomes. The shared `ObservationSnapshot` groups those messages; some historical code still used the legacy model alongside these contracts.\n\nA **trace** is an engine query along a line through collision geometry. The extracted fire-ray service checks a shot in the current engine tick, caches an identical same-tick query and consumes an explicit query budget. When the budget is unavailable, it reports unknown rather than inventing a clear shot. The range service gives planning and aim the same distance predicate.\n\nSome observation freshness remained incomplete. The retained health sample records when our code read the value, while the age of the engine\u2019s producing sample remains unknown. The read timestamp and the producer\u2019s update time describe different things.\n\nThese details mattered in play: nearby troopers could appear in raw observations but never become combat candidates. No scoring weight could select an enemy missing from that candidate list.\n\n## The meta flow\n\nThe attending developer created the FAB flow below as an **ad hoc starting point for how the bot should move through a game**. It brings their initial model of useful play into one readable outline: recognize the match phase, assess where it is safe, and consider the activities that make sense in that situation. This project calls that model the **meta**.\n\nWriting the model in FAB made it possible to discuss the intended behavior before translating it into candidate actions and utility scores. It gave implementation and play testing a shared starting point, with its priorities and assumptions available for refinement as the bot developed.\n\n### Game terms in the flow\n\nA **lane** is a route through the map; a **wave** is a group of lane troopers. **Souls** are the resource used for purchases; denying souls prevents the opposing team from collecting them. A **camp** is a neutral-enemy group that can be killed for resources. **Ganking** means engaging an enemy who is unaware of your presence or is not expecting your participation in the fight; **split pushing** means applying pressure on a different lane while attention is elsewhere.\n\nThe source's lane-defense sequence is **Guardian**, **Walker**, then **T3**, its shorthand for tier-three lane/base defenses. **Shrines** and the **Patron** are shared base objectives, with the Patron the final objective. **Mid Boss** is a neutral team objective, and the **Urn** is a carry-and-deliver objective. **Sinners** is a resource label preserved from the source whose exact object was not conclusively identified in that record.\n\nRead the outline as three connected questions: which phase am I in, where is safe, and which actions should I consider now?\n\n```\nWhich phase am I in?\n\u251c\u2500 two Walkers have fallen, or any T3 is at half health or lower \u2192 ENDING\n\u251c\u2500 my lane is won or lost, the other lanes are roaming, or another Walker needs me \u2192 ROAMING\n\u2514\u2500 otherwise \u2192 LANING\n\nWhere is safe?\n\u251c\u2500 behind my wave, or near my teammates \u2192 SAFE\n\u2514\u2500 near strong or unseen enemies \u2192 DANGEROUS\n\nWhat do I do? (every moment: list my options, score them, do the best one)\n\u251c\u2500 ALWAYS\n\u2502  \u251c\u2500 get out of danger (low health, tower fire, Walker slam)\n\u2502  \u251c\u2500 catch my wave if it is safe \u2190 my default\n\u2502  \u251c\u2500 take and deny souls\n\u2502  \u251c\u2500 fight an enemy I can beat\n\u2502  \u251c\u2500 hit the tower while my wave tanks it\n\u2502  \u2514\u2500 buy the next item, once my souls reach its cost (from 800)\n\u251c\u2500 FROM 2 MINUTES\n\u2502  \u2514\u2500 take my side camp (the camp next to my lane)\n\u251c\u2500 FROM 5 MINUTES\n\u2502  \u2514\u2500 take the rune\n\u251c\u2500 ROAMING adds\n\u2502  \u251c\u2500 catch other lanes' waves (still beats camps)\n\u2502  \u251c\u2500 farm the other safe camps\n\u2502  \u251c\u2500 take sinners, if my health is above what they would deal\n\u2502  \u251c\u2500 defend a threatened Walker \u2190 top priority\n\u2502  \u251c\u2500 gank a lane\n\u2502  \u251c\u2500 join useful fights\n\u2502  \u251c\u2500 run the Urn\n\u2502  \u2514\u2500 split push\n\u2514\u2500 ENDING adds\n   \u251c\u2500 mid boss\n   \u251c\u2500 push to the base, shrines and Patron\n   \u2514\u2500 defend our base\n```\n\n### Why start with this model?\n\nThe model gives the bot a local rhythm during laning: stay useful around the wave, secure souls, find favorable fights and pressure the tower when the wave makes it safe. As the map opens up, it adds other lanes, team support and objectives. Base threats and opportunities then expand that set again. Farming, fighting and defending can compete within one decision process as the situation changes.\n\nThis is an opinionated starting point. It makes the desired behavior visible enough to discuss and test, while leaving the numerical tradeoffs to the utility model. Its phase thresholds, priorities and safety judgments need evaluation through observed play. The tree alone neither supplies scoring weights nor demonstrates that an implementation plays well.\n\n### Refinements recorded with the tree\n\nLater refinements broadened roaming as the match progressed, while keeping lane activities available. Several approaches were tried to implement that progression; the equations below explain the timing rules and scoring changes.\n\nLater refinements also addressed finishing an engaged camp, defending the base, attacking shrines before the Patron and avoiding hazards. The compact tree preserves the original overview; subsequent implementations attempted these refinements as well.\n\n## Reactive utility: choosing an action\n\nReactive utility compares the actions a bot could take now and updates that comparison as the game changes. An option is concrete: catch a particular wave, attack a particular enemy or defend a particular structure. Each option receives a score representing how desirable it is in the current situation. The bot chooses an option and keeps reconsidering as new information arrives.\n\nFor example, a wave may be the best available farm while the lane is safe. An approaching enemy can make that position dangerous; a threatened allied Walker can make rotating more valuable. A strong preference for farming remains a preference that can yield to the situation. This is the reason the project chose reactive utility (the architectural rationale, SUPPORTED as a design requirement).\n\n### Our strategy: one scoring model, a changing set of options\n\nThe project uses the meta to decide which actions and locations are available, and **one shared scoring model** to compare those candidates. LANING restricts that selection space to a local area and its permitted activities. ROAMING widens it. ENDING adds base objectives and defense while retaining earlier options. Distance, value and safety remain considerations throughout; the phase does not replace the scoring model with a separate behavior script.\n\nThe decision cycle has four parts:\n\n1. **Observe.** Gather what a human player could know through team sight and public information: waves, enemies, allies, health and objectives.\n2. **Build candidates.** Use the meta and the current situation to list relevant actions at specific locations or targets.\n3. **Compare.** Score the candidates with the shared model, accounting for their value, travel and danger. The meta's stated preferences must be reflected in those comparisons.\n4. **Act and reconsider.** Send the chosen intent to movement, aim and other execution modules. Revisit it as conditions change, while preserving enough state to continue useful work and avoid **oscillation**, repeated unnecessary switching between actions or positions.\n\n[![How candidates, scores, execution and new observations form the utility decision cycle](diagrams/reactive-utility-selection-cycle.svg)](diagrams/reactive-utility-selection-cycle.svg)\n\nThe scoring changed during development. Early versions combined weighted estimates of position, health and opportunity with costs for danger, travel and switching actions. A later model compared activities using expected reward per time committed:\n\n```\nactivity value = calibration \u00d7 expected reward \u00d7 expected share\n                 / max(one second, travel time + action time)\n```\n\nThe calibration puts values on a common scale. Expected share accounts for allies already collecting the same reward. Other enabled policies then adjust for health, danger and changing away from the current action. For example, an unattended distant wave can become more valuable than a nearby wave already shared with allies, while the nearby wave can still win when the bot has it to itself. These are the intended comparisons; the estimates and configuration determine the actual choice. The worked decisions and equation explanations below show how those comparisons are calculated.\n\nThis separates the decision to go somewhere or engage a target from the machinery that moves and aims. It also makes the meta inspectable: a developer can ask whether an expected option was generated, why its score won or lost, and whether execution carried out the chosen action.\n\n\n\n## Three worked decisions\n\nThe examples below use the implemented scoring functions and inputs from their retained source tests. They show how the comparisons produce useful choices in a game situation. The related play observations explain why those comparisons mattered. The numbers are controlled examples, rather than recovered decisions from a particular moment in a match.\n\nEach example compares eligible actions, with other adjustments held equal. The larger final score wins. Displayed results are rounded; calculations use the unrounded values.\n\n### 1. Stay with a wave when alone; rotate when it is crowded\n\n**Situation.** Our wave is immediately available. An unattended wave in another lane is twenty seconds away. The route is assumed safe. Should the bot stay or rotate?\n\nThe implemented wave model estimates 200 souls and fifteen seconds to clear a wave. It multiplies the reward by the bot\u2019s expected share, then divides by travel plus clear time:\n\n```\nwave value = 1.05 \u00d7 200 \u00d7 share / (travel seconds + 15)\n```\n\nThe factor 1.05 calibrates an unshared local wave to a score of 14. The code\u2019s share table gives this bot a share of 1 when alone and 0.36 when two allies are already collecting that wave.\n\n| Candidate | Substitution | Score |\n|---|---|---:|\n| Own wave, alone | `1.05 \u00d7 200 \u00d7 1 / (0 + 15)` | 14 |\n| Own wave, two allies already there | `1.05 \u00d7 200 \u00d7 0.36 / (0 + 15)` | 5.04 |\n| Other wave, unattended | `1.05 \u00d7 200 \u00d7 1 / (20 + 15)` | 6 |\n\n**Decision.** Stay when alone: 14 beats 6. Rotate when two allies already cover the local wave: 6 beats 5.04.\n\n**Why this is useful in play.** The same rule preserves the useful default of playing with the wave and allows the bot to collect otherwise unattended resources. The decision changes because the local wave is shared, without requiring a separate \u201calways rotate\u201d instruction. A dangerous route or different travel estimate can change that result.\n\n**Connection to the project.** Playing with the wave and resetting when it died were promising observed behaviors. The sharing comparison addressed the separate problem of an own-wave preference that could dominate even when allies already covered it. `OneValueUnitTests.TravelCostsTimeNotALogPenalty` verifies both orderings. Resource collection remained weak in play, so the successful comparison still needed reliable execution and farming.\n\n### 2. Farm instead of chasing a healthy enemy; fight when a finish is plausible\n\n**Situation.** At five game minutes, our full-health bot and one full-health ally can attack one enemy. They each deal an estimated 52 health per second. Our bot has 1,000 health, expects 50 incoming damage per second and needs one second to reach the fight. The alternative is an immediately available wave shared with one ally.\n\nThe shared wave scores `1.05 \u00d7 200 \u00d7 0.54 / 15 = 7.56`. For the fight, the model combines the possible reward, the chance of finishing while the enemy remains in contact, incoming damage and death risk. Its contact estimate is three seconds. These estimates describe the implemented model, not measured probabilities of winning a real fight.\n\nFirst consider the enemy at half health: 500 of an assumed maximum of 1,000. The two friendly health fractions sum to 2; the enemy\u2019s is 0.5.\n\n| Calculation step | Substitution | Result |\n|---|---|---:|\n| Modeled chance of winning | `2\u00b2 / (2\u00b2 + 0.5\u00b2)` | 0.941176 |\n| Time needed to finish | `500 / (52 + 52)` | 4.807692 seconds |\n| Gain before contact adjustment | `1.05 \u00d7 450 \u00d7 0.575 \u00d7 0.941176 / (1 + 4.807692)` | 44.028827 |\n| Contact factor | `min(1, 3 / 4.807692)` | 0.624 |\n| Incoming-health cost | `3 \u00d7 min(1, (50 / 1,000) \u00d7 3)` | 0.45 |\n| Modeled chance of dying | `min(1, 50 \u00d7 4.807692 / 1,000) \u00d7 (1 \u2212 0.941176)` | 0.014140 |\n| Death cost in the shared score unit | `1.05 \u00d7 0.014140 \u00d7 666.67 / (1 + 4.807692)` | 1.704324 |\n| Final fight score | `44.028827 \u00d7 0.624 \u2212 0.45 \u2212 1.704324` | **25.320** |\n\nAt five minutes, the code\u2019s estimated hero bounty is 450 souls, and its two-participant reward share is 0.575. Its modeled death loss is `450 + 16.25 \u00d7 (200 / 15) = 666.67` souls: the bot\u2019s bounty plus missed farming during the estimated respawn. Those bounty, damage, contact and respawn estimates are part of the model and are exposed for tuning.\n\nRepeating the calculation with only enemy health changed gives:\n\n| Enemy health | Fight score | Shared-wave score | Decision |\n|---|---:|---:|---|\n| Full | \u22120.402 | 7.56 | Farm; the long fight has poor expected conversion. |\n| Half | 25.320 | 7.56 | Fight; a finish is more plausible. |\n| One-quarter | 77.760 | 7.56 | Prefer the stronger finishing opportunity. |\n\n**Why this is useful in play.** Nearby enemies do not automatically displace farming. An increasingly finishable enemy becomes more valuable, while a long chase loses reward through the contact estimate.\n\n**Connection to the project.** The run-120 development account reported poor kill conversion and missed fighting opportunities. The correction separated dying from merely losing a fight and accounted for the enemy leaving. `FightRealDeathTests.OrderingAgainstFarm` verifies the three orderings above. The retained evidence establishes that scoring behavior; it does not establish that these exact situations produced kills in a later match.\n\n### 3. Continue useful work instead of taking a marginal detour\n\n**Situation.** The current action scores 8. A new option scores 9.6, but reaching it requires a ninety-degree turn and a short detour. A second possible detour scores 20. Each detour has a three-second commitment estimate.\n\nChanging direction consumes time. The implemented rule charges the challenger for the turn and for replanning:\n\n```\nswitch time = 90 degrees / 150 degrees per second + 0.2 seconds\n            = 0.8 seconds\n\nadjusted challenger = raw score \u00d7 3 / (3 + 0.8)\n```\n\n| Candidate | Substitution | Final score |\n|---|---|---:|\n| Continue the current action | Incumbent is unchanged | 8 |\n| Small detour | `9.6 \u00d7 3 / 3.8` | 7.579 |\n| Valuable detour | `20 \u00d7 3 / 3.8` | 15.789 |\n\n**Decision.** Ignore the small detour because 7.579 is below 8. Take the valuable detour because 15.789 remains above 8.\n\n**Why this is useful in play.** The bot can finish useful work without being pulled away by every small score improvement. A substantially better opportunity still wins. Emergency exceptions remain available in the implementation.\n\n**Connection to the project.** Repeated unnecessary switching is **oscillation**. The run-88 review described camp-and-wave oscillation, and the run-127 development account described brief trips that returned to the previous activity. `PricedSwitchCostTests.ChallengerValueIsDilutedByTheSwitchOverItsCommitment` checks this small-detour versus worthwhile-detour distinction. It verifies the comparison designed to address the observed behavior; a later match measurement of reduced detours is a separate check.\n\n\u003cspan id=\"calculation-reference\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n\n## How the utility equations work\n\nThe three examples ask a practical question: **which useful job is worth doing next?** The equations below break that judgment into smaller questions. Each starts with the idea in ordinary language, then shows how the code expresses it.\n\nThese are the scoring families used by the implementations described on this page. The earlier weighted model and the later reward-per-time model are successive versions. Their supporting rules changed too; the version map below connects those changes to the source.\n\n### How do we compare different reasons for choosing an action?\n\nThe early model starts an action with a score, then adjusts it for the things that make it attractive or costly. A **weight** controls how strongly one consideration affects that score.\n\n```\nscore = starting value + weighted desirability terms\n        \u2212 weighted costs \u2212 cost of changing actions\n```\n\nSome desirability terms use a number between zero and one. One means the consideration is fully satisfied; lower numbers mean it is less favorable. The code turns that number into a penalty:\n\n```\ndesirability term = weight \u00d7 ln(clamp(desirability, floor, 1))\ncost term = cost weight \u00d7 cost amount\n```\n\n`clamp` keeps the input within the stated bounds. The small positive floor keeps zero out of `ln`, the natural logarithm. In this use, `ln` makes a small shortfall inexpensive and a very poor fit increasingly costly. A desirability of one contributes zero penalty. With a weight of two, a desirability of one-half contributes about \u22121.39.\n\nThe bot adds the terms and compares the resulting scores. Where an observation is missing, some policies use a **prior**: an explicitly supplied estimate. The estimate remains identifiable in the recorded result.\n\n### When should low health make retreat more attractive?\n\nThe activity model combines the value of being somewhere with the opportunity available there. It subtracts danger, excessive travel and changing-plan costs. Retreat receives a bonus that grows as health falls:\n\n```\nactivity score = position value + activity baseline + opportunity + retreat bonus\n                 \u2212 over-budget cost \u2212 danger cost \u2212 switching cost\n\nretreat bonus = retreat weight \u00d7 (1 \u2212 current health / maximum health)^4\n```\n\nThe power of four makes the response gentle at high health and much stronger near death. With the aggressive profile\u2019s retreat weight of 16, half health gives a bonus of 1; one-quarter health gives about 5. The cautious profile uses a weight of 20.\n\nIn this earlier model, ordinary activities pay `threat weight \u00d7 expected damage / current health`; retreat receives the health bonus instead. Lane presence also starts with a baseline of one. These terms shape the comparison alongside the other enabled policies, including emergency responses.\n\n### Which position lets us do useful work safely?\n\nThe first position model rewards friendly support and attraction to useful places, such as a wave. It charges for expected damage and travel:\n\n```\nposition score = attraction\n                 + safety weight \u00d7 ln(max(support floor, friendly support))\n                 \u2212 threat weight \u00d7 expected damage\n                 \u2212 travel weight \u00d7 travel distance\n```\n\nThe support floor supplies a minimum positive value for the logarithm. More support improves this part of the score, with diminishing returns. A nearby useful position can beat a distant one, while an exposed position loses value through its expected damage.\n\nA later model asks a more concrete question: **over the next few seconds, how much can we do here, and what will it cost us?** It estimates a three-second window:\n\n```\ntime available to shoot = max(0, window \u2212 travel time)\nposition score = damage-score weight \u00d7 (outgoing damage \u2212 incoming damage\n                                        \u2212 damage opportunity lost while recovering)\n```\n\nOutgoing damage is the best damage available against one currently visible, in-range target during the remaining time, capped by known target health. Incoming damage is the estimated incoming rate multiplied by the window. Recovering from that damage takes time:\n\n```\nrecovery time = incoming damage / recovery rate + retreat time\nlost opportunity = our damage rate \u00d7 min(window, recovery time) \u00d7 recovery fraction\n```\n\nA spot can therefore offer a shot and still be poor overall because reaching it takes too long or recovering afterward costs too much. When this net model is enabled, the host removes the earlier ordinary threat charge so that charge is not added on top of the new incoming-damage term.\n\n### Which target is easier to finish?\n\nThe original target model gives an enemy more value as fewer shots are needed to finish it. Its **finishability** estimate is:\n\n```\nfinishability = 1 / (1 + max(0, target health / shot damage \u2212 1) \u00d7 health-curve scale)\n```\n\nA target that needs one shot gets a value of one. More required shots lower the value; the health-curve scale controls how quickly it falls. This estimate enters the weighted target comparison alongside target type, distance, expected return damage and tower exposure. Later versions also use shared kill value or explicit target-priority rules.\n\n### Is a wave, camp or structure worth the time?\n\nThe later shared-value model treats time as the price of an opportunity. It asks how much reward our bot expects to receive for the time it must commit:\n\n```\nvalue = 1.05 \u00d7 expected reward \u00d7 expected share\n        / max(1 second, travel time + action time)\n```\n\nThe calibration factor 1.05 keeps an unshared local wave at the earlier reference score of 14. The one-second minimum prevents tiny time estimates from producing enormous values. The first worked example shows how travel and sharing change the result.\n\nThe same equation is used with different reward and time estimates:\n\n| Activity | What enters the comparison |\n|---|---|\n| Wave | A prior of 200 souls and fifteen seconds to clear it, adjusted for travel and allies sharing it. |\n| Camp | The members\u2019 estimated soul reward; clear time is seen camp health divided by our damage rate, or a six-second prior when that estimate is unavailable. |\n| Structure pressure | Wave reward plus the value assigned to the fraction of a structure\u2019s health we expect to remove. This prices progress in soul-equivalent units. |\n| Own-lane tower pressure | The same structure-pressure calculation, with action time limited to how long our wave can absorb the tower\u2019s attacks. |\n\nFor a weak camp, the retained estimate is `members \u00d7 43 \u00d7 (1 + 0.0108 \u00d7 elapsed game minutes)` souls; a later path accepts the camp\u2019s authored reward directly. For structure pressure, the modeled damage fraction is `our landed damage rate \u00d7 action time / structure health`, limited to the range zero to one.\n\nThe shared model replaced an earlier roaming equation:\n\n```\nearlier roam score = starting value \u00d7 opportunity\n                     \u2212 0.65 \u00d7 ln(1 + travel seconds)\n                     \u2212 5 \u00d7 risk \u2212 3 \u00d7 (1 \u2212 health fraction)\n```\n\nHere, risk is expected encounter damage divided by current health. The earlier model gave activities separate starting values. The shared model made wave, camp and structure opportunities easier to compare on a common reward-and-time basis.\n\n### How much danger does an action expose us to?\n\nThe later danger rule asks what fraction of our current health we expect to lose over a short window:\n\n```\nexpected health fraction lost = incoming damage rate \u00d7 window / current health\ndanger cost = threat weight \u00d7 min(1, expected health fraction lost)\n```\n\nThe location matters. The bot should price the danger at the place an action would take it. Otherwise, retreat can briefly remove the current danger, make the old position attractive again, and send the bot straight back into the same problem.\n\nAn unsafe lane position also pays at least the configured unknown-threat estimate. Structure threat depends on whether allied troopers are absorbing its attacks or the structure is attacking us. Immediate emergencies can invoke stronger responses.\n\n### Is this fight worth taking?\n\nThe second worked example shows the corrected fight model. It combines the reward for a possible kill with the expected damage, the chance of dying and the time available to finish the enemy.\n\nFirst, the model estimates relative strength from health fractions. It adds the friendly fractions together and does the same for the enemy:\n\n```\nmodeled chance of winning = friendly strength\u00b2\n                           / (friendly strength\u00b2 + enemy strength\u00b2)\n```\n\nUnknown enemy health counts as full health. These are model estimates used to compare choices.\n\nThe reward starts with the shared value of the kill bounty, our participant share and that modeled winning chance. The correction then asks whether the enemy is likely to stay in contact long enough, and whether the expected damage could kill us:\n\n```\ngain = shared value of (enemy bounty \u00d7 our reward share \u00d7 chance of winning)\ncontact factor = min(1, 3 seconds / estimated fight time)\nchance of dying = min(1, incoming damage rate \u00d7 fight time / our health)\n                  \u00d7 (1 \u2212 chance of winning)\n\nfight score = gain \u00d7 contact factor \u2212 incoming-health cost \u2212 death cost\n```\n\nThe three-second contact window discounts long hypothetical kills. Death cost uses the same shared-value equation, with this expected loss as its reward input:\n\n```\nexpected death loss = chance of dying\n                      \u00d7 (our bounty + respawn time \u00d7 missed farming rate)\n```\n\nThe bounty and respawn estimates rise with elapsed game time. The retained model uses linear ramps over forty minutes: bounty from 200 to 2,200 souls, and respawn from ten to sixty seconds. Its missed-farming rate is the wave prior divided by its clear time. The half-health example above shows those inputs producing a modeled loss of 666.67 souls before multiplying by death probability.\n\nThe earlier fight version charged `(1 \u2212 chance of winning)` as the chance of dying. The correction ties death risk to the damage expected during the fight. In the host, a sufficiently low-health target can also retain the stronger legacy finishing score.\n\n### How urgent is defending a Walker?\n\nThe Walker-defense model asks how likely the structure is to fall during the time needed to reach it and help:\n\n```\ntime until it falls = Walker health / estimated incoming damage rate\nurgency = clamp((travel time + defend time) / time until it falls, 0, 1)\ndefense score = shared value of (Walker reward \u00d7 urgency)\n```\n\nThe damage estimate combines nearby enemy heroes and troopers. With no estimated incoming damage, this defense score is zero. The retained defend-time prior is fifteen seconds, and the modeled Walker reward is 3,675 souls. Allies already defending reduce the bot\u2019s expected share in the common value function.\n\nA threatened Walker can therefore outweigh ordinary farming. Successful defense still depends on detecting the threat and reaching it. The observed gaps in map-wide defense remain part of the play assessment below.\n\n### When is it worth changing the plan?\n\nThe third worked example prices turning and replanning as time that a new action must repay:\n\n```\nswitch time = min(180 degrees, absolute turn) / 150 degrees per second\n              + 0.2 seconds\nadjusted challenger = challenger value \u00d7 commitment time\n                      / (commitment time + switch time)\n```\n\nThe current action keeps its value. A challenger needs enough advantage to cover the switch. Commitment is floored at one second; the host uses estimated travel time for that term. Negative challenger scores are left unchanged. Emergency, base-defense and finishing cases have specified exceptions.\n\nAn earlier guard instead added a brief bonus for staying with an action and a temporary penalty for returning to recently abandoned work. Its default return penalty was `2.5 \u00d7 2^(recent abandonments \u2212 1)`. Repeated returns became increasingly expensive.\n\nKeeping a useful option available also matters. A new escape normally needs a positive value to enter the comparison. Once escape is the current action, it remains available to be outscored normally. Removing it just because its value briefly reached zero had allowed an even worse option to win.\n\n### How does elapsed game time change the choices?\n\nThe development explored both changing scores over time and widening the set of available actions. The revised progression uses the latter approach: more heroes can consider map-wide work as the game develops, while the shared utility model compares their options.\n\n| Mechanism | Plain-language effect |\n|---|---|\n| Earlier score tuning | From twelve to eighteen game minutes, some rotation values increased while an uncontested own-lane score was reduced. |\n| Separate fifteen-minute unlock | Other-wave, gank, join-fight and split-push options became available even while a hero\u2019s phase remained LANING. |\n| Revised progression | The target share of heroes considering map-wide work rises from zero at fifteen minutes to 40 percent at seventeen, then to everyone at twenty-three. |\n\nThe revised target rises linearly between those times. It promotes whole heroes, starting with quieter lanes, and counts heroes already roaming or ending. For a six-hero team, the 40 percent target means three heroes. Under this mode, the earlier time-based score bonuses are disabled.\n\nThese are elapsed match times. The version and configuration determine which mechanism a run used.\n\n### Equation source lookup\n\nThe explanations above are enough to follow the comparisons. This table points to the exact implementation and tests for further inspection.\n\n| Question | Source |\n|---|---|\n| Weighted scores and final selection | `FirstBot/Decision/Selection/UtilitySelector.cs` |\n| Activity health and retreat | `FirstBot/Decision/Activities/LeashActivityScoring.cs`; `config/personas/leash-aggressive.json`; `leash-cautious.json` |\n| Position and recovery costs | `FirstBot/Decision/Positioning/PositionalScorer.cs`; `PositionNetValue.cs`; host `LeashingNativeController.cs` |\n| Original target desirability | `FirstBot/Decision/Activities/LeashingActivities.cs` |\n| Wave, camp and structure value | `src/Utility/OneValueUnitPolicy.cs` |\n| Earlier roaming comparison | `src/Utility/RoamingPolicy.cs`; history before `1475f80` |\n| Fight and Walker-defense value | `src/Utility/OneValueEngagements.cs`; `TargetKillValue.cs` |\n| Danger | `src/Utility/DangerRealThreatPolicy.cs` |\n| Commitment, switching and escape | `src/Utility/OscillationGuard.cs`; `PricedSwitchCost.cs`; `EscapeValueRule.cs` |\n| Time-based tuning and eligibility | `src/Utility/RoamingTuningPolicy.cs`; `RoamingProgressionPolicy.cs`; `PhaseGatePolicy.cs` |\n| The three worked comparisons | `tests/TargetChoice.Tests/OneValueUnitTests.cs`; `FightRealDeathTests.cs`; `PricedSwitchCostTests.cs` |\n\n## Strengths and promising behaviors\n\n- **Playing with the wave.** A wave is the group of allied troopers advancing along a lane. Bots played alongside it and reset their position when it died, showing a recognizable response to the changing lane situation.\n- **Emergent tower diving.** Bots sometimes committed to attacking an enemy beneath a defensive tower. These dives emerged during play and were an interesting behavior to investigate further.\n- **Engaging a side camp.** Bots successfully drew the attention and attacks of a nearby neutral-enemy camp, although they did not successfully clear it.\n- **Some team fighting.** Limited fighting alongside teammates was observed. This gave the work a starting point for coordinated combat, while sustained useful participation remained weak.\n\n## Weaknesses and gaps\n\n- **Map-wide priorities were unreliable.** Bots sometimes failed to defend the base and wandered during teamfights. These were problems with choosing and committing to useful work at the scale of the match.\n\n- **The scoring weights still needed tuning.** A weight controls how strongly a consideration affects an action\u2019s score. Bots sometimes stood under tower fire and absorbed damage\u2014often called *facetanking*\u2014rather than responding sensibly to the danger. The observed play showed that the balance between opportunity and risk still needed work.\n\n- **There was little, if any, useful farming.** Following a wave or engaging a camp did not consistently turn into collecting resources. The side-camp attempt illustrates the gap: starting the encounter worked, but finishing it did not.\n\n- Pathing problems and interference from Valve\u2019s own bot decisions held back the result. A poor choice and a failed attempt to execute a useful choice needed different fixes.\n\n## Perception version map\n\nThe modular `Bot.Contracts`, `Bot.Perception` and `Bot.Utility` projects declare assembly version **0.1.0** in this source snapshot. The revisions below identify the actual code changes; enabled settings and the run configuration determine which path was exercised.\n\n| Implementation | Source revision and files | What it supplies | Associated evidence |\n|---|---|---|---|\n| Legacy observation and admission | `FirstBot/Model/Perception.cs`, `PolicyPerception.cs`, `WorldSnapshot.cs` | Separates raw diagnostics, admitted entities and policy observations. | Early combat and decision-recording investigations. |\n| Shared modular contracts | `76b03da`, `src/Contracts/Types.cs` | Typed observations, assessments, intents and outcomes. | Retained contract and host preparation. |\n| Legacy sensing facade | `664e45f`, then `c0d61dd`; `FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs` | Makes the old sensing and route contributions explicit during migration. | Retained implementation and modular review. |\n| Synchronous fire-ray kernel | `37eb2b4`, `src/Perception/SynchronousFireRay.cs` | Same-tick shot query, cache, budget and unknown result. | Preparation reports offline ray tests; runtime neutrality remained a separate check. |\n| Shared range assessment | `9efb8cf`, `src/Perception/PointRangeAssessment.cs` | One range predicate for planning and aim callers. | Retained range checks and preparation report. |\n| Native-brain observation | `20d4228`, `f63fbbb`; `FirstBot/NativeFieldReader.cs`, `NativeBrainObserver.cs` | Seen-list and enemy-retention state for replica comparisons. | Later shadow/control diagnostics, distinct from player-visible policy perception. |\n\n## Reactive utility version map\n\n| Generation | Source revision or file | Main change | Result to inspect |\n|---|---|---|---|\n| Weighted utility | `UtilitySelector.cs`, `LeashActivityScoring.cs`, `RoamingPolicy.cs` | Combines position, opportunity and health with danger, travel and switching costs. | Early hybrid play and later missed opportunities. |\n| Shared reward per time | `1475f80`, `159be63`; `OneValueUnitPolicy.cs` | Puts activities on a shared reward/time scale and accounts for allies sharing a wave. | Worked own-wave versus unattended-wave comparison; run 105 generation. |\n| Destination danger | `DangerRealThreatPolicy.cs`, `OscillationGuard.cs`; `a0ab21c` | Evaluates danger at the proposed destination. | Repeated returns to unsafe positions. |\n| Fight-value correction | `22f81d1`, `OneValueEngagements.cs` | Separates losing a fight from dying and discounts uncertain kill opportunities. | Run-120 account and worked fight comparisons. |\n| Switching-cost correction | `1bbf3a7`, `PricedSwitchCost.cs` | Charges time for turning and replanning. | Run-127 account of short detours. |\n| Escape eligibility correction | `abb04cb`, `EscapeValueRule.cs` | Keeps an existing escape action available for normal comparison. | Run-128 account of an option disappearing between decisions. |\n\n## Run table\n\n| Run | Game build | Code revision | Why review it? |\n|---|---|---|---|\n| **5** | 6868 | `b3db599` | The early hybrid combined our utility and movement with Valve\u2019s aim. The attending developer described it as the first lifelike build. Start here for the early promising behavior. |\n| **36** | 6868 | `615372d` | A useful comparison point: the attending developer later preferred its play to run 48. Our goals were carried out through Valve\u2019s movement. |\n| **48** | 6871 | \u2014 | The comparison exposed missed wave advances and jumping in place. Review alongside run 36 to examine the regression. |\n| **105** | 6880 | `c65205a` | A live demonstration of the shared-value utility model using Valve execution. Useful for inspecting that scoring generation; the server stopped with an error before game end. |\n| **133** | 6882 | `5512499` | A later complete 6v6 game with our aim and input composition, still using Valve\u2019s path and task machinery. Useful for inspecting the more integrated system. |\n\n| Additional investigation | What was observed | Development implication |\n|---|---|---|\n| 6 | Nearby troopers existed in raw observations but were absent from combat candidates. | Check admission and visibility before changing combat weights. |\n| 43\u201348 | Final scores were recorded without every input needed to replay the decision. | Keep the candidate set, observations and active parameters with the chosen action. |\n| 88 replay review | Camp approaches and returns, unsafe routes and unproductive choices. | Separate commitment, candidate eligibility, destination danger and execution ownership. |\n| 120, 127 and 128 source accounts | Weak fight conversion, short detours and unstable escape eligibility. | Motivated the specific tuning changes in the version map. |\n\nThe table identifies configurations worth inspecting. The behavior observations above are the attending developer\u2019s qualitative review across the experiments; early recordings are not all included in the package.\n\n## Navigation\n\n1. [Previous: How our code reaches the game](D03_how_our_code_reaches_the_game.md)\n2. [Contents](D00_00_README.md)\n3. [Next: Aim controller: versions and results](D05_aim_controller.md)"</script>
+</body></html>

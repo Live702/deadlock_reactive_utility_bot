@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>WTTS harness</title></head>
+<body>
+<nav>Site navigation, home, about</nav>
+<main>
+  <h1>{other-project} Reader test page</h1>
+  <p>The reader keeps <b>bold</b> and <a href="#">linked words</a> in one paragraph.</p>
+  <p>Line one<br>Line two</p>
+  <p id="sel">Select within this paragraph to test the selection mapping.</p>
+  <p style="display:none">Hidden text that must not be read.</p>
+  <p>Build O shipped as version 9.0.0.0 Release One.</p>
+  <ul><li>First item</li><li>Second item with <code>inline code</code></li></ul>
+  <table>
+    <thead><tr><th>Build</th><th>Grade</th></tr></thead>
+    <tbody><tr><td>O</td><td>C</td></tr><tr><td>T</td><td>B</td></tr></tbody>
+  </table>
+  <div class="highlight highlight-source-cs"><pre><code>public sealed class MeshRepository
+{
+    public int Count() { return items.Length; }
+}</code></pre></div>
+  <p id="long"></p>
+</main>
+<footer>Footer text</footer>
+<pre id="result" style="display:none"></pre>
+<script>
+document.getElementById('long').textContent = Array.from({ length: 30 }, (_, i) => `Sentence ${i} of a long paragraph that must be split under six hundred characters.`).join(' ');
+</script>
+<script src="harness.js"></script>
+</body>
+</html>

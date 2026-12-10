@@ -1,0 +1,8 @@
+{
+  "commit": "03bcd5e38fcd1c62c6803824fad78501155508d1",
+  "sha256": {
+    "vendor/conformance.py": "6c95adb3544af5ec353f56199bcb404e71ec4c5760c4884d7d027478a739ef8e",
+    "schemas/utility-boundary-controller-v1.json": "5d07f934cc6ed5a441a6a0a7a6b9ebe3ce4b70dff5b79fd8dcaa175fb27ca6dd",
+    "schemas/utility-boundary-profile-v1.json": "080d4257a3a307cfa468ddad17bfb410d524dc8fe2ac5d6c7a59f1c082a6c12e"
+  }
+}

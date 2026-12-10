@@ -1,0 +1,4 @@
+site	kind	target	instruction
+1806128b0	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xd50]
+18061291e	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0x100]
+180612930	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xda0]

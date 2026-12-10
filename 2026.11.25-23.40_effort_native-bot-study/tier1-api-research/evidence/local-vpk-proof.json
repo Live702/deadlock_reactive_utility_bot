@@ -1,0 +1,9 @@
+{
+  "entry": "scripts/bots/bot_difficulty.vdata_c",
+  "archive": "pak01_292.vpk",
+  "indexSHA256": "488f5f651dc8d303e1537dc6649c875dbe43fca4dad3fbd86c259a7095686899",
+  "crc32": "0x3fdf511",
+  "sha256": "1aa4173623f88afd1857dce5c2478242443996c068fee06c9627a469efb12049",
+  "bytes": 2456,
+  "serverSteamInf": "ClientVersion=6868\nServerVersion=6868\nProductName=citadel\nappID=1422450\nServerAppID=1422460\nToolsAppID=211\nSourceRevision=11273873\nVersionDate=Nov 24 2026\nVersionTime=15:39:34\n"
+}

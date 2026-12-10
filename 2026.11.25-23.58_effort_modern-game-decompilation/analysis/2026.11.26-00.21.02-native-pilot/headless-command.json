@@ -1,0 +1,43 @@
+{
+  "argv": [
+    "/home/{username}/tools/ghidra-12.2/support/analyzeHeadless",
+    "/home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/projects",
+    "NativeBotPilot",
+    "-import",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/inputs/server.dll",
+    "-processor",
+    "x86:LE:64:default",
+    "-cspec",
+    "windows",
+    "-analysisTimeoutPerFile",
+    "1800",
+    "-max-cpu",
+    "4",
+    "-scriptPath",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/scripts",
+    "-log",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/headless.log",
+    "-scriptlog",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/scripts.log",
+    "-postScript",
+    "ExportNativePilot.java",
+    "0x007ff430",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/exports",
+    "-postScript",
+    "ExportNativePilot.java",
+    "0x0084c450",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/exports",
+    "-postScript",
+    "ExportNativePilot.java",
+    "0x00822580",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/exports"
+  ],
+  "environment_overrides": {
+    "JAVA_HOME": "/home/{username}/tools/jdk-25",
+    "JAVA_TOOL_OPTIONS": "-Duser.home=\"/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/profile\" -Djava.io.tmpdir=\"/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/tmp\"",
+    "XDG_CACHE_HOME": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/profile/cache",
+    "XDG_CONFIG_HOME": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/profile/config",
+    "XDG_DATA_HOME": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/profile/data"
+  },
+  "project_directory": "/home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/projects"
+}

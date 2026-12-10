@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en" style="--viewer-header-height: 75.828125px;"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D05_aim_controller.md</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/_viewer/assets/viewer.css">
+<script defer="" src="/_viewer/assets/marked-12.0.2.min.js"></script>
+<script defer="" src="/_viewer/assets/viewer.js"></script>
+</head><body data-document-number="05"><header class="viewer-header"><nav><a href="/" data-document-number="00">D00_bot docs-r4-2026-12-03-17-15</a> / <a href="/D05_aim_controller.md" data-document-number="05">D05_aim_controller.md</a></nav><nav class="pn pn-top" aria-hidden="true" aria-label="Top page navigation"><a class="pv" href="/D04_perception_reactive_utility_and_meta.md" data-document-number="04">D04_← Perception, reactive utility and the meta</a><a class="ct" href="/D00_00_README.md" data-document-number="00">D00_Contents</a><a class="nx" href="/D06_movement_controller.md" data-document-number="06">D06_Movement controller: versions and results →</a></nav></header><main id="m"><div id="g" aria-hidden="true"><span style="top: 31px; height: 23.25px;">1</span><span style="top: 76.875px; height: 23.25px;">2</span><span style="top: 123.375px; height: 23.25px;">3</span><span style="top: 146.625px; height: 23.25px;">4</span><span style="top: 169.875px; height: 23.25px;">5</span><span style="top: 193.125px; height: 23.25px;">6</span><span style="top: 216.375px; height: 23.25px;">7</span><span style="top: 239.625px; height: 23.25px;">8</span><span style="top: 289.538px; height: 20.925px;">11</span><span style="top: 312.788px; height: 20.925px;">12</span><span style="top: 347.663px; height: 20.925px;">13</span><span style="top: 405.788px; height: 20.925px;">14</span><span style="top: 479.922px; height: 34.875px;">17</span><span style="top: 533.469px; height: 23.25px;">19</span><span style="top: 618.219px; height: 23.25px;">21</span><span style="top: 731.312px; height: 46.5px;">23</span><span style="top: 797.906px; height: 23.25px;">25</span><span style="top: 886.328px; height: 34.875px;">27</span><span style="top: 939.875px; height: 23.25px;">29</span><span style="top: 1071.12px; height: 23.25px;">31</span><span style="top: 1179.12px; height: 23.25px;">33</span><span style="top: 1267.55px; height: 34.875px;">35</span><span style="top: 1321.09px; height: 23.25px;">37</span><span style="top: 1435.59px; height: 23.25px;">39</span><span style="top: 1493.09px; height: 23.25px;">41</span><span style="top: 1597.09px; height: 23.25px;">42</span><span style="top: 1724.34px; height: 23.25px;">43</span><span style="top: 1828.34px; height: 23.25px;">44</span><span style="top: 2050.61px; height: 23.25px;">45</span><span style="top: 2228.62px; height: 23.25px;">49</span><span style="top: 2917.98px; height: 34.875px;">51</span><span style="top: 2971.53px; height: 27.2025px;">53</span><span style="top: 3016.27px; height: 23.25px;">55</span><span style="top: 3150.06px; height: 27.2025px;">57</span><span style="top: 3194.8px; height: 23.25px;">59</span><span style="top: 3302.8px; height: 23.25px;">61</span><span style="top: 3390.09px; height: 27.2025px;">63</span><span style="top: 3434.83px; height: 23.25px;">65</span><span style="top: 3546.5px; height: 34.875px;">67</span><span style="top: 3606.55px; height: 23.25px;">69</span><span style="top: 3664.05px; height: 23.25px;">71</span><span style="top: 3745.47px; height: 23.25px;">72</span><span style="top: 3826.22px; height: 23.25px;">73</span><span style="top: 3883.72px; height: 23.25px;">74</span><span style="top: 3964.47px; height: 23.25px;">75</span><span style="top: 4022.64px; height: 23.25px;">76</span><span style="top: 4080.14px; height: 23.25px;">77</span><span style="top: 4160.89px; height: 23.25px;">78</span><span style="top: 4232.91px; height: 34.875px;">80</span><span style="top: 4286.45px; height: 23.25px;">82</span><span style="top: 4373.75px; height: 27.2025px;">84</span><span style="top: 4418.48px; height: 23.25px;">86</span><span style="top: 4533.66px; height: 23.25px;">88</span><span style="top: 4567.91px; height: 23.25px;">90</span><span style="top: 4671.91px; height: 23.25px;">91</span><span style="top: 4775.91px; height: 23.25px;">92</span><span style="top: 4903.16px; height: 23.25px;">93</span><span style="top: 5053.66px; height: 23.25px;">94</span><span style="top: 5204.16px; height: 23.25px;">95</span><span style="top: 5308.16px; height: 23.25px;">96</span><span style="top: 5435.41px; height: 23.25px;">97</span><span style="top: 5516.16px; height: 23.25px;">98</span><span style="top: 5596.91px; height: 23.25px;">99</span><span style="top: 5710.41px; height: 23.25px;">101</span><span style="top: 5798.38px; height: 27.2025px;">103</span><span style="top: 5843.11px; height: 23.25px;">105</span><span style="top: 5911.11px; height: 23.25px;">107</span><span style="top: 5945.36px; height: 23.25px;">109</span><span style="top: 6026.11px; height: 23.25px;">110</span><span style="top: 6083.61px; height: 23.25px;">111</span><span style="top: 6164.36px; height: 23.25px;">112</span><span style="top: 6245.11px; height: 23.25px;">113</span><span style="top: 6325.86px; height: 23.25px;">114</span><span style="top: 6416.11px; height: 23.25px;">116</span><span style="top: 6480.83px; height: 27.2025px;">118</span><span style="top: 6525.56px; height: 23.25px;">120</span><span style="top: 6640.06px; height: 23.25px;">122</span><span style="top: 6697.56px; height: 23.25px;">124</span><span style="top: 6731.81px; height: 23.25px;">125</span><span style="top: 6766.06px; height: 23.25px;">126</span><span style="top: 6800.31px; height: 23.25px;">127</span><span style="top: 6834.56px; height: 23.25px;">128</span><span style="top: 6901.56px; height: 23.25px;">130</span><span style="top: 7012.11px; height: 27.2025px;">132</span><span style="top: 7063.34px; height: 23.25px;">134</span><span style="top: 7097.59px; height: 23.25px;">136</span><span style="top: 7201.59px; height: 23.25px;">137</span><span style="top: 7352.09px; height: 23.25px;">138</span><span style="top: 7456.09px; height: 23.25px;">139</span><span style="top: 7513.59px; height: 23.25px;">140</span><span style="top: 7583.14px; height: 27.2025px;">142</span><span style="top: 7634.38px; height: 23.25px;">144</span><span style="top: 7668.62px; height: 23.25px;">146</span><span style="top: 7772.62px; height: 23.25px;">147</span><span style="top: 7830.12px; height: 23.25px;">148</span><span style="top: 7958.72px; height: 23.25px;">149</span><span style="top: 8072.22px; height: 23.25px;">151</span><span style="top: 8133.72px; height: 23.25px;">153</span><span style="top: 8221.02px; height: 27.2025px;">155</span><span style="top: 8272.25px; height: 23.25px;">157</span><span style="top: 8306.5px; height: 23.25px;">159</span><span style="top: 8387.25px; height: 23.25px;">160</span><span style="top: 8444.75px; height: 23.25px;">161</span><span style="top: 8525.5px; height: 23.25px;">162</span><span style="top: 8606.25px; height: 23.25px;">163</span><span style="top: 8663.75px; height: 23.25px;">164</span><span style="top: 8756.55px; height: 27.2025px;">166</span><span style="top: 8807.78px; height: 23.25px;">168</span><span style="top: 8865.28px; height: 23.25px;">170</span><span style="top: 8900.2px; height: 23.25px;">171</span><span style="top: 8957.7px; height: 23.25px;">172</span><span style="top: 9038.45px; height: 23.25px;">173</span><span style="top: 9082.88px; height: 23.25px;">175</span><span style="top: 9148.05px; height: 34.875px;">177</span><span style="top: 9201.59px; height: 23.25px;">179</span><span style="top: 9224.84px; height: 23.25px;">180</span><span style="top: 9248.09px; height: 23.25px;">181</span></div><div aria-hidden="true"><p><strong>Interface:</strong> 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)<br><span></span><strong>Author:</strong> /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15<br><span></span><strong>Created:</strong> 2026.12.03-17.15<br><span></span><strong>Updated:</strong> 2026.12.03-21.47<br><span></span><strong>Purpose:</strong> Explain aim controller: versions and results within the eight-page module edition.<br><span></span><strong>Audience:</strong> The attending developer.<br><span></span><strong>PII Exposure:</strong> 0<br><span></span><strong>Machine Exposure:</strong> 1 (scrubbed author root)</p>
+</div><div aria-hidden="true"><pre class="has-copy"><code class="language-tags"><span>RM.doc.kind: chapter</span>
+<span>RM.lifecycle.stage: maintained</span>
+<span>RM.prov.author: n3 (Codex), consolidating the existing documentation under USER’s eight-page instruction</span>
+<span>RM.prov.grounding: Existing project documentation, retained bot/code-r2 source and source history; attending developer’s play review; no new game run</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div aria-hidden="true"><h2 id="recap">Recap</h2>
+</div><div aria-hidden="true"><p>Perception supplies observations and admitted targets. Reactive utility chooses an action or target, and the execution modules carry it out. Native code is compiled machine code; a native adapter connects our code to selected Valve routines.</p>
+</div><div aria-hidden="true"><p><strong>Evidence conventions.</strong> TESTED identifies a measurement counted from a named game run by a team script. SUPPORTED identifies code, offline checks or retained reports. UNKNOWN identifies an unestablished result. The attending developer’s play observations are qualitative judgments. This edition reorganizes the existing evidence; it adds no game tests.</p>
+</div><div><h1 id="aim-controller-versions-and-results" data-document-number="05">D05_Aim controller: versions and results</h1>
+</div><div><p>Aiming turns an intent such as “attack that trooper” into view angles and an attack command. <strong>Pitch</strong> is the up-and-down angle; <strong>yaw</strong> is left and right. Target admission, sight, reaction delay, aim-point selection and command delivery all affect the result.</p>
+</div><div><h2 id="what-aiming-involves">What aiming involves</h2>
+</div><div><p>Aiming is the part of execution that turns a decision such as "attack that trooper" into the controls a player would use. The bot first <strong>admits</strong> a target, meaning it accepts that the target is real, visible and allowed. It then chooses an <strong>aim point</strong> on the target, turns its <strong>view angles</strong> toward that point at a limited rate, and presses <strong>Attack</strong> only once the view is close enough. <strong>Pitch</strong> is the up-and-down view angle and <strong>yaw</strong> the left-and-right one.</p>
+</div><div><p>A believable bot does not aim perfectly. Valve's bots add a deliberate <strong>shot error</strong>, a small random angle offset, and wait out a short <strong>reaction time</strong> after a new enemy appears before firing. These imperfections are designed. A bot that misses for other reasons, such as aiming at a target's feet or shaking its view, is broken rather than humanlike.</p>
+</div><div><p>Aiming also depends on <strong>sight</strong>. Before firing, the bot asks the engine whether a straight line from its eye reaches the target. The engine answers these <strong>trace</strong> queries against collision shapes; a <strong>trace mask</strong> selects which collision layers count. Much of the early aim work was really sight work.</p>
+</div><div><h2 id="aim-version-map">Aim version map</h2>
+</div><div><p>The first custom controller designed its own aim and sight checks. <strong>Option B</strong> was a later C# implementation based on a teammate’s written reading of Valve’s aim, with deliberate differences. The native adapter calls Valve’s original compiled routine. The native reconstruction performs selected calculations in our C++ code and compares them with the original.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>System</th>
+<th>Main files</th>
+<th>Branch or commit</th>
+<th>Switch</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>From-scratch aim and firing</td>
+<td><code>FirstBot/LeashFiringAuthority.cs</code>; custom sight work</td>
+<td>73ff61d (2026-11-25), c4addd6 (2026-11-26)</td>
+<td>Superseded; no current switch recorded</td>
+</tr>
+<tr>
+<td>Option B aim</td>
+<td><code>FirstBot/Decision/Motor/ValveAimMotor.cs</code>, <code>FirstBot/LeashingNativeController.BAim.cs</code>; tests in <code>tests/BAim.Tests</code></td>
+<td>first commit 22f57b9 (2026-11-28); read at bb8d7f0</td>
+<td><code>N5_B_AIM=1</code>, default off</td>
+</tr>
+<tr>
+<td>Valve's native aim, used by CONTROL runs</td>
+<td><code>FirstBot/LeashingNativeController.NativeAim.cs</code>, <code>FirstBot/LeashAiGuard.cs</code></td>
+<td>bb8d7f0</td>
+<td><code>N5_LEASH_NATIVE_AIM=1</code></td>
+</tr>
+<tr>
+<td>Direct native aim adapter, run 184</td>
+<td><code>native/botcore/src/valve_aim.cpp</code>, <code>valve_aim.h</code>; test <code>native/botcore/tests/valve_aim_test.cpp</code></td>
+<td>commit e6db99f on branch <code>n1/native-bridge-3f7f431</code> (head bb8d7f0, 2026-11-30)</td>
+<td><code>N1_NATIVE_AIM=1</code> calls Valve's original; default off (source: that commit's native README)</td>
+</tr>
+<tr>
+<td>Native aim reconstruction</td>
+<td><code>native/botcore/src/aim_reconstruct_stage.cpp</code> and copied calculation helpers</td>
+<td>branch <code>n1/aim-reconstruct</code>, retained head <code>eac6877</code></td>
+<td><code>N1_AIM_RECONSTRUCT_COMPARE</code>, <code>N1_AIM_RECONSTRUCT_DRIVE</code> or <code>N1_AIM_RECONSTRUCT_OBSERVE</code>; distinct modes, default off</td>
+</tr>
+</tbody></table>
+</div><div><p><a href="diagrams/native-bridge-and-reconstruction.svg"><img src="diagrams/native-bridge-and-reconstruction.svg" alt="The direct native call and the separate reconstruction path"></a></p>
+</div><div><h2 id="where-the-work-got-to">Where the work got to</h2>
+</div><div><h3 id="from-scratch-aim">From-scratch aim</h3>
+</div><div><p>The first controller selected a point on the target’s body and fired only when the outgoing view ray reached it. Offline geometry checks passed, but the game exposed sight problems: trigger volumes blocked queries, friendly buildings passed an intended exclusion, and map annotations rejected view rays. Nearby enemies could consequently be missed before aiming began. These defects remained open in the last retained accounts.</p>
+</div><div><h3 id="option-b-valves-design-our-code">Option B: Valve’s design, our code</h3>
+</div><div><p>A teammate read Valve’s aim and described it; another implemented that description in C#. The motor aimed toward the upper body, turned at limited rates, waited through a reaction delay and applied a random shot offset. It also had deliberate differences from the reading, including incomplete threat and distance error scaling.</p>
+</div><div><p>Game tests exposed target classification errors, recoil feeding back into the view state, lost attack commands and overly frequent offset changes. Fixing those integration problems allowed our aim to participate in full games. Its accuracy against Valve’s aim in matched fights was never measured.</p>
+</div><div><h3 id="the-native-call-and-the-reconstruction">The native call and the reconstruction</h3>
+</div><div><p>The native adapter executed Valve’s original aim routine on our chosen targets. Its stationary, non-firing workload supported the binding and aim-point comparison. The separate reconstruction agreed on completed offline cases. Moving, firing gameplay with the copied aim remained unfinished.</p>
+</div><div><h2 id="run-table">Run table</h2>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Run or comparison</th>
+<th>Aim implementation and source</th>
+<th>What it provides for review</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>5, build 6868</td>
+<td>Valve aim with our utility/movement; <code>b3db599</code></td>
+<td>The attending developer described the hybrid as the first lifelike build.</td>
+</tr>
+<tr>
+<td>6, 7 and 7b</td>
+<td>From-scratch sight and firing checks</td>
+<td>Nearby enemies were missed; trigger layers, friendly filtering and map annotations affected sight queries.</td>
+</tr>
+<tr>
+<td>107 and 115, build 6882</td>
+<td>Option B</td>
+<td>Reaction/view handling and repeated random offsets exposed integration defects.</td>
+</tr>
+<tr>
+<td>109, 125, 127, 130 and 133</td>
+<td>Option B; later revision <code>5512499</code></td>
+<td>Full matches with our aim and inputs; no matched hit-rate measurement against Valve. Native pathing/tasks remained involved.</td>
+</tr>
+<tr>
+<td>134</td>
+<td>Option B demonstration, <code>5512499</code></td>
+<td>Stopped with an error before game end.</td>
+</tr>
+<tr>
+<td>184, build 6883</td>
+<td>Direct Valve call, <code>e6db99f</code></td>
+<td>Original routine ran with firing disabled; movement still used the scheduler.</td>
+</tr>
+<tr>
+<td>185 and 186, build 6883</td>
+<td>Pure-Valve aim benchmark</td>
+<td>Supported the same aim point; moving and firing differed from the stationary adapter workload.</td>
+</tr>
+<tr>
+<td>Offline comparisons</td>
+<td><code>n1/aim-reconstruct</code>, retained head <code>eac6877</code></td>
+<td>Selected helpers and completed update calls matched under the supplied cases.</td>
+</tr>
+</tbody></table>
+</div><div><h2 id="settings-and-fix-reference">Settings and fix reference</h2>
+</div><div><p>A <strong>convar</strong> is a named engine setting. A <strong>weapon cycle</strong> is the interval between shots. A <strong>view cone</strong> is the angular region in which firing is permitted. <strong>Start-solid</strong> means a collision query began inside a blocking volume. Distances below use the game’s world-coordinate units.</p>
+</div><div><h3 id="option-b-settings">Option B settings</h3>
+</div><div><p>All defaults are from <code>ValveAimProfile</code> in <code>ValveAimMotor.cs</code> at bb8d7f0. The source column repeats the code header (lines 15 to 22) and commit e7fc459, "Valve 6882 defaults documented by source". SUPPORTED, read in code. Nobody has measured whether these values reproduce Valve's in-game behavior.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Constant</th>
+<th>Default</th>
+<th>Meaning</th>
+<th>Source given in code</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>TurnRateDegrees</code></td>
+<td>15</td>
+<td>Pitch moves at most this many degrees per update</td>
+<td>Valve <code>m_flTurnRate</code>, run 109 parity work</td>
+</tr>
+<tr>
+<td><code>YawRateMultiplier</code></td>
+<td>10</td>
+<td>Yaw moves at most 10 × 15 degrees per second</td>
+<td>Valve's approach-angle call, run 109</td>
+</tr>
+<tr>
+<td><code>AimHeightFraction</code></td>
+<td>0.75</td>
+<td>Aim point is the target origin plus 0.75 of its eye height</td>
+<td>teammate description of Valve 6882</td>
+</tr>
+<tr>
+<td><code>HeroReactionSeconds</code></td>
+<td>0.75</td>
+<td>Delay before firing on a newly acquired hero; the view turns meanwhile</td>
+<td><code>citadel_bot_brain_enemy_reaction_time</code>, read live in run 105</td>
+</tr>
+<tr>
+<td><code>ShotErrorDegrees</code></td>
+<td>3</td>
+<td>Amplitude of the random per-shot offset applied to pitch and yaw</td>
+<td>medium <code>attack_enemies_inaccuracy</code> at default difficulty 1, read live in run 105</td>
+</tr>
+<tr>
+<td><code>NonHeroErrorDivisor</code></td>
+<td>6</td>
+<td>Shot error is divided by 6 against non-heroes</td>
+<td>teammate description</td>
+</tr>
+<tr>
+<td><code>FireConeDot</code></td>
+<td>0.9</td>
+<td>Attack is held only while the view lies inside this cone</td>
+<td>teammate description</td>
+</tr>
+<tr>
+<td><code>HeadChance</code></td>
+<td>0</td>
+<td>Chance of aiming at the eye instead</td>
+<td>build 6882 has no head roll, per the header</td>
+</tr>
+<tr>
+<td><code>LeadSeconds</code></td>
+<td>0</td>
+<td>No lead on moving targets</td>
+<td>build 6882 never reads target velocity, per the header</td>
+</tr>
+<tr>
+<td>Threat and distance error scales</td>
+<td>1</td>
+<td>Not implemented as separate values</td>
+<td>unauthored, never read (UNKNOWN in Valve)</td>
+</tr>
+</tbody></table>
+</div><div><p>The live settings were read on build 6880, while the motor header describes build 6882. Consistency between those builds was not established. Commit <code>e7fc459</code> attributes specific defaults to those live reads; some older comments still describe them as developer estimates.</p>
+</div><div><h3 id="changes-prompted-by-play">Changes prompted by play</h3>
+</div><div><p>All of these were fixed on 2026-11-28. The fixes are SUPPORTED by commit messages read by n2; the runs named in the code comments are SUPPORTED by those comments.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Commit</th>
+<th>Time</th>
+<th>Defect</th>
+<th>Effect before the fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>a6bbdd3, ef06a85</td>
+<td>04:44</td>
+<td>Attack bit was tied to the decision tick, not to the first input callback that consumed the intent</td>
+<td>Attack presses were often lost</td>
+</tr>
+<tr>
+<td>fef4d2d</td>
+<td>05:13</td>
+<td>Fire ray and aim ended at the target's feet</td>
+<td>Aim and sight checks used the wrong point</td>
+</tr>
+<tr>
+<td>4ce32ed</td>
+<td>05:27</td>
+<td>Base wrapper types made the hero and trooper checks always false</td>
+<td>Hero-specific reaction and error rules never applied</td>
+</tr>
+<tr>
+<td>ad8ee41</td>
+<td>05:40</td>
+<td>Pitch tracked the native eye angles, which include weapon punch</td>
+<td>Recoil fed back until the view reached its vertical limit of −89 degrees</td>
+</tr>
+<tr>
+<td>ce1480f (in-file comment)</td>
+<td>04:44</td>
+<td>View was frozen during the reaction delay</td>
+<td>Run 107 recorded 27 percent "OutsideFov" at the field-of-view gate</td>
+</tr>
+<tr>
+<td>9fce307</td>
+<td>07:12</td>
+<td>Shot offset re-rolled on almost every settled tick</td>
+<td>Run 115 showed the view shaking by ±3 degrees per tick and the fire gate lagging one tick</td>
+</tr>
+</tbody></table>
+</div><div><p>After 9fce307, the offset re-rolls only when the view has settled on the previous offset and a full weapon cycle has passed (<code>ValveAimMotor.cs</code> lines 80 to 92).</p>
+</div><div><h3 id="completed-matches">Completed matches</h3>
+</div><div><p>All five runs used Option B with our code moving, aiming and firing. The recorded AI switches were off on build 6882; native pathing and scheduler involvement were not removed, so this was not proof of a stopped native brain. Each reached the game’s normal ending in the retained run register.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Run</th>
+<th>Start (2026-11-28)</th>
+<th>Commit</th>
+<th>Winner and length</th>
+<th>AI guard readbacks off</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>109</td>
+<td>05:16</td>
+<td>84adc00</td>
+<td>Sapphire, 1,109 s</td>
+<td>224 of 224</td>
+</tr>
+<tr>
+<td>125</td>
+<td>09:54</td>
+<td>6d0eee5</td>
+<td>Sapphire, 1,340 s</td>
+<td>276 of 276</td>
+</tr>
+<tr>
+<td>127</td>
+<td>10:34</td>
+<td>b9562a5</td>
+<td>Amber, 1,286 s</td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>130</td>
+<td>11:11</td>
+<td>abb04cb</td>
+<td>Amber, 1,176 s</td>
+<td>238 of 238</td>
+</tr>
+<tr>
+<td>133</td>
+<td>12:31</td>
+<td>5512499</td>
+<td>Amber, 1,518 s (frozen demo build)</td>
+<td>not recorded</td>
+</tr>
+</tbody></table>
+</div><div><p>Run 134, the live attending-developer demonstration on the same frozen build as run 133, stopped with an error after 937 s without a game end (TESTED, retained run register). None of these runs measured hit rate, damage per shot or time on target against Valve's bots. Option B's combat accuracy is UNKNOWN.</p>
+</div><div><h3 id="sight-measurements">Sight measurements</h3>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Finding</th>
+<th>Run</th>
+<th>Figures</th>
+<th>Label</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Offline checks of the custom firing sight</td>
+<td>c4addd6</td>
+<td>339 model, 129 decision and 340 leash scoring checks, plus 11 leash-report tests, all passing; the note says they establish "classification and math, not successful native shots"</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>Few enemies admitted</td>
+<td>6</td>
+<td>Enemy troopers seen in 214 and 255 raw snapshots, nearest about 163 and 483 units, yet absent from the plan; 214,372 and 245,646 native traces; 269,267 and 404,871 calls cut by the trace quota; "neither the exact blocker nor a single sufficient behavioral fix can be established"</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>Trigger volumes in the mask (engine lesson EL001)</td>
+<td>7, 7b</td>
+<td>Run 7: 3,209 of 3,209 sampled traces started solid. Run 7b, 90 s window, after excluding trigger layers: 197 start-solid, 2,273 blocked, 532 clear, 293 target</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>Friendly filter (EL003)</td>
+<td>7b</td>
+<td>All 60 friendly Guardian shapes in the firing queries passed the friendly-team exclusion</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>Map markup (EL002)</td>
+<td>7b</td>
+<td>All 223 markup refusals were outgoing view rays; 155 map annotations identified</td>
+<td>SUPPORTED</td>
+</tr>
+</tbody></table>
+</div><div><h3 id="native-call-and-reconstruction-measurements">Native call and reconstruction measurements</h3>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Evidence</th>
+<th>Figures</th>
+<th>Label</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Three aim helpers against Valve's compiled code</td>
+<td>Equal bit for bit over 2,022,420 cases</td>
+<td>SUPPORTED (retained offline-comparison report)</td>
+</tr>
+<tr>
+<td>Rebuilt aim update</td>
+<td>197,838 of 197,838 completed calls equal</td>
+<td>SUPPORTED (same source)</td>
+</tr>
+<tr>
+<td>Direct call to Valve's original: run 184, commit e6db99f, bridge branch <code>n1/native-bridge-3f7f431</code></td>
+<td>600 s; Valve's aim routine called 402,889 times with no fault; yaw within 0.01 degrees of our target at the 90th percentile; server at half speed (0.50), cause inferred as console logging; bots stationary, firing disabled</td>
+<td>SUPPORTED (<a href="A3_valve_brain.md#run-table" data-document-number="A3">A3_ledger, runs 183–187</a>)</td>
+</tr>
+<tr>
+<td>Runs 185 and 186, pure-Valve benchmarks</td>
+<td>Valve's bots settle at 70.4 units of aim height against the bridge's 70.5; in motion, Valve's median yaw error is 2.2 degrees with 15.9 percent of samples settled</td>
+<td>SUPPORTED (<a href="A3_valve_brain.md#run-table" data-document-number="A3">A3_ledger, runs 183–187</a>)</td>
+</tr>
+</tbody></table>
+</div><div><p>Runs 185 and 186 compare moving, firing Valve bots with the stationary, non-firing bridge bots of run 184. They support agreement on the aim point only, not on tracking.</p>
+</div><div><p>Run 184 did not run the reconstructed aim calculation as the bot's aiming controller. It exercised Valve's original through our adapter; the first two rows above concern separate offline comparisons of our copied calculation.</p>
+</div><div><h3 id="remaining-questions">Remaining questions</h3>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Question</th>
+<th>Why it matters</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Does Option B hit as often as Valve's aim in the same fights?</td>
+<td>It is the only aim of our own that plays whole matches</td>
+<td>UNKNOWN; never measured</td>
+</tr>
+<tr>
+<td>What are Valve's threat and distance error scales?</td>
+<td>Option B sets both to 1</td>
+<td>UNKNOWN; never read</td>
+</tr>
+<tr>
+<td>Do the build-6880 convar reads hold for build 6882 and later?</td>
+<td>The defaults depend on them</td>
+<td>UNKNOWN</td>
+</tr>
+<tr>
+<td>Were the sight defects from runs 6 to 7b fully resolved?</td>
+<td>Any revived from-scratch aim depends on sight</td>
+<td>UNKNOWN; last records leave them open</td>
+</tr>
+<tr>
+<td>Do real bullets pass friendly buildings?</td>
+<td>It decides the correct friendly filter</td>
+<td>UNKNOWN</td>
+</tr>
+<tr>
+<td>Does the native reconstruction aim well while moving and firing?</td>
+<td>Its copied aim calculation has not driven a moving, firing match; run 184 called the original routine instead</td>
+<td>UNKNOWN; no such run</td>
+</tr>
+</tbody></table>
+</div><div><h3 id="reconstruction-modes">Reconstruction modes</h3>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Mode</th>
+<th>Who supplies the live angles?</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>N1_NATIVE_AIM</code></td>
+<td>Valve’s original routine</td>
+<td>Direct-call adapter experiment.</td>
+</tr>
+<tr>
+<td><code>N1_AIM_RECONSTRUCT_COMPARE</code></td>
+<td>The original; our copy computes a comparison</td>
+<td>Compare on captured context.</td>
+</tr>
+<tr>
+<td><code>N1_AIM_RECONSTRUCT_DRIVE</code></td>
+<td>The copied calculation within its supported slice</td>
+<td>Candidate drive path, not demonstrated through a full match.</td>
+</tr>
+<tr>
+<td><code>N1_AIM_RECONSTRUCT_OBSERVE</code></td>
+<td>Pure-Valve bot</td>
+<td>Instrumented observation path.</td>
+</tr>
+</tbody></table>
+</div><div><p>Compare and observe capture code includes native hooks. The retained source contains those paths; the previously held instrumented aim run did not occur.</p>
+</div><div><h2 id="navigation">Navigation</h2>
+</div><div><ol>
+<li><a href="D04_perception_reactive_utility_and_meta.md" data-document-number="04">D04_Previous: Perception, reactive utility and the meta</a></li>
+<li><a href="D00_00_README.md" data-document-number="00">D00_Contents</a></li>
+<li><a href="D06_movement_controller.md" data-document-number="06">D06_Next: Movement controller: versions and results</a></li>
+</ol>
+</div></main><nav class="pn" aria-hidden="true" aria-label="Bottom page navigation"><a class="pv" href="/D04_perception_reactive_utility_and_meta.md" data-document-number="04">D04_← Perception, reactive utility and the meta</a><a class="ct" href="/D00_00_README.md" data-document-number="00">D00_Contents</a><a class="nx" href="/D06_movement_controller.md" data-document-number="06">D06_Movement controller: versions and results →</a></nav>
+<script id="markdown-source" type="application/json">"**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)\n**Author:** /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15\n**Created:** 2026.12.03-17.15\n**Updated:** 2026.12.03-21.47\n**Purpose:** Explain aim controller: versions and results within the eight-page module edition.\n**Audience:** The attending developer.\n**PII Exposure:** 0\n**Machine Exposure:** 1 (scrubbed author root)\n\n```tags\nRM.doc.kind: chapter\nRM.lifecycle.stage: maintained\nRM.prov.author: n3 (Codex), consolidating the existing documentation under USER\u2019s eight-page instruction\nRM.prov.grounding: Existing project documentation, retained bot/code-r2 source and source history; attending developer\u2019s play review; no new game run\n```\n\n## Recap\n\nPerception supplies observations and admitted targets. Reactive utility chooses an action or target, and the execution modules carry it out. Native code is compiled machine code; a native adapter connects our code to selected Valve routines.\n\n**Evidence conventions.** TESTED identifies a measurement counted from a named game run by a team script. SUPPORTED identifies code, offline checks or retained reports. UNKNOWN identifies an unestablished result. The attending developer\u2019s play observations are qualitative judgments. This edition reorganizes the existing evidence; it adds no game tests.\n\n# Aim controller: versions and results\n\nAiming turns an intent such as \u201cattack that trooper\u201d into view angles and an attack command. **Pitch** is the up-and-down angle; **yaw** is left and right. Target admission, sight, reaction delay, aim-point selection and command delivery all affect the result.\n\n## What aiming involves\n\nAiming is the part of execution that turns a decision such as \"attack that trooper\" into the controls a player would use. The bot first **admits** a target, meaning it accepts that the target is real, visible and allowed. It then chooses an **aim point** on the target, turns its **view angles** toward that point at a limited rate, and presses **Attack** only once the view is close enough. **Pitch** is the up-and-down view angle and **yaw** the left-and-right one.\n\nA believable bot does not aim perfectly. Valve's bots add a deliberate **shot error**, a small random angle offset, and wait out a short **reaction time** after a new enemy appears before firing. These imperfections are designed. A bot that misses for other reasons, such as aiming at a target's feet or shaking its view, is broken rather than humanlike.\n\nAiming also depends on **sight**. Before firing, the bot asks the engine whether a straight line from its eye reaches the target. The engine answers these **trace** queries against collision shapes; a **trace mask** selects which collision layers count. Much of the early aim work was really sight work.\n\n## Aim version map\n\nThe first custom controller designed its own aim and sight checks. **Option B** was a later C# implementation based on a teammate\u2019s written reading of Valve\u2019s aim, with deliberate differences. The native adapter calls Valve\u2019s original compiled routine. The native reconstruction performs selected calculations in our C++ code and compares them with the original.\n\n| System | Main files | Branch or commit | Switch |\n|---|---|---|---|\n| From-scratch aim and firing | `FirstBot/LeashFiringAuthority.cs`; custom sight work | 73ff61d (2026-11-25), c4addd6 (2026-11-26) | Superseded; no current switch recorded |\n| Option B aim | `FirstBot/Decision/Motor/ValveAimMotor.cs`, `FirstBot/LeashingNativeController.BAim.cs`; tests in `tests/BAim.Tests` | first commit 22f57b9 (2026-11-28); read at bb8d7f0 | `N5_B_AIM=1`, default off |\n| Valve's native aim, used by CONTROL runs | `FirstBot/LeashingNativeController.NativeAim.cs`, `FirstBot/LeashAiGuard.cs` | bb8d7f0 | `N5_LEASH_NATIVE_AIM=1` |\n| Direct native aim adapter, run 184 | `native/botcore/src/valve_aim.cpp`, `valve_aim.h`; test `native/botcore/tests/valve_aim_test.cpp` | commit e6db99f on branch `n1/native-bridge-3f7f431` (head bb8d7f0, 2026-11-30) | `N1_NATIVE_AIM=1` calls Valve's original; default off (source: that commit's native README) |\n| Native aim reconstruction | `native/botcore/src/aim_reconstruct_stage.cpp` and copied calculation helpers | branch `n1/aim-reconstruct`, retained head `eac6877` | `N1_AIM_RECONSTRUCT_COMPARE`, `N1_AIM_RECONSTRUCT_DRIVE` or `N1_AIM_RECONSTRUCT_OBSERVE`; distinct modes, default off |\n\n\n\n[![The direct native call and the separate reconstruction path](diagrams/native-bridge-and-reconstruction.svg)](diagrams/native-bridge-and-reconstruction.svg)\n\n## Where the work got to\n\n### From-scratch aim\n\nThe first controller selected a point on the target\u2019s body and fired only when the outgoing view ray reached it. Offline geometry checks passed, but the game exposed sight problems: trigger volumes blocked queries, friendly buildings passed an intended exclusion, and map annotations rejected view rays. Nearby enemies could consequently be missed before aiming began. These defects remained open in the last retained accounts.\n\n### Option B: Valve\u2019s design, our code\n\nA teammate read Valve\u2019s aim and described it; another implemented that description in C#. The motor aimed toward the upper body, turned at limited rates, waited through a reaction delay and applied a random shot offset. It also had deliberate differences from the reading, including incomplete threat and distance error scaling.\n\nGame tests exposed target classification errors, recoil feeding back into the view state, lost attack commands and overly frequent offset changes. Fixing those integration problems allowed our aim to participate in full games. Its accuracy against Valve\u2019s aim in matched fights was never measured.\n\n### The native call and the reconstruction\n\nThe native adapter executed Valve\u2019s original aim routine on our chosen targets. Its stationary, non-firing workload supported the binding and aim-point comparison. The separate reconstruction agreed on completed offline cases. Moving, firing gameplay with the copied aim remained unfinished.\n\n## Run table\n\n| Run or comparison | Aim implementation and source | What it provides for review |\n|---|---|---|\n| 5, build 6868 | Valve aim with our utility/movement; `b3db599` | The attending developer described the hybrid as the first lifelike build. |\n| 6, 7 and 7b | From-scratch sight and firing checks | Nearby enemies were missed; trigger layers, friendly filtering and map annotations affected sight queries. |\n| 107 and 115, build 6882 | Option B | Reaction/view handling and repeated random offsets exposed integration defects. |\n| 109, 125, 127, 130 and 133 | Option B; later revision `5512499` | Full matches with our aim and inputs; no matched hit-rate measurement against Valve. Native pathing/tasks remained involved. |\n| 134 | Option B demonstration, `5512499` | Stopped with an error before game end. |\n| 184, build 6883 | Direct Valve call, `e6db99f` | Original routine ran with firing disabled; movement still used the scheduler. |\n| 185 and 186, build 6883 | Pure-Valve aim benchmark | Supported the same aim point; moving and firing differed from the stationary adapter workload. |\n| Offline comparisons | `n1/aim-reconstruct`, retained head `eac6877` | Selected helpers and completed update calls matched under the supplied cases. |\n\n## Settings and fix reference\n\nA **convar** is a named engine setting. A **weapon cycle** is the interval between shots. A **view cone** is the angular region in which firing is permitted. **Start-solid** means a collision query began inside a blocking volume. Distances below use the game\u2019s world-coordinate units.\n\n### Option B settings\n\nAll defaults are from `ValveAimProfile` in `ValveAimMotor.cs` at bb8d7f0. The source column repeats the code header (lines 15 to 22) and commit e7fc459, \"Valve 6882 defaults documented by source\". SUPPORTED, read in code. Nobody has measured whether these values reproduce Valve's in-game behavior.\n\n| Constant | Default | Meaning | Source given in code |\n|---|---|---|---|\n| `TurnRateDegrees` | 15 | Pitch moves at most this many degrees per update | Valve `m_flTurnRate`, run 109 parity work |\n| `YawRateMultiplier` | 10 | Yaw moves at most 10 \u00d7 15 degrees per second | Valve's approach-angle call, run 109 |\n| `AimHeightFraction` | 0.75 | Aim point is the target origin plus 0.75 of its eye height | teammate description of Valve 6882 |\n| `HeroReactionSeconds` | 0.75 | Delay before firing on a newly acquired hero; the view turns meanwhile | `citadel_bot_brain_enemy_reaction_time`, read live in run 105 |\n| `ShotErrorDegrees` | 3 | Amplitude of the random per-shot offset applied to pitch and yaw | medium `attack_enemies_inaccuracy` at default difficulty 1, read live in run 105 |\n| `NonHeroErrorDivisor` | 6 | Shot error is divided by 6 against non-heroes | teammate description |\n| `FireConeDot` | 0.9 | Attack is held only while the view lies inside this cone | teammate description |\n| `HeadChance` | 0 | Chance of aiming at the eye instead | build 6882 has no head roll, per the header |\n| `LeadSeconds` | 0 | No lead on moving targets | build 6882 never reads target velocity, per the header |\n| Threat and distance error scales | 1 | Not implemented as separate values | unauthored, never read (UNKNOWN in Valve) |\n\nThe live settings were read on build 6880, while the motor header describes build 6882. Consistency between those builds was not established. Commit `e7fc459` attributes specific defaults to those live reads; some older comments still describe them as developer estimates.\n\n### Changes prompted by play\n\nAll of these were fixed on 2026-11-28. The fixes are SUPPORTED by commit messages read by n2; the runs named in the code comments are SUPPORTED by those comments.\n\n| Commit | Time | Defect | Effect before the fix |\n|---|---|---|---|\n| a6bbdd3, ef06a85 | 04:44 | Attack bit was tied to the decision tick, not to the first input callback that consumed the intent | Attack presses were often lost |\n| fef4d2d | 05:13 | Fire ray and aim ended at the target's feet | Aim and sight checks used the wrong point |\n| 4ce32ed | 05:27 | Base wrapper types made the hero and trooper checks always false | Hero-specific reaction and error rules never applied |\n| ad8ee41 | 05:40 | Pitch tracked the native eye angles, which include weapon punch | Recoil fed back until the view reached its vertical limit of \u221289 degrees |\n| ce1480f (in-file comment) | 04:44 | View was frozen during the reaction delay | Run 107 recorded 27 percent \"OutsideFov\" at the field-of-view gate |\n| 9fce307 | 07:12 | Shot offset re-rolled on almost every settled tick | Run 115 showed the view shaking by \u00b13 degrees per tick and the fire gate lagging one tick |\n\nAfter 9fce307, the offset re-rolls only when the view has settled on the previous offset and a full weapon cycle has passed (`ValveAimMotor.cs` lines 80 to 92).\n\n### Completed matches\n\nAll five runs used Option B with our code moving, aiming and firing. The recorded AI switches were off on build 6882; native pathing and scheduler involvement were not removed, so this was not proof of a stopped native brain. Each reached the game\u2019s normal ending in the retained run register.\n\n| Run | Start (2026-11-28) | Commit | Winner and length | AI guard readbacks off |\n|---|---|---|---|---|\n| 109 | 05:16 | 84adc00 | Sapphire, 1,109 s | 224 of 224 |\n| 125 | 09:54 | 6d0eee5 | Sapphire, 1,340 s | 276 of 276 |\n| 127 | 10:34 | b9562a5 | Amber, 1,286 s | not recorded |\n| 130 | 11:11 | abb04cb | Amber, 1,176 s | 238 of 238 |\n| 133 | 12:31 | 5512499 | Amber, 1,518 s (frozen demo build) | not recorded |\n\nRun 134, the live attending-developer demonstration on the same frozen build as run 133, stopped with an error after 937 s without a game end (TESTED, retained run register). None of these runs measured hit rate, damage per shot or time on target against Valve's bots. Option B's combat accuracy is UNKNOWN.\n\n### Sight measurements\n\n| Finding | Run | Figures | Label |\n|---|---|---|---|\n| Offline checks of the custom firing sight | c4addd6 | 339 model, 129 decision and 340 leash scoring checks, plus 11 leash-report tests, all passing; the note says they establish \"classification and math, not successful native shots\" | SUPPORTED |\n| Few enemies admitted | 6 | Enemy troopers seen in 214 and 255 raw snapshots, nearest about 163 and 483 units, yet absent from the plan; 214,372 and 245,646 native traces; 269,267 and 404,871 calls cut by the trace quota; \"neither the exact blocker nor a single sufficient behavioral fix can be established\" | SUPPORTED |\n| Trigger volumes in the mask (engine lesson EL001) | 7, 7b | Run 7: 3,209 of 3,209 sampled traces started solid. Run 7b, 90 s window, after excluding trigger layers: 197 start-solid, 2,273 blocked, 532 clear, 293 target | TESTED |\n| Friendly filter (EL003) | 7b | All 60 friendly Guardian shapes in the firing queries passed the friendly-team exclusion | TESTED |\n| Map markup (EL002) | 7b | All 223 markup refusals were outgoing view rays; 155 map annotations identified | SUPPORTED |\n\n### Native call and reconstruction measurements\n\n| Evidence | Figures | Label |\n|---|---|---|\n| Three aim helpers against Valve's compiled code | Equal bit for bit over 2,022,420 cases | SUPPORTED (retained offline-comparison report) |\n| Rebuilt aim update | 197,838 of 197,838 completed calls equal | SUPPORTED (same source) |\n| Direct call to Valve's original: run 184, commit e6db99f, bridge branch `n1/native-bridge-3f7f431` | 600 s; Valve's aim routine called 402,889 times with no fault; yaw within 0.01 degrees of our target at the 90th percentile; server at half speed (0.50), cause inferred as console logging; bots stationary, firing disabled | SUPPORTED ([ledger, runs 183\u2013187](A3_valve_brain.md#run-table)) |\n| Runs 185 and 186, pure-Valve benchmarks | Valve's bots settle at 70.4 units of aim height against the bridge's 70.5; in motion, Valve's median yaw error is 2.2 degrees with 15.9 percent of samples settled | SUPPORTED ([ledger, runs 183\u2013187](A3_valve_brain.md#run-table)) |\n\nRuns 185 and 186 compare moving, firing Valve bots with the stationary, non-firing bridge bots of run 184. They support agreement on the aim point only, not on tracking.\n\nRun 184 did not run the reconstructed aim calculation as the bot's aiming controller. It exercised Valve's original through our adapter; the first two rows above concern separate offline comparisons of our copied calculation.\n\n### Remaining questions\n\n| Question | Why it matters | Status |\n|---|---|---|\n| Does Option B hit as often as Valve's aim in the same fights? | It is the only aim of our own that plays whole matches | UNKNOWN; never measured |\n| What are Valve's threat and distance error scales? | Option B sets both to 1 | UNKNOWN; never read |\n| Do the build-6880 convar reads hold for build 6882 and later? | The defaults depend on them | UNKNOWN |\n| Were the sight defects from runs 6 to 7b fully resolved? | Any revived from-scratch aim depends on sight | UNKNOWN; last records leave them open |\n| Do real bullets pass friendly buildings? | It decides the correct friendly filter | UNKNOWN |\n| Does the native reconstruction aim well while moving and firing? | Its copied aim calculation has not driven a moving, firing match; run 184 called the original routine instead | UNKNOWN; no such run |\n\n### Reconstruction modes\n\n| Mode | Who supplies the live angles? | Purpose |\n|---|---|---|\n| `N1_NATIVE_AIM` | Valve\u2019s original routine | Direct-call adapter experiment. |\n| `N1_AIM_RECONSTRUCT_COMPARE` | The original; our copy computes a comparison | Compare on captured context. |\n| `N1_AIM_RECONSTRUCT_DRIVE` | The copied calculation within its supported slice | Candidate drive path, not demonstrated through a full match. |\n| `N1_AIM_RECONSTRUCT_OBSERVE` | Pure-Valve bot | Instrumented observation path. |\n\nCompare and observe capture code includes native hooks. The retained source contains those paths; the previously held instrumented aim run did not occur.\n\n## Navigation\n\n1. [Previous: Perception, reactive utility and the meta](D04_perception_reactive_utility_and_meta.md)\n2. [Contents](D00_00_README.md)\n3. [Next: Movement controller: versions and results](D06_movement_controller.md)"</script>
+</body></html>

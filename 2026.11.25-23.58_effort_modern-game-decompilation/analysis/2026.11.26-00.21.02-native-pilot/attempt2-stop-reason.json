@@ -1,0 +1,5 @@
+{
+  "reason": "Requested three functions successfully exported by separate bounded headless project with exact instruction-set/byte match to canonical n8 disassembly. Whole-module auto-analysis remains unnecessary for this scoped pilot; stop it and preserve incomplete artifacts rather than leave background work running.",
+  "owned_java_pid": 3405994,
+  "action": "SIGTERM own whole-module analyzer; no claim of completed whole-module analysis"
+}

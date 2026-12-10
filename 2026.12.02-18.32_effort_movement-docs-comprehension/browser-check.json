@@ -1,0 +1,16 @@
+[
+  {
+    "document": "03",
+    "numbered": true,
+    "navigation": true,
+    "tables": 2,
+    "historical_movement_image": true
+  },
+  {
+    "document": "04",
+    "numbered": true,
+    "navigation": true,
+    "tables": 7,
+    "historical_movement_image": false
+  }
+]

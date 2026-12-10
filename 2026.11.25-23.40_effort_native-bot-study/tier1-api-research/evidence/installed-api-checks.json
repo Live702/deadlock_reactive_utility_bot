@@ -1,0 +1,88 @@
+{
+  "scope": "Public member metadata availability only; no native binding or effects",
+  "checks": [
+    {
+      "class": "Bots",
+      "requiredMethods": [
+        "Add",
+        "SetAiEnabled",
+        "get_AiEnabled",
+        "SetMoveInput",
+        "get_Brains"
+      ],
+      "allPresent": true
+    },
+    {
+      "class": "CAI_BaseNPC",
+      "requiredMethods": [
+        "SetEnemy",
+        "SetSchedule",
+        "SetState",
+        "MoveTo",
+        "Stop",
+        "get_Enemy",
+        "get_Schedule"
+      ],
+      "allPresent": true
+    },
+    {
+      "class": "CCitadelPlayerPawn",
+      "requiredMethods": [
+        "get_BotBrain",
+        "SetBotLane",
+        "get_BotDifficulty"
+      ],
+      "allPresent": true
+    },
+    {
+      "class": "CCitadelPlayerBotNPCBrain",
+      "requiredMethods": [
+        "ApplyMovement",
+        "get_Pawn"
+      ],
+      "allPresent": true
+    },
+    {
+      "class": "IDeadworksPlugin",
+      "requiredMethods": [
+        "OnNpcSelectSchedule",
+        "OnProcessUsercmds"
+      ],
+      "allPresent": true
+    },
+    {
+      "class": "CBaseEntity",
+      "requiredMethods": [
+        "AcceptInput"
+      ],
+      "allPresent": true
+    },
+    {
+      "class": "ConVar",
+      "requiredMethods": [
+        "Find",
+        "SetString",
+        "GetBool"
+      ],
+      "allPresent": true
+    },
+    {
+      "class": "Server",
+      "requiredMethods": [
+        "ExecuteCommand",
+        "ExecuteCommandAsPlayer"
+      ],
+      "allPresent": true
+    },
+    {
+      "class": "DeadworksManaged.Game.Schema+CBotDifficultyDefinition",
+      "publicSetters": 70,
+      "expectedFromSource": 70
+    },
+    {
+      "class": "DeadworksManaged.Game.Schema+CCitadelPlayerBotNPCBrainVData",
+      "publicSetters": 28,
+      "expectedFromSource": 28
+    }
+  ]
+}

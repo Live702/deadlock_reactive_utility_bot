@@ -1,0 +1,136 @@
+{
+  "created": "2026-11-26T05:08:13.074776",
+  "files": [
+    {
+      "path": "source/schema/CNPC_Boss_Tier3.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "e5c23480e499fbf09983edd0d286eabdd6f5d98b7002d33efddfb6e3710d3ede"
+    },
+    {
+      "path": "source/schema/CNPC_Boss_Tier3Core.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "89b64d17c4b2b9d602ecb78cfb02741f15b807f09bd57b39db28119a79cb1f0c"
+    },
+    {
+      "path": "source/schema/CNPC_Boss_Tier3VData.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "6c43327aca8da25152a6b8788bc15bd6d8fdc5abd283e1aad14e0500638ec55e"
+    },
+    {
+      "path": "source/schema/CNPC_Boss_Tier2.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "2ea957abd0a3bad5b4cb3f35cba83bce6191e27e5a07036925a4ffb77a04de73"
+    },
+    {
+      "path": "source/schema/CCitadel_Destroyable_Building.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "c4bf7085e3efb2171f56feddffe800295821c68570ee1c73520eb0c780e9b39b"
+    },
+    {
+      "path": "source/schema/CTriggerTier3Phase2Shield.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "fd10a73b0ba7ec1543a968b8508ef1d840ba9e660aa05ebfb72f436ba15616f1"
+    },
+    {
+      "path": "source/schema/CCitadel_Modifier_CanDamageTier3Phase2.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "b8428c559ae9aef7f735440b68964ea88b34087dc9ec9b65ff5b02926cd6ca0f"
+    },
+    {
+      "path": "source/schema/CCitadel_Modifier_Tier3BossInvuln.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "d23050480763bf4f7be29a7fe6c083c1144e5613d03bc73dfaf403ad79da651f"
+    },
+    {
+      "path": "source/schema/ETier3Phase_t.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "eb54f4cb9aa79febfb5739ccd47d1b798f8b1277a3638d0ed510f4f056794404"
+    },
+    {
+      "path": "source/schema/ETier3State_t.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "f1a753defefc692d2cf9fda973c1d587a26f6aede5e1db0f616e1f9049e72d88"
+    },
+    {
+      "path": "source/adapter/PhaseController.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "3114f6fc0dcb0187b7e8aedd7ee3f84a6f4c92ee420769940b221b83ad721bc1"
+    },
+    {
+      "path": "source/adapter/NativeTargetFacts.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "5ee529785e07060f6f2f626510befe14ad01893446f1e8db2eab5b6e4aad02e1"
+    },
+    {
+      "path": "source/adapter/NativeLeashObservation.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "0fe43eb18f05b409c9ba26b9ecfb9717d3a536fb2b2e0e25f3c954dcf85ed1e0"
+    },
+    {
+      "path": "source/adapter/NativeCandidateInventory.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "f680da7d3d92e87d14d579b4dd21fd4230c9243c9426391fb4ccf97b679978ee"
+    },
+    {
+      "path": "source/adapter/StructureIdentityInventory.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "66c10c96991604cc450ccc36f526b261f6e98e240f46f5938902e90b0cc11e2d"
+    },
+    {
+      "path": "source/adapter/LeashingNativeController.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "6766a1bf7753db72a3612e2bc73a712460cebf6f765c72af94c376bb817d2d96"
+    },
+    {
+      "path": "source/adapter/Model/StructureSupport.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "002e2f840fc0cc708fb00427319fcdb4367fa8978446abede66c8a8070ed46ec"
+    },
+    {
+      "path": "source/adapter/Decision/Positioning/StructureDanger.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "5eaba9801bcdc510f50a15ecd6ba3da94f217e85c208ebc78318f23dffd5247e"
+    },
+    {
+      "path": "source/api/CBaseEntity.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "a960cf36badb4911643aaaaf4128b2ab6fdc4501977eb6b7e703449edab971ff"
+    },
+    {
+      "path": "source/api/CAI_BaseNPC.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "654f773121d4235c29de978a03f09fcbd39bb466983761f8060a8711cee2e7fb"
+    },
+    {
+      "path": "source/api/GameRules.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "d0ebd5212ec61d51c7695fceef5a26b04effccbcb476dca99a89c009155416df"
+    },
+    {
+      "path": "source/api/ModifierState.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "7de7518353523738f69db894cbd4b5cdfd6b8b737a88b777f90fc74d5e32bdd9"
+    },
+    {
+      "path": "source/api/ModifierEvent.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "b2074536cbf76ba6d36ce79003b299c0726fa361af98f81c5ad415812660cdbf"
+    },
+    {
+      "path": "source/intake/2026.11.26-04.57.01_claude-command-2_3970431.md",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac lineage adapter/task intake; no live claim",
+      "sha256": "2a7588e45ce571d97116aa2baa27ff8574e518c0357e5981d2ea627eb4be5052"
+    },
+    {
+      "path": "authored-patron-properties.txt",
+      "source": "retained isolated6868 NPC/modifier VData subset; authored not live",
+      "sha256": "67f330a74f3fe891b31b63200b325dd378f6caa287b613090396cfd1fb6739cc"
+    },
+    {
+      "path": "public-objective-map.json",
+      "source": "retained isolated6868 static map extraction",
+      "sha256": "fe26201586d5febba52664c6cd6a9b4d33337da942fa06f0011a35a6851be3c2"
+    }
+  ],
+  "runtimeActions": "NONE"
+}

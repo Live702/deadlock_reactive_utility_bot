@@ -1,0 +1,43 @@
+// State diagram of the replica scheduler (ValveScheduler, src/Utility/ValveReplica/ValveScheduler.cs @3f7f431)
+// with the REPLICA_CONTROL order layer (FirstBot/ReplicaControl.cs). Transitions name the code that fires them.
+digraph S {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=11, nodesep=0.5, ranksep=0.55, labelloc=t, compound=true,
+         label="Replica scheduler state machine (ValveScheduler) and the control order it yields"];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a5568"];
+
+  init [shape=circle, label="", width=0.2, style=filled, fillcolor=black];
+  none [label="Current = None\n(new State per handle+life;\nReplicaControl.cs:69-72)"];
+  select [label="SELECT\nValveScheduleLadder.Select(facts)\nstrict first match, rules 01..18,\nfallback MOVE_WITHOUT_GOAL\n(ValveScheduleLadder.cs:47-79)", shape=diamond, style=filled, fillcolor="#e6f0ff", fontsize=9];
+  subgraph cluster_run {
+    label="Schedule running: task list from ValveSchedules.Tasks (ValveSchedules.cs:24-45)"; style="rounded,dashed"; color="#718096"; fontsize=10;
+    task [label="TASK i RUNNING\nstatus from host (ReplicaControl.Status, :174-189)\nor decoded PUSH_LANE semantics\n(ValveTaskSemantics.Status, ValveScheduler.cs:65-75)"];
+    idle [label="SCHED_BOT_IDLE / TASK_WAIT\ncompletes 2.0 s after task start\n(ValveScheduler.cs:92,117)"];
+  }
+  fail [label="SCHED_FAIL\n(no tasks)"];
+
+  init -> none;
+  none -> select [label="Tick: Current==None\ncause FirstSelection (:118)"];
+  select -> task [label="Begin(pick,now,rule) (:155)\nlatch +0x1720 set by rule 08,\ncleared by rule 12 (:135)"];
+  select -> idle [label="pick = BOT_IDLE\n(rules 02,03,04,07)"];
+  task -> task [label="Complete, not last task:\nTaskIndex++ (:124)\nONLY when Tick runs, see note"];
+  task -> select [label="last task Complete -> Completed (:128-129)\nor interrupt mask & conditions != 0\n-> Interrupted (:120)"];
+  idle -> select [label="IdleWait2s (:129)\nor Interrupt:Reevaluate"];
+  task -> fail [label="status Failed -> Begin(Fail) (:131)\n(host Failed: refusal or 120 s timeout,\nnever overwritten by decode, :114)"];
+  fail -> select [label="next Tick: AfterFail (:119)"];
+
+  note [shape=note, style=filled, fillcolor="#fffbea", fontsize=9, label="Host gating under REPLICA_CONTROL (ReplicaControl.cs:155-164, NativeBrainObserver.cs:789,866):\nTick runs only on frames where WouldEnd (:144-154) is true. WouldEnd is true on a non-last task only if\nN5_REPLICA_ARRIVAL_COMPLETES (CollapseCompletedTasks) or N5_REPLICA_YIELD_ENDS (HostCompleteEndsSchedule) applies;\nwithout them a multi-task schedule never advances past task 0. Both flags were ON in run 183 (config receipt).\nConditions under control: ZiplineUsable and HoldingIdol only; Reevaluate is forced false (ReplicaControl.cs:167-168,195)."];
+
+  subgraph cluster_order {
+    label="Order layer: ValveControlPlan.Plan (ValveControlPlan.cs:19-35) maps the selected schedule to one order"; style="rounded"; color="#2b6cb0"; fontsize=10;
+    move [label="MOVE (goal)\nPUSH_LANE with hosted PushGoal,\nRETREAT_WALK with Home centroid", fillcolor="#dcfce7"];
+    hold [label="HOLD (no travel)\nNone, BOT_IDLE,\nWAIT_FOR_REEVALUATE, FAIL", fillcolor="#fef9c3"];
+    yield [label="YIELD (Valve keeps control)\nMOVE_WITHOUT_GOAL, DEFEND_BASE, USE_ABILITY,\nZIPLINING, RETREAT_ZIPLINE, idol, ... or unhosted goal", fillcolor="#fee2e2"];
+  }
+  select -> move  [style=dashed, color="#2b6cb0", label="Plan"];
+  select -> hold  [style=dashed, color="#2b6cb0"];
+  select -> yield [style=dashed, color="#2b6cb0"];
+  move -> task  [style=dotted, label="Complete: pawn within 100 u (3-D) or adapter Arrived (flag);\nFailed: NativeRefused or 120 s (ReplicaControl.cs:177-185)"];
+  hold -> task  [style=dotted, label="Complete after 2.0 s (HoldRecheckSeconds)"];
+  yield -> task [style=dotted, label="Complete after 2.0 s, RandomFloat(1,2) s for MOVE_WITHOUT_GOAL\n(ReplicaWait.cs), or when Valve's native schedule name changes (:187-188)"];
+}

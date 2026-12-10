@@ -1,0 +1,23 @@
+{
+  "checked": "2026-11-26T04:58:24.720476",
+  "reference": "2026.11.25-20.37_effort_reactive-utility-architecture/architecture/2026.11.26-04.46_spec_side-camp-utility-and-survival.md",
+  "sha256": "6ba91136b1f07717d33ddb2e3c9ce16aaec4dd68be60a6f34d6fbd9691a9b295",
+  "localLinksChecked": 19,
+  "sourceHashesChecked": 35,
+  "governingReferenceHashes": 8,
+  "checks": [
+    "task1-6 covered",
+    "all local links/source hashes",
+    "active neutral HP producer gap identified",
+    "Sinners gun-immunity/retaliation separated from normal camp DPS",
+    "static map roster not runtime occupancy",
+    "synthetic finish-health arithmetic checked:354vs204;88vs212",
+    "explicit B9-vs-older-soft-exit precedence for n2 review",
+    "no numeric margin attributed as literal USER value",
+    "incidental-neutral escape survival monitor across activities and later MidBoss same-projection boundary explicit",
+    "n2 04.51 soft-risk ruling: hard-cancel proposal withdrawn, finite hot-stove-class cost/selector ownership retained"
+  ],
+  "runtimeActions": "NONE",
+  "codeChanges": "NONE; source copies and documentation only",
+  "issues": []
+}

@@ -1,0 +1,331 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:metabot:historical-replay-extraction-v1",
+  "title": "Historical replay extraction v1",
+  "description": "Derived evidence only. Full historical scoring inputs remain UNCOVERED. UTF8 envelope hashes cover uncompressed payload bytes. Raw row bytes and exact IEEE754 bits are retained; null is not known zero. Candidate-header Target is selected-focus evidence, never a losing option target. R/S/W/A retain source-defined scope; no policy filling.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/decision"
+    },
+    {
+      "$ref": "#/$defs/event"
+    },
+    {
+      "$ref": "#/$defs/missing"
+    }
+  ],
+  "$defs": {
+    "row": {
+      "type": "object",
+      "required": [
+        "type",
+        "typeCode",
+        "reserved",
+        "sequence",
+        "decision",
+        "belief",
+        "tick",
+        "actor",
+        "controller",
+        "life",
+        "actionEpoch",
+        "featureSchema",
+        "elapsedMs",
+        "target",
+        "kind",
+        "candidate",
+        "total",
+        "recorded",
+        "selected",
+        "reason",
+        "validMask",
+        "approximateMask",
+        "profile",
+        "timeAnchor",
+        "flags",
+        "gameTime",
+        "score",
+        "logProbability",
+        "goalX",
+        "goalY",
+        "goalZ",
+        "param0",
+        "param1",
+        "headerFloatBits",
+        "featureBits",
+        "features",
+        "rawRowBase64"
+      ],
+      "properties": {
+        "tick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "actor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "controller": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "life": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "actionEpoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "target": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "validMask": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "approximateMask": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "profile": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "timeAnchor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "decision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "belief": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "features": {
+          "type": "array",
+          "minItems": 32,
+          "maxItems": 32,
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "featureBits": {
+          "type": "array",
+          "minItems": 32,
+          "maxItems": 32,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "rawRowBase64": {
+          "type": "string",
+          "contentEncoding": "base64"
+        },
+        "featureSchema": {
+          "const": 1
+        },
+        "typeCode": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        }
+      }
+    },
+    "key": {
+      "type": "object",
+      "required": [
+        "run",
+        "actor",
+        "life",
+        "tick",
+        "phase",
+        "ordinal",
+        "decision",
+        "sequence"
+      ],
+      "properties": {
+        "run": {
+          "enum": [
+            43,
+            44,
+            45,
+            46,
+            47,
+            48
+          ]
+        },
+        "actor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "life": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "tick": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "plan-end",
+            "UNOBSERVED"
+          ]
+        },
+        "ordinal": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "decision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "sequence": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": [
+        "schema",
+        "key",
+        "recordedEnd",
+        "activityScorePackets",
+        "optionKeys",
+        "coverage",
+        "duplicateCandidates"
+      ],
+      "properties": {
+        "schema": {
+          "const": "historical-replay-extraction-v1"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "recordedEnd": {
+          "$ref": "#/$defs/row"
+        },
+        "activityScorePackets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/row"
+          }
+        },
+        "coverage": {
+          "type": "object",
+          "required": [
+            "fullDynamicInput",
+            "typedScoreMetadata",
+            "scorePackets",
+            "optionTargetKeys",
+            "incumbent",
+            "narrowSelector",
+            "prohibited"
+          ],
+          "properties": {
+            "fullDynamicInput": {
+              "const": "UNCOVERED"
+            },
+            "typedScoreMetadata": {
+              "const": "UNCOVERED"
+            },
+            "incumbent": {
+              "const": "UNCOVERED"
+            }
+          }
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "schema",
+        "event"
+      ],
+      "properties": {
+        "schema": {
+          "const": "historical-replay-extraction-v1"
+        },
+        "event": {
+          "enum": [
+            "trace-row",
+            "trace-counters",
+            "verified-envelope",
+            "diagnostic"
+          ]
+        },
+        "row": {
+          "$ref": "#/$defs/row"
+        }
+      }
+    },
+    "missing": {
+      "type": "object",
+      "required": [
+        "schema",
+        "key",
+        "coverage",
+        "reason"
+      ],
+      "properties": {
+        "schema": {
+          "const": "historical-replay-extraction-v1"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "coverage": {
+          "const": "UNCOVERED"
+        }
+      }
+    }
+  }
+}

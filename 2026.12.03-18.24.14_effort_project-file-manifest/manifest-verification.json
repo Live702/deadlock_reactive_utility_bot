@@ -1,0 +1,406 @@
+{
+  "chapter": "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15/D01_alphalisk_and_fab.md",
+  "records": [
+    {
+      "scope": "packaged source records",
+      "path": "D18_00_README.md",
+      "purpose": "Indexes the preserved intent and clarification records, so a requirement can be traced to its original wording.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged source records",
+      "path": "D61_2026-11-25-20-32_user-thinking_why-reactive-utility.md",
+      "purpose": "Explains why the bot should compare useful actions dynamically.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged source records",
+      "path": "D67_2026-11-26-17-35_user-thinking_modular-bot-architecture.md",
+      "purpose": "Defines the separation between perception, reactive utility, movement and aim.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged source records",
+      "path": "D75_2026-11-27-14-42_user-thinking_deadlock-phase-meta-fab.md",
+      "purpose": "Preserves the readable phase-meta flow and its refinements.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged source records",
+      "path": "D78_2026-11-28-03-55_user-thinking_ci-option-b-homebrew-brain-mvp.md",
+      "purpose": "Records the constrained bot baseline and intended ownership of player decisions.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged source records",
+      "path": "D79_2026-11-28-12-52_user-thinking_valve-brain-replica.md",
+      "purpose": "Records the direction to reconstruct Valve\u2019s brain and check the copy against it.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged source records",
+      "path": "D52_2026-11-30-13-58_user-thinking_valve-code-yes-brain-benchmark-only.md",
+      "purpose": "Distinguishes reuse of Valve\u2019s execution code from leaving its autonomous decisions active.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged design records",
+      "path": "D26_01_system-architecture.md",
+      "purpose": "Maps the historical process, runtime, modules and their interfaces.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged design records",
+      "path": "D24_00a_brain-off-movement.md",
+      "purpose": "Traces the movement call paths and their state and scheduler dependencies.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged design records",
+      "path": "D25_00b_brain-off-aim-fire-abilities-purchases.md",
+      "purpose": "Studies the native aim, fire, ability and buying entry points and dependencies.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged design records",
+      "path": "D28_03_interfaces-and-interop.md",
+      "purpose": "Documents how the managed plugin reaches native game code and fields.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged design records",
+      "path": "D30_05_replica-side-by-side.md",
+      "purpose": "Sets Valve\u2019s mechanisms beside the replica and identifies what each historical control path actually owned.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged implementation",
+      "path": "CODE_MAP-r4.md",
+      "purpose": "Locates implementation families and retained branches across the source repository.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged implementation",
+      "path": "code-r2/docs/2026.11.26-18.39_session_step1-contracts-host.md",
+      "purpose": "Records preparation of the shared contracts and host boundary.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged implementation",
+      "path": "code-r2/docs/2026.11.26-18.48_session_step3-4-perception-preparation.md",
+      "purpose": "Records the fire-ray and shared-range extraction, preserving which checks were offline and which runtime checks remained.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged implementation",
+      "path": "code-r2/src/Contracts/Types.cs",
+      "purpose": "Defines typed observations, intents and execution outcomes exchanged between modules.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged implementation",
+      "path": "code-r2/FirstBot/Model/Perception.cs",
+      "purpose": "Defines the retained observation and admitted-policy input models.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged implementation",
+      "path": "code-r2/src/Utility/OneValueUnitPolicy.cs",
+      "purpose": "Implements the shared activity-value model used by the utility work.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged implementation",
+      "path": "code-r2/FirstBot/Decision/Motor/ValveAimMotor.cs",
+      "purpose": "Implements the model-based C# aim controller.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged implementation",
+      "path": "code-r2/FirstBot/GlobalNav.cs",
+      "purpose": "Contains the custom route-query and following work.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged implementation",
+      "path": "code-r2/FirstBot/Decision/Motor/GoalDelegationAdapter.cs",
+      "purpose": "Delivers goals and controls request timing when Valve carries out movement.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "code-r2/tests/TargetChoice.Tests/OneValueUnitTests.cs",
+      "purpose": "Provides controlled examples of activity-value comparisons.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "code-r2/tests/BAim.Tests/ValveAimMotorTests.cs",
+      "purpose": "Checks the aim motor\u2019s specified calculation and state behavior.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "code-r2/tests/ExecutorIndependence/ExecutorIndependence.csproj",
+      "purpose": "Defines checks around the movement/decision boundary.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "runs/manifest.json",
+      "purpose": "Indexes the packaged earlier run artifacts.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "runs/run177",
+      "purpose": "Contains an earlier replica-control run used to investigate repeated retreat behavior.",
+      "exists": true,
+      "directory": true
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "runs/run180",
+      "purpose": "Contains a partial control attempt, including its early-stop context.",
+      "exists": true,
+      "directory": true
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "runs/run182",
+      "purpose": "Contains the more fully scored later control comparison.",
+      "exists": true,
+      "directory": true
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "runs-r2/README-r3.md",
+      "purpose": "Explains the available run archives and distinguishes control experiments from later observation runs.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "runs-r2/run187/scorecard.txt",
+      "purpose": "Records the retained integrity/speed assessment for the movement-copy observer run.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "runs-r2/run187/attempt/plan.json",
+      "purpose": "Identifies the intended run-187 configuration.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "runs-r2/run187/logs/diagnostics.log.gz",
+      "purpose": "Preserves the compressed observations from that run.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "setup-r2/builds.json",
+      "purpose": "Lists required and observed game/tool versions, with their source status.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "setup-r2/setup-agent.py",
+      "purpose": "Checks the local environment and prints preparation steps.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "packaged tests and evidence",
+      "path": "setup-r2/SETUP-AGENT.md",
+      "purpose": "Explains environment preparation and the unavailable historical-build dependencies.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original development workspace",
+      "path": "command/global/CLAUDE.md",
+      "purpose": "Defines the project agents\u2019 work, review, file and coordination flows.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original development workspace",
+      "path": "command/instances/instances.md",
+      "purpose": "Maps agent identities to their roles and sessions.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original development workspace",
+      "path": "command/workspaces/workspaces.md",
+      "purpose": "Records which working copies are assigned to which work.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original development workspace",
+      "path": "bot/tickets/2026.11.22-19.28_spec_tickets-and-sprints.md",
+      "purpose": "Defines the local ticket fields, state folders, sprint records and review process.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original development workspace",
+      "path": "bot/tickets/done/001_server-copy-runs-deadworks.md",
+      "purpose": "A concrete ticket for establishing the isolated Deadworks server environment.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original development workspace",
+      "path": "bot/tickets/done/003_world-state-snapshot-log.md",
+      "purpose": "A concrete ticket for producing the world-state observation log.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original development workspace",
+      "path": "bot/tickets/sprints/01_sprint.md",
+      "purpose": "Records the first environment/observation work batch, its intent, rulings and outcomes.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original development workspace",
+      "path": "bot/tickets/2026.11.26-03.21_reference_jank-triage-ledger.md",
+      "purpose": "Groups observed erratic movement symptoms and their investigation.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original development workspace",
+      "path": "bot/tickets/2026.11.26-05.26_reference_overnight-run-ledger.md",
+      "purpose": "Collects the early run history used during development.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/mailbox/to-codex",
+      "purpose": "Receives addressed messages for the Codex side of the project.",
+      "exists": true,
+      "directory": true
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/mailbox/to-claude",
+      "purpose": "Receives addressed messages for the Claude side.",
+      "exists": true,
+      "directory": true
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/mailbox/status",
+      "purpose": "Stores the agents\u2019 current activity notes.",
+      "exists": true,
+      "directory": true
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/mailbox/archive",
+      "purpose": "Retains handled messages for later inspection.",
+      "exists": true,
+      "directory": true
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/mailbox/logs/mailbox.log",
+      "purpose": "Records mailbox activity.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/scripts/send.sh",
+      "purpose": "Writes an addressed message with sender, subject, date and body.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/scripts/poll.sh",
+      "purpose": "Lists unread messages for an agent to handle.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/scripts/watch.sh",
+      "purpose": "Waits for incoming mail so the surrounding agent harness can resume work.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/scripts/archive.sh",
+      "purpose": "Moves handled messages into the archive.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/scripts/status.sh",
+      "purpose": "Updates the activity note used to coordinate work.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/scripts/await.sh",
+      "purpose": "Waits for incoming mail, a shared tick or a timeout before returning control to the agent harness.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/scripts/tick.sh",
+      "purpose": "Writes the shared clock marker used by the coordination loop.",
+      "exists": true,
+      "directory": false
+    },
+    {
+      "scope": "original project mailbox",
+      "path": "command/scripts/heartbeat.sh",
+      "purpose": "Writes an agent liveness entry so a silent process can be noticed.",
+      "exists": true,
+      "directory": false
+    }
+  ],
+  "count": 57,
+  "scope": "Actual files in the bot package, shared framework and original project workspace; no new narrative pages."
+}

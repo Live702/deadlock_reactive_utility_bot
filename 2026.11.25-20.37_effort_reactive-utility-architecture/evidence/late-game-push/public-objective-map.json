@@ -1,0 +1,245 @@
+{
+  "scope": "static authored identities/geometry, not dynamic health/phase/occupants",
+  "entities": [
+    {
+      "classname": "npc_boss_tier3",
+      "targetname": "",
+      "origin": "[ 1280.0, 8048.0, 632.0 ]",
+      "teamnumber": "3",
+      "lanenum": "3",
+      "building_health": null,
+      "subclass_name": "alt_npc_boss_tier3",
+      "hammeruniqueid": "14781:625"
+    },
+    {
+      "classname": "npc_boss_tier3",
+      "targetname": "",
+      "origin": "[ -1280.0, -8034.0, 632.0 ]",
+      "teamnumber": "2",
+      "lanenum": "3",
+      "building_health": null,
+      "subclass_name": "npc_boss_tier3",
+      "hammeruniqueid": "14781:612"
+    },
+    {
+      "classname": "destroyable_building",
+      "targetname": "[PR#]amber_t3_generator_purple",
+      "origin": "[ 299.0, -7535.0, 980.0 ]",
+      "teamnumber": "2",
+      "lanenum": "6",
+      "building_health": "8000",
+      "subclass_name": null,
+      "hammeruniqueid": "14781:1040"
+    },
+    {
+      "classname": "npc_boss_tier2",
+      "targetname": "[PR#]combine_t2_boss_yellow",
+      "origin": "[ -5416.0, 5024.0, 432.0 ]",
+      "teamnumber": "3",
+      "lanenum": "1",
+      "building_health": null,
+      "subclass_name": "alt_npc_boss_tier2_weak",
+      "hammeruniqueid": "14781:1085"
+    },
+    {
+      "classname": "npc_boss_tier2",
+      "targetname": "[PR#]combine_t2_boss_purple",
+      "origin": "[ 6443.934082, 4776.374512, 376.0 ]",
+      "teamnumber": "3",
+      "lanenum": "6",
+      "building_health": null,
+      "subclass_name": "alt_npc_boss_tier2_weak",
+      "hammeruniqueid": "14781:1088"
+    },
+    {
+      "classname": "npc_boss_tier2",
+      "targetname": "[PR#]rebels_t2_boss_purple",
+      "origin": "[ 5628.0, -5060.0, 400.0 ]",
+      "teamnumber": "2",
+      "lanenum": "6",
+      "building_health": null,
+      "subclass_name": "npc_boss_tier2_weak",
+      "hammeruniqueid": "14781:1089"
+    },
+    {
+      "classname": "npc_boss_tier2",
+      "targetname": "[PR#]rebels_t2_boss_yellow",
+      "origin": "[ -6272.0, -4736.0, 384.0 ]",
+      "teamnumber": "2",
+      "lanenum": "1",
+      "building_health": null,
+      "subclass_name": "npc_boss_tier2_weak",
+      "hammeruniqueid": "14781:1092"
+    },
+    {
+      "classname": "npc_boss_tier2",
+      "targetname": "[PR#]rebels_t2_boss_blue",
+      "origin": "[ -1288.0, -3472.0, 376.0 ]",
+      "teamnumber": "2",
+      "lanenum": "4",
+      "building_health": null,
+      "subclass_name": "npc_boss_tier2",
+      "hammeruniqueid": "14781:1211"
+    },
+    {
+      "classname": "npc_boss_tier2",
+      "targetname": "[PR#]combine_t2_boss_blue",
+      "origin": "[ 1288.000244, 3472.0, 376.0 ]",
+      "teamnumber": "3",
+      "lanenum": "4",
+      "building_health": null,
+      "subclass_name": "alt_npc_boss_tier2",
+      "hammeruniqueid": "14781:1216"
+    },
+    {
+      "classname": "npc_barrack_boss",
+      "targetname": "[PR#]rebels_watcher_blue",
+      "origin": "[ -1072.0, -5454.189941, 640.841003 ]",
+      "teamnumber": "2",
+      "lanenum": "4",
+      "building_health": null,
+      "subclass_name": "npc_barrack_boss_amber",
+      "hammeruniqueid": "14781:2016"
+    },
+    {
+      "classname": "npc_barrack_boss",
+      "targetname": "[PR#]rebels_watcher_blue",
+      "origin": "[ -1488.0, -5458.688965, 640.841248 ]",
+      "teamnumber": "2",
+      "lanenum": "4",
+      "building_health": null,
+      "subclass_name": "npc_barrack_boss_amber",
+      "hammeruniqueid": "14781:2017"
+    },
+    {
+      "classname": "npc_barrack_boss",
+      "targetname": "[PR#]rebels_watcher_purple",
+      "origin": "[ 480.0, -6756.0, 641.151978 ]",
+      "teamnumber": "2",
+      "lanenum": "6",
+      "building_health": null,
+      "subclass_name": "npc_barrack_boss_amber",
+      "hammeruniqueid": "14781:2018"
+    },
+    {
+      "classname": "npc_barrack_boss",
+      "targetname": "[PR#]rebels_watcher_purple",
+      "origin": "[ 479.999878, -6396.0, 641.161987 ]",
+      "teamnumber": "2",
+      "lanenum": "6",
+      "building_health": null,
+      "subclass_name": "npc_barrack_boss_amber",
+      "hammeruniqueid": "14781:2019"
+    },
+    {
+      "classname": "npc_barrack_boss",
+      "targetname": "[PR#]rebels_watcher_yellow",
+      "origin": "[ -3040.0, -6396.0, 641.161987 ]",
+      "teamnumber": "2",
+      "lanenum": "1",
+      "building_health": null,
+      "subclass_name": "npc_barrack_boss_amber",
+      "hammeruniqueid": "14781:2020"
+    },
+    {
+      "classname": "npc_barrack_boss",
+      "targetname": "[PR#]rebels_watcher_yellow",
+      "origin": "[ -3040.0, -6756.0, 641.151978 ]",
+      "teamnumber": "2",
+      "lanenum": "1",
+      "building_health": null,
+      "subclass_name": "npc_barrack_boss_amber",
+      "hammeruniqueid": "14781:2021"
+    },
+    {
+      "classname": "npc_barrack_boss",
+      "targetname": "[PR#]combine_watcher_blue",
+      "origin": "[ 1496.0, 5454.0, 640.0 ]",
+      "teamnumber": "3",
+      "lanenum": "4",
+      "building_health": null,
+      "subclass_name": "npc_barrack_boss_sapphire",
+      "hammeruniqueid": "14781:2024"
+    },
+    {
+      "classname": "npc_barrack_boss",
+      "targetname": "[PR#]combine_watcher_blue",
+      "origin": "[ 1064.0, 5454.0, 640.0 ]",
+      "teamnumber": "3",
+      "lanenum": "4",
+      "building_health": null,
+      "subclass_name": "npc_barrack_boss_sapphire",
+      "hammeruniqueid": "14781:2025"
+    },
+    {
+      "classname": "npc_barrack_boss",
+      "targetname": "[PR#]combine_watcher_yellow",
+      "origin": "[ -480.0, 6396.0, 640.0 ]",
+      "teamnumber": "3",
+      "lanenum": "1",
+      "building_health": null,
+      "subclass_name": "npc_barrack_boss_sapphire",
+      "hammeruniqueid": "14781:2028"
+    },
+    {
+      "classname": "npc_barrack_boss",
+      "targetname": "[PR#]combine_watcher_yellow",
+      "origin": "[ -480.0, 6788.0, 640.0 ]",
+      "teamnumber": "3",
+      "lanenum": "1",
+      "building_health": null,
+      "subclass_name": "npc_barrack_boss_sapphire",
+      "hammeruniqueid": "14781:2029"
+    },
+    {
+      "classname": "destroyable_building",
+      "targetname": "[PR#]sapphire_t3_generator_purple",
+      "origin": "[ 2816.0, 7536.0, 1000.0 ]",
+      "teamnumber": "3",
+      "lanenum": "6",
+      "building_health": "8000",
+      "subclass_name": null,
+      "hammeruniqueid": "14781:3178"
+    },
+    {
+      "classname": "destroyable_building",
+      "targetname": "[PR#]sapphire_t3_generator_yellow",
+      "origin": "[ -256.0, 7536.0, 1000.0 ]",
+      "teamnumber": "3",
+      "lanenum": "1",
+      "building_health": "8000",
+      "subclass_name": null,
+      "hammeruniqueid": "14781:3179"
+    },
+    {
+      "classname": "npc_barrack_boss",
+      "targetname": "[PR#]combine_watcher_purple",
+      "origin": "[ 3040.0, 6396.0, 640.0 ]",
+      "teamnumber": "3",
+      "lanenum": "6",
+      "building_health": null,
+      "subclass_name": "npc_barrack_boss_sapphire",
+      "hammeruniqueid": "14781:3233"
+    },
+    {
+      "classname": "npc_barrack_boss",
+      "targetname": "[PR#]combine_watcher_purple",
+      "origin": "[ 3040.0, 6788.0, 640.0 ]",
+      "teamnumber": "3",
+      "lanenum": "6",
+      "building_health": null,
+      "subclass_name": "npc_barrack_boss_sapphire",
+      "hammeruniqueid": "14781:3234"
+    },
+    {
+      "classname": "destroyable_building",
+      "targetname": "[PR#]amber_t3_generator_yellow",
+      "origin": "[ -2859.0, -7535.0, 980.0 ]",
+      "teamnumber": "2",
+      "lanenum": "1",
+      "building_health": "8000",
+      "subclass_name": null,
+      "hammeruniqueid": "14781:3266"
+    }
+  ]
+}

@@ -1,0 +1,384 @@
+{
+  "scope": "Retained scored candidates only. Hold admitted inputs, snap results, field/net/travel/commitment costs fixed; replace reference attraction only. Not a full controller replay or native motion proof.",
+  "sourceCommit": "c0e6ad875e9817d475419e593138fb26f564c42a",
+  "guardian": [
+    -8192,
+    -1856,
+    248.03143
+  ],
+  "guardianBoundsSource": "twelve-scale-a-2026.11.26-09.00.53-evidence-completions.jsonl.diagnostics.log; same map/class, separate native run; yaw90, local [-40,-40,0]..[40,40,220]",
+  "rows": [
+    {
+      "sourceLog": "bot/logs/run27-2026.11.26-08.39.18-evidence-completions.jsonl.diagnostics.log",
+      "marker": "N5_POSITION_VALUE",
+      "actor": 493488843,
+      "life": 1,
+      "tick": 28754,
+      "purpose": 0,
+      "frontKnown": false,
+      "standoff": 500,
+      "hysteresis": 0.1,
+      "selfPosition": {
+        "x": -8222.094,
+        "y": -1924.375,
+        "z": 248.0625
+      },
+      "originalWinner": 8,
+      "originalKeptIncumbent": false,
+      "fullRetainedRowCanonicalSha256": "203ccd51d9c3feff07a308751c6a8359d5e342690ca2b5f8b89683b8399a54ac",
+      "candidates": [
+        {
+          "id": 0,
+          "point": {
+            "x": -8222.02,
+            "y": -1924.3008,
+            "z": 252.81342
+          },
+          "score": 5.243036
+        },
+        {
+          "id": 1,
+          "point": {
+            "x": -8198.837,
+            "y": -1928.483,
+            "z": 251.24979
+          },
+          "score": 5.3906126
+        },
+        {
+          "id": 2,
+          "point": {
+            "x": -8162.4185,
+            "y": -2420.3118,
+            "z": 259.24982
+          },
+          "score": 2.813695
+        },
+        {
+          "id": 3,
+          "point": {
+            "x": -8217.532,
+            "y": -2034.7872,
+            "z": 254.46967
+          },
+          "score": 4.3824873
+        },
+        {
+          "id": 4,
+          "point": {
+            "x": -8180.041,
+            "y": -1822.0784,
+            "z": 251.24979
+          },
+          "score": 5.710785
+        },
+        {
+          "id": 5,
+          "point": {
+            "x": -7993.795,
+            "y": -1630.9294,
+            "z": 251.24979
+          },
+          "score": 4.254012
+        },
+        {
+          "id": 6,
+          "point": {
+            "x": -8569.494,
+            "y": -3072.9888,
+            "z": 275.24963
+          },
+          "score": 0.8007687
+        },
+        {
+          "id": 8,
+          "point": {
+            "x": -8184.1206,
+            "y": -1845.1702,
+            "z": 251.24979
+          },
+          "score": 5.8615985
+        }
+      ]
+    },
+    {
+      "sourceLog": "bot/logs/run27-2026.11.26-08.39.18-evidence-completions.jsonl.diagnostics.log",
+      "marker": "N5_POSITION_VALUE",
+      "actor": 493488843,
+      "life": 1,
+      "tick": 28871,
+      "purpose": 0,
+      "frontKnown": false,
+      "standoff": 500,
+      "hysteresis": 0.1,
+      "selfPosition": {
+        "x": -8222.094,
+        "y": -1924.375,
+        "z": 248.0625
+      },
+      "originalWinner": 8,
+      "originalKeptIncumbent": false,
+      "fullRetainedRowCanonicalSha256": "74f712560a19898cb4d71f2a113d97ec4555b2f5968f654eead0e11d35d38a2a",
+      "candidates": [
+        {
+          "id": 0,
+          "point": {
+            "x": -8222.02,
+            "y": -1924.3008,
+            "z": 252.81342
+          },
+          "score": 5.249903
+        },
+        {
+          "id": 1,
+          "point": {
+            "x": -8198.837,
+            "y": -1928.483,
+            "z": 251.24979
+          },
+          "score": 5.39748
+        },
+        {
+          "id": 2,
+          "point": {
+            "x": -8162.4185,
+            "y": -2420.3118,
+            "z": 259.24982
+          },
+          "score": 2.8205621
+        },
+        {
+          "id": 3,
+          "point": {
+            "x": -8217.532,
+            "y": -2034.7872,
+            "z": 254.46967
+          },
+          "score": 4.389354
+        },
+        {
+          "id": 4,
+          "point": {
+            "x": -8180.041,
+            "y": -1822.0784,
+            "z": 251.24979
+          },
+          "score": 5.7176523
+        },
+        {
+          "id": 5,
+          "point": {
+            "x": -7993.795,
+            "y": -1630.9294,
+            "z": 251.24979
+          },
+          "score": 4.254012
+        },
+        {
+          "id": 6,
+          "point": {
+            "x": -8569.494,
+            "y": -3072.9888,
+            "z": 275.24963
+          },
+          "score": 0.8007687
+        },
+        {
+          "id": 8,
+          "point": {
+            "x": -8184.1206,
+            "y": -1845.1702,
+            "z": 251.24979
+          },
+          "score": 5.868466
+        }
+      ]
+    },
+    {
+      "sourceLog": "bot/logs/run27r-2026.11.26-08.51.24-evidence-completions.jsonl.diagnostics.log",
+      "marker": "N5_POSITION_VALUE",
+      "actor": 3118926539,
+      "life": 1,
+      "tick": 5589,
+      "purpose": 0,
+      "frontKnown": false,
+      "standoff": 500,
+      "hysteresis": 0.1,
+      "selfPosition": {
+        "x": -8220.75,
+        "y": -1924.9375,
+        "z": 248.03125
+      },
+      "originalWinner": 8,
+      "originalKeptIncumbent": true,
+      "fullRetainedRowCanonicalSha256": "f42664f9d206bf327430a5c4d15fa63a0c6656dbcc67182b931dd42333ec4373",
+      "candidates": [
+        {
+          "id": 0,
+          "point": {
+            "x": -8220.675,
+            "y": -1924.8629,
+            "z": 252.8012
+          },
+          "score": 5.1544223
+        },
+        {
+          "id": 1,
+          "point": {
+            "x": -8198.893,
+            "y": -1928.7985,
+            "z": 251.24979
+          },
+          "score": 5.3302517
+        },
+        {
+          "id": 2,
+          "point": {
+            "x": -8162.3286,
+            "y": -2420.897,
+            "z": 259.24982
+          },
+          "score": 2.8019233
+        },
+        {
+          "id": 3,
+          "point": {
+            "x": -8217.588,
+            "y": -2035.1025,
+            "z": 254.47543
+          },
+          "score": 4.3486543
+        },
+        {
+          "id": 4,
+          "point": {
+            "x": -8180.097,
+            "y": -1822.3938,
+            "z": 251.24979
+          },
+          "score": 5.727224
+        },
+        {
+          "id": 5,
+          "point": {
+            "x": -7994.335,
+            "y": -1631.1743,
+            "z": 251.24979
+          },
+          "score": 4.2450376
+        },
+        {
+          "id": 6,
+          "point": {
+            "x": -8567.742,
+            "y": -3073.6743,
+            "z": 275.24963
+          },
+          "score": 0.79827785
+        },
+        {
+          "id": 8,
+          "point": {
+            "x": -8179.182,
+            "y": -1817.2107,
+            "z": 251.24979
+          },
+          "score": 5.70137
+        }
+      ]
+    },
+    {
+      "sourceLog": "bot/logs/run27r-2026.11.26-08.51.24-evidence-completions.jsonl.diagnostics.log",
+      "marker": "N5_POSITION_VALUE",
+      "actor": 3118926539,
+      "life": 1,
+      "tick": 5706,
+      "purpose": 0,
+      "frontKnown": false,
+      "standoff": 500,
+      "hysteresis": 0.1,
+      "selfPosition": {
+        "x": -8220.75,
+        "y": -1924.9375,
+        "z": 248.03125
+      },
+      "originalWinner": 8,
+      "originalKeptIncumbent": true,
+      "fullRetainedRowCanonicalSha256": "b259c0ce5ecc7136be8373d74c31edf829f91424b16e48379752aa09155a9550",
+      "candidates": [
+        {
+          "id": 0,
+          "point": {
+            "x": -8220.675,
+            "y": -1924.8629,
+            "z": 252.8012
+          },
+          "score": 5.1544223
+        },
+        {
+          "id": 1,
+          "point": {
+            "x": -8198.893,
+            "y": -1928.7985,
+            "z": 251.24979
+          },
+          "score": 5.3302517
+        },
+        {
+          "id": 2,
+          "point": {
+            "x": -8162.3286,
+            "y": -2420.897,
+            "z": 259.24982
+          },
+          "score": 2.8019233
+        },
+        {
+          "id": 3,
+          "point": {
+            "x": -8217.588,
+            "y": -2035.1025,
+            "z": 254.47543
+          },
+          "score": 4.3486543
+        },
+        {
+          "id": 4,
+          "point": {
+            "x": -8180.097,
+            "y": -1822.3938,
+            "z": 251.24979
+          },
+          "score": 5.727224
+        },
+        {
+          "id": 5,
+          "point": {
+            "x": -7994.335,
+            "y": -1631.1743,
+            "z": 251.24979
+          },
+          "score": 4.251905
+        },
+        {
+          "id": 6,
+          "point": {
+            "x": -8567.742,
+            "y": -3073.6743,
+            "z": 275.24963
+          },
+          "score": 0.79827785
+        },
+        {
+          "id": 8,
+          "point": {
+            "x": -8179.182,
+            "y": -1817.2107,
+            "z": 251.24979
+          },
+          "score": 5.70137
+        }
+      ]
+    }
+  ]
+}

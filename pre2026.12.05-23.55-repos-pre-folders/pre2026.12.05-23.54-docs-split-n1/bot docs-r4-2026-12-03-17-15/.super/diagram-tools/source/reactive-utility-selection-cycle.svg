@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760" viewBox="0 0 1000 760" role="img" aria-labelledby="title description"><title id="title">How the meta becomes a reactive decision</title><desc id="description">Intended selection model • concrete scores and candidate rules vary by implementation version</desc><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8" fill="#34445c"/></marker></defs><style>text{font-family:Arial,Helvetica,sans-serif;fill:#182438;font-size:18px}.title{font-size:25px;font-weight:700}.sub{font-size:15px;fill:#526078}.label{font-size:15px;fill:#34445c;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}.head{font-size:19px;font-weight:700}.note{font-size:16px}</style><rect width="100%" height="100%" fill="#fff"/>
+<text x="500" y="34" class="title" text-anchor="middle">How the meta becomes a reactive decision</text>
+<text x="500" y="62" class="sub" text-anchor="middle">Intended selection model • concrete scores and candidate rules vary by implementation version</text>
+<rect x="35" y="110" width="300" height="115" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="185.0" y="139" class="head" text-anchor="middle">Meta and match phase</text>
+<text x="185.0" y="168" class="" text-anchor="middle">Which actions and locations</text>
+<text x="185.0" y="191" class="" text-anchor="middle">are available now?</text>
+<rect x="665" y="110" width="300" height="115" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="815.0" y="139" class="head" text-anchor="middle">Perceived situation</text>
+<text x="815.0" y="168" class="" text-anchor="middle">Waves, enemies, allies,</text>
+<text x="815.0" y="191" class="" text-anchor="middle">health and objectives</text>
+<rect x="350" y="300" width="300" height="110" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="500.0" y="329" class="head" text-anchor="middle">Concrete candidates</text>
+<text x="500.0" y="358" class="" text-anchor="middle">An action with a target or location</text>
+<text x="500.0" y="381" class="" text-anchor="middle">for example, catch this wave</text>
+<polyline points="185,225 185,265 420,265 420,300" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="300" y="250" class="label" text-anchor="middle">eligibility rules</text>
+<polyline points="815,225 815,265 580,265 580,300" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="718" y="250" class="label" text-anchor="middle">relevant opportunities</text>
+<rect x="350" y="470" width="300" height="110" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="500.0" y="499" class="head" text-anchor="middle">One shared scoring model</text>
+<text x="500.0" y="528" class="" text-anchor="middle">Compare value, travel and safety</text>
+<text x="500.0" y="551" class="" text-anchor="middle">across the available candidates</text>
+<polyline points="500,410 500,470" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="500" y="448" class="label" text-anchor="middle">candidates + situation</text>
+<rect x="35" y="620" width="300" height="100" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="185.0" y="649" class="head" text-anchor="middle">Execution</text>
+<text x="185.0" y="678" class="" text-anchor="middle">Carry out the selected intent</text>
+<text x="185.0" y="701" class="" text-anchor="middle">through movement and aim</text>
+<rect x="665" y="620" width="300" height="100" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="815.0" y="649" class="head" text-anchor="middle">Continue or reconsider</text>
+<text x="815.0" y="678" class="" text-anchor="middle">Use new observations and state</text>
+<text x="815.0" y="701" class="" text-anchor="middle">to retain or change the action</text>
+<polyline points="350,525 185,525 185,620" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="206" y="505" class="label" text-anchor="middle">selected intent</text>
+<polyline points="335,670 665,670" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="500" y="651" class="label" text-anchor="middle">action feedback</text>
+<polyline points="815,620 980,620 980,165 965,165" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="914" y="445" class="label" text-anchor="middle">observe again</text>
+<text x="500" y="744" class="note" text-anchor="middle">Oscillation means repeated unnecessary switching; retaining useful state helps avoid it.</text>
+</svg>

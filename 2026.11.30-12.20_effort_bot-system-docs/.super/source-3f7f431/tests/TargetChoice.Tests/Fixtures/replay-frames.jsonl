@@ -1,0 +1,6 @@
+{"actor":7,"tick":100,"time":1.5,"team":2,"lane":1,"alive":true,"health":900,"maxHealth":1000,"schedule":"SCHED_BOT_PUSH_LANE","task":0,"enemy":null,"source":"fixture"}
+{"actor":7,"tick":164,"time":2.5,"team":2,"lane":1,"alive":true,"health":900,"maxHealth":1000,"schedule":"SCHED_BOT_PUSH_LANE","task":1,"enemy":null,"source":"fixture"}
+{"actor":7,"tick":228,"time":3.5,"team":2,"lane":1,"alive":true,"health":150,"maxHealth":1000,"schedule":"SCHED_BOT_RETREAT_WALK","task":0,"enemy":null,"distanceToHome2D":5000,"source":"fixture"}
+{"actor":7,"tick":292,"time":4.5,"team":2,"lane":1,"alive":true,"health":150,"maxHealth":1000,"schedule":"SCHED_FORCED_GO","task":0,"enemy":null,"source":"fixture"}
+{"actor":7,"tick":356,"time":5.5,"team":2,"lane":1,"alive":false,"health":0,"maxHealth":1000,"schedule":null,"task":null,"enemy":null,"source":"fixture"}
+{"actor":7,"tick":420,"time":6.5,"team":2,"lane":1,"alive":true,"health":1000,"maxHealth":1000,"schedule":"SCHED_BOT_PUSH_LANE","task":0,"enemy":null,"source":"fixture"}

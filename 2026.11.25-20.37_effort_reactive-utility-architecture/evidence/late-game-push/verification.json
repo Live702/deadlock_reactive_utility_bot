@@ -1,0 +1,20 @@
+{
+  "checked": "2026-11-26T05:11:43.998743",
+  "reference": "2026.11.25-20.37_effort_reactive-utility-architecture/architecture/2026.11.26-05.08_spec_late-game-push-utility.md",
+  "sha256": "b65fbdec1f081ca84deb13b2c5d3c0fe87d2edac5464f8cddd1824c806d78902",
+  "sourceHashesChecked": 26,
+  "localLinksChecked": 20,
+  "runtimeActions": "NONE",
+  "codeChanges": "NONE",
+  "checks": [
+    "soft phase/utility/lifecycle and no locked sequence",
+    "typed stage enum/source availability separated from actual mechanics",
+    "Guardian-only planner and phase producer gaps explicit",
+    "exact enemy-trigger count not a policy feature",
+    "USER pit threshold/ref-team not promoted as verified engine rule",
+    "normal gun scope vs phase/core proof Unknown",
+    "winner read-only and no phase1/harness fake completion",
+    "detectors/DEBT/closed paths/performance present"
+  ],
+  "issues": []
+}

@@ -1,0 +1,28 @@
+// Run harness as actually used for run 183: build -> bundle -> swap -> launch -> observe -> restore -> score.
+// File:line references are relative to the project root R unless prefixed S: (source snapshot).
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.3, ranksep=0.5, labelloc=t,
+         label="Run harness (run 183): what happens outside the game process"];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=9];
+  edge  [fontname="Helvetica", fontsize=8.5, color="#4a5568"];
+
+  build  [label="1 Build\ndotnet build FirstBot.csproj\nembeds N5BuildTip (git HEAD)\nS:FirstBot/FirstBot.csproj:34-43"];
+  bundle [label="2 Bundle dir\n_scratch/n5c-run92-bundle/\nbundle-3f7f431-6883 (9 files)\nhow built: not found"];
+  plan   [label="3 Plan + HOLD checks\nattempt-.../plan.json\npaired-runs.py:137-191"];
+  swap   [label="4 Swap in\nbot\\server -> parked\nbot-6883\\server -> bot\\server\nfixed-server-swap-6883.py:241-274\n(files hashed: 0)"];
+  copy   [label="5 Copy bundle into\nmanaged\\plugins (backup first)\npaired_profile.py:74-86"];
+  guard  [label="6 Guards\nfirewall rule, DNS, TLS chain,\nRIPEstat Valve prefixes\nassert-runtime.ps1"];
+  launch [label="7 Popen deadworks.exe\n+ N5_* env, journal paths\nruntime-settled.py:466"];
+  game   [label="8 Game process\nplugins add 12 bots, play;\nquit at N5_RUN_SECONDS or\nnative game end (FirstBot.cs:376-398)", fillcolor="#f0fff4"];
+  watch  [label="Observers during run\nstdout tee thread, ~1 s socket/\nprocess poll (observed gaps 3.8-6.1 s),\nAI-guard staleness watchdog"];
+  restore[label="9 Restore\nplugins from backup,\nreverse renames\nfixed-server-swap-6883.py:276-314"];
+  score  [label="10 Score / check\nnative-farming-evidence.py,\nS:scripts/*.py on journals"];
+  logs   [label="bot\\logs\\run183-*  (21 files)\nbot\\demos\\run183-*\\recording.dem", shape=folder, fillcolor="#edf2f7"];
+
+  build -> bundle -> plan -> swap -> copy -> guard -> launch -> game -> restore -> score;
+  launch -> watch [style=dashed];
+  watch -> game [style=dashed, label="stop on policy\nviolation"];
+  game -> logs [label="journals"];
+  watch -> logs [label="manifest, sockets"];
+  score -> logs [dir=back, label="reads"];
+}

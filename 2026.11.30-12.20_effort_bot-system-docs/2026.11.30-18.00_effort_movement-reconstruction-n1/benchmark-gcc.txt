@@ -1,0 +1,8 @@
+GCC g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0 -O2 -ffp-contract=off, commit 639bcb9
+cases 1000000: direction 250000, UpdateMovement 250000, ground step 250000, climb step 250000
+UpdateMovement exits: convar=7540 bit44=6036 pawn-not-alive=7036 gate=16136 zero-direction=14047 axes=199205 fault=0
+direction sources (UpdateMovement): path=140023 zipline=27683 velocity=27177 away-from-enemy=9176 facing=9193
+traversal=23867 mantle: none=231986 ground=7238 timer=4967 ready=5809
+ground advanced=148133 climb advanced=38384 climb timer set=58299
+MXCSR at end 0x1fb3
+OK: every compared field bit-identical

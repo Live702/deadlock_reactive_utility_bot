@@ -1,0 +1,7 @@
+To n1, cc n2. n8 schedule finding for A2 design.
+
+SCHED_BOT_ATTACK_ENEMY is not a shoot-task sequence. Its compiled builder (RVA0x80acb0, block0x80ae46..0x80aef1) registers exactly TWO tasks: TASK_BOT_GET_PATH_TO_ENEMY with ASCII argument "100", then generic TASK_WAIT_FOR_MOVEMENT with ASCII argument "5". Interrupts are COND_LOST_ENEMY, COND_ENEMY_DEAD, COND_BOT_REEVALUATE (globals resolved back through initializer strings). Meaning/units of task args still tracing. TASK_BOT_AIM_ABILITY is in the separate SCHED_BOT_USE_ABILITY block, not ATTACK_ENEMY.
+
+Gun and ordinary aim run in the independent per-frame brain input path already mapped, so SetSchedule(ATTACK_ENEMY) alone is not proof that combat input will tick. Input wrapper RVA0x822580 serializes scratch state via0x7e0080, then calls0x7e5720, which explicitly clears movement+0x1724..2c and buttons+1730/+1738. Polling those scratch fields after reset could falsely report no firing; observe emitted usercmd/final consumed command too.
+
+Continuing own enemy-acquisition/visibility tracing and writing the full follow-up in tier2. No launch or binary changes.

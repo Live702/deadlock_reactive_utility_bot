@@ -1,0 +1,147 @@
+Picked up JAVA_TOOL_OPTIONS: -Duser.home="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile" -Djava.io.tmpdir="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/tmp"
+Picked up JAVA_TOOL_OPTIONS: -Duser.home="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile" -Djava.io.tmpdir="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/tmp"
+Picked up JAVA_TOOL_OPTIONS: -Duser.home="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile" -Djava.io.tmpdir="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/tmp"
+Picked up JAVA_TOOL_OPTIONS: -Duser.home="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile" -Djava.io.tmpdir="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/tmp"
+openjdk version "25.0.5.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/{username}/tools/ghidra-12.2/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/headless.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile/config/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (1361 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt (UnixSystemTrustKeyStoreUtil)  
+INFO  Loaded 120 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+INFO  Loaded 117 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+INFO  Starting cache cleanup: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile/cache/ghidra/fscache2 (FileCacheMaintenanceDaemon)  
+INFO  Finished cache cleanup, estimated storage used: 0 (FileCacheMaintenanceDaemon)  
+INFO  Headless startup complete (3221 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BSim/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PDB/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/DATA/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Swift/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/8051/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Base/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/PIC/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/JVM/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Opening existing project: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/projects/NativeBotBounded (HeadlessAnalyzer)  
+INFO  Opening project: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/projects/NativeBotBounded (HeadlessProject)  
+INFO  REPORT: Processing project file: /server.dll (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: SeedGraphBodies.java '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/functions.tsv'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts/SeedGraphBodies.java (HeadlessAnalyzer)  
+INFO  SeedGraphBodies.java> SEEDED 0x831f50 PhysicsSimulate body=[[180831f50, 180832721]] signature=undefined FUN_180831f50(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x822580 InputOrchestration body=[[180822580, 180822813]] signature=void __fastcall FUN_180822580(pointer object_address, float frame_argument) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x82f4a0 CombatDecision body=[[18082f4a0, 18082fa40]] signature=undefined FUN_18082f4a0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x84c450 AimUpdate body=[[18084c450, 18084cd56]] signature=void __fastcall FUN_18084c450(pointer object_address, float frame_argument) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x8036d0 DifficultyAimError body=[[1808036d0, 180803e19]] signature=undefined FUN_1808036d0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x830af0 GunGate body=[[180830af0, 180830f09]] signature=undefined FUN_180830af0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x7e0080 SerializeInput body=[[1807e0080, 1807e05da]] signature=undefined FUN_1807e0080(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x7e5720 ResetScratch body=[[1807e5720, 1807e594b]] signature=undefined FUN_1807e5720(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x609830 GatherConditions body=[[180609830, 180609cac]] signature=undefined FUN_180609830(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x60a310 InheritedSensesDispatch body=[[18060a310, 18060a320]] signature=undefined FUN_18060a310(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xd42b40 PerformSensing body=[[180d42b40, 180d42ce6]] signature=undefined FUN_180d42b40(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xd3d0b0 CachedRadialQuery body=[[180d3d0b0, 180d3d676]] signature=undefined FUN_180d3d0b0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xc45b60 SpatialQuery body=[[180c45b60, 180c45c58]] signature=undefined FUN_180c45b60(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xc39800 LOSModeDispatch body=[[180c39800, 180c39903]] signature=undefined FUN_180c39800(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xd3fa20 NPCRecordRefreshDispatch body=[[180d3fa20, 180d3fc9e]] signature=undefined FUN_180d3fa20(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xd4d920 EnemyRecordRefresh body=[[180d4d920, 180d4db95]] signature=undefined FUN_180d4d920(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xd46120 EnemyRecordCleanup body=[[180d46120, 180d46281]] signature=undefined FUN_180d46120(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x5e1970 ChooseEnemy body=[[1805e1970, 1805e2258]] signature=undefined FUN_1805e1970(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xd49fa0 EnemyDecision body=[[180d49fa0, 180d4a029]] signature=undefined FUN_180d49fa0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xd2b430 BestEnemy body=[[180d2b430, 180d2b5da]] signature=undefined FUN_180d2b430(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xd35440 CandidateCollector body=[[180d35440, 180d356d9]] signature=undefined FUN_180d35440(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x7ffdb0 IntegerPriorityWrapper body=[[1807ffdb0, 1807fff83]] signature=undefined FUN_1807ffdb0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x7ff430 TargetPriority body=[[1807ff430, 1807ffda0]] signature=float __fastcall FUN_1807ff430(pointer object_address, uint candidate_handle) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xd48580 VisiblePreferenceSelector body=[[180d48580, 180d48612]] signature=undefined FUN_180d48580(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x6127e0 SetEnemy body=[[1806127e0, 180612a33]] signature=undefined FUN_1806127e0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x62c4c0 EnemyServicesSetter body=[[18062c4c0, 18062c7ab]] signature=undefined FUN_18062c4c0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x5f2cd0 GetNewSchedule body=[[1805f2cd0, 1805f2e4b]] signature=undefined FUN_1805f2cd0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x6edc90 GetScheduleOfType body=[[1806edc90, 1806edd31]] signature=undefined FUN_1806edc90(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x6f6eb0 SetSchedule body=[[1806f6eb0, 1806f6faf]] signature=undefined FUN_1806f6eb0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x83f970 BrainScheduleSelection body=[[18083f970, 18083fbca]] signature=undefined FUN_18083f970(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x80acb0 BotScheduleDefinitions body=[[18080acb0, 18080b76e]] signature=undefined FUN_18080acb0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x7aabd0 PathToEnemyTask body=[[1807aabd0, 1807aad41]] signature=undefined FUN_1807aabd0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x848cc0 PathTaskHelper body=[[180848cc0, 180848e6d]] signature=undefined FUN_180848cc0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x82fa50 MovementInput body=[[18082fa50, 180830100]] signature=undefined FUN_18082fa50(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x803e20 AimTargetSource body=[[180803e20, 180803fa4]] signature=undefined FUN_180803e20(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x844540 AimEnemyPredicate body=[[180844540, 1808446bc]] signature=undefined FUN_180844540(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x7faa30 OrbTargetSubstitution body=[[1807faa30, 1807faf3f]] signature=undefined FUN_1807faa30(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x804160 EnemyChangeElapsed body=[[180804160, 1808041f7]] signature=undefined FUN_180804160(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xc39e20 GunVisibilityRoot body=[[180c39e20, 180c39e30]] signature=undefined FUN_180c39e20(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xc39910 VisibilitySamples body=[[180c39910, 180c39e19]] signature=undefined FUN_180c39910(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0xc39670 VisibilityTrace body=[[180c39670, 180c397f1]] signature=undefined FUN_180c39670(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x82ec80 AbilityCandidate body=[[18082ec80, 18082f492]] signature=undefined FUN_18082ec80(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x830430 ParryGate body=[[180830430, 180830ae3]] signature=undefined FUN_180830430(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x830110 MeleeGate body=[[180830110, 180830429]] signature=undefined FUN_180830110(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x830f10 ReloadGate body=[[180830f10, 1808311b0]] signature=undefined FUN_180830f10(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x8311c0 CombatMovementAction body=[[1808311c0, 180831368]] signature=undefined FUN_1808311c0(void) (GhidraScript)  
+INFO  REPORT: Execute script: ExportGraph.java '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/functions.tsv' '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/exports'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts/ExportGraph.java (HeadlessAnalyzer)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x831f50 PhysicsSimulate completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x822580 InputOrchestration completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x82f4a0 CombatDecision completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x84c450 AimUpdate completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x8036d0 DifficultyAimError completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x830af0 GunGate completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x7e0080 SerializeInput completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x7e5720 ResetScratch completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x609830 GatherConditions completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x60a310 InheritedSensesDispatch completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xd42b40 PerformSensing completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xd3d0b0 CachedRadialQuery completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xc45b60 SpatialQuery completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xc39800 LOSModeDispatch completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xd3fa20 NPCRecordRefreshDispatch completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xd4d920 EnemyRecordRefresh completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xd46120 EnemyRecordCleanup completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x5e1970 ChooseEnemy completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xd49fa0 EnemyDecision completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xd2b430 BestEnemy completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xd35440 CandidateCollector completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x7ffdb0 IntegerPriorityWrapper completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x7ff430 TargetPriority completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xd48580 VisiblePreferenceSelector completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x6127e0 SetEnemy completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x62c4c0 EnemyServicesSetter completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x5f2cd0 GetNewSchedule completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x6edc90 GetScheduleOfType completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x6f6eb0 SetSchedule completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x83f970 BrainScheduleSelection completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x80acb0 BotScheduleDefinitions completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x7aabd0 PathToEnemyTask completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x848cc0 PathTaskHelper completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x82fa50 MovementInput completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x803e20 AimTargetSource completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x844540 AimEnemyPredicate completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x7faa30 OrbTargetSubstitution completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x804160 EnemyChangeElapsed completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xc39e20 GunVisibilityRoot completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xc39910 VisibilitySamples completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0xc39670 VisibilityTrace completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x82ec80 AbilityCandidate completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x830430 ParryGate completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x830110 MeleeGate completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x830f10 ReloadGate completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x8311c0 CombatMovementAction completed=true (GhidraScript)  
+INFO  REPORT: Save succeeded for processed file: /server.dll (HeadlessAnalyzer)  

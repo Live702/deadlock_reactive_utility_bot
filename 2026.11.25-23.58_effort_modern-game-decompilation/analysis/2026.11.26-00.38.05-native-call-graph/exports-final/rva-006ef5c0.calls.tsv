@@ -1,0 +1,17 @@
+site	kind	target	instruction
+1806ef5e7	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xc20]
+1806ef600	direct-call	180a0e320	CALL 0x180a0e320
+1806ef65a	direct-call	180e1fe20	CALL 0x180e1fe20
+1806ef69e	direct-call	180622270	CALL 0x180622270
+1806ef6c2	direct-call	180622270	CALL 0x180622270
+1806ef6cb	direct-call	181ba8330	CALL 0x181ba8330
+1806ef6d6	computed-call	UNRESOLVED	CALL qword ptr [RDX + 0xd0]
+1806ef6e4	direct-call	181ba7b10	CALL 0x181ba7b10
+1806ef6fe	computed-call	UNRESOLVED	CALL qword ptr [0x1829a32e0]
+1806ef717	direct-call	180612750	CALL 0x180612750
+1806ef723	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xc28]
+1806ef730	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xc30]
+1806ef780	direct-call	1805de790	CALL 0x1805de790
+1806ef79b	direct-call	180609cb0	CALL 0x180609cb0
+1806ef7a2	direct-call	180609830	CALL 0x180609830
+1806ef7ba	computed-call	UNRESOLVED	CALL qword ptr [0x1829a32e8]

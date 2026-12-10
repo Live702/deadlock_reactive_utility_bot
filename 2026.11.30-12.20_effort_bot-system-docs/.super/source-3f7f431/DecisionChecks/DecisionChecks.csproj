@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+<ItemGroup>
+<Compile Include="../FirstBot/Decision/**/*.cs" Link="Decision/%(RecursiveDir)%(Filename)%(Extension)" />
+<Compile Include="../FirstBot/Model/*.cs" Link="Model/%(Filename)%(Extension)" />
+<Compile Include="../FirstBot/ApprovedGroundMovement.cs" Link="ApprovedGroundMovement.cs" />
+</ItemGroup>
+<ItemGroup><ProjectReference Include="../src/Contracts/Contracts.csproj"/></ItemGroup><ItemGroup>
+<EmbeddedResource Include="../config/approved-ground-fixture.json" LogicalName="MetaBot.ApprovedGroundFixture"/>
+<EmbeddedResource Include="../config/lane-movement-proposal.json" LogicalName="MetaBot.MovementProposal"/>
+<EmbeddedResource Include="../config/lane-selected.json" LogicalName="MetaBot.SelectedLaneGeometry"/>
+<EmbeddedResource Include="../config/classifier-ground-reference-v3.json" LogicalName="MetaBot.ClassifierGroundReference"/>
+</ItemGroup></Project>

@@ -1,0 +1,26 @@
+// Authority diagram, mode 2a: leash fixture with native AI OFF (N5_LEASHING_SLICE=1, N5_LEASH_NATIVE_AIM unset/0).
+// Runs 7 and 107-134. Source: FirstBot/LeashingNativeController.cs:494-632, FirstBot/FirstBot.cs:238-270,
+// FirstBot/LeashAiGuard.cs, FirstBot/FirstBot.LeashingFixture.cs:69.
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.8, labelloc=t,
+         label="Mode 2a: leash, native AI OFF. Our utility decides; our usercmd is final; locomotion axes still come from Valve's navigator."];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a5568"];
+  subgraph cluster_ours { label="Our plugin (decides and writes the final usercmd)"; style="rounded,dashed"; color="#718096";
+    util [label="Utility selector + activities\n(goal stand, focus target,\nfire request, ability/buy offers)"];
+    motor[label="CoupledMotor / B-aim\n(view pitch + yaw)"];
+    fire [label="Firing lease + proof\n(Attack / Reload bits)"];
+    cmd  [label="OnProcessUsercmds\noverwrites forward/left,\nview angles, Buttonstate1-3"];
+  }
+  subgraph cluster_valve { label="Valve native code (AI flag OFF)"; style="rounded,filled"; fillcolor="#fff7e6"; color="#b7791f";
+    nav  [label="brain.MoveTo + brain.ApplyMovement\n(navigator: path, axes, jump bit)", fillcolor="#fde8c8"];
+    brain[label="Brain schedule ladder\n(gate rule 02: IDLE when IsBotMatch false;\nSUPPORTED by decode)", fillcolor="#fde8c8"];
+  }
+  util -> nav  [label="goal point (MoveTo)"];
+  nav  -> cmd  [label="axes + jump (copied)"];
+  util -> motor[label="face point"];
+  motor-> cmd  [label="pitch, yaw"];
+  util -> fire [label="FireRequested"];
+  fire -> cmd  [label="Attack bit"];
+  brain -> nav [style=dotted, label="not consulted\nfor decisions"];
+}

@@ -1,0 +1,1252 @@
+[
+  {
+    "string": "SCHED_BOT_IDLE",
+    "va": "0x182b41100",
+    "xrefs": [
+      "0x180093515"
+    ],
+    "roots": [
+      "0x180093510"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_ATTACK_ENEMY",
+    "va": "0x182b41148",
+    "xrefs": [
+      "0x1800934b5"
+    ],
+    "roots": [
+      "0x1800934b0"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_USE_ABILITY",
+    "va": "0x182b41160",
+    "xrefs": [
+      "0x180093655"
+    ],
+    "roots": [
+      "0x180093650"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_DEFEND_OBJECTIVE",
+    "va": "0x182b41178",
+    "xrefs": [
+      "0x1800934f5"
+    ],
+    "roots": [
+      "0x1800934f0"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_RETREAT_WALK",
+    "va": "0x182b41198",
+    "xrefs": [
+      "0x180093575"
+    ],
+    "roots": [
+      "0x180093570"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_RETREAT_ZIPLINE",
+    "va": "0x182b411b0",
+    "xrefs": [
+      "0x180093595"
+    ],
+    "roots": [
+      "0x180093590"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_PUSH_LANE",
+    "va": "0x182b411d0",
+    "xrefs": [
+      "0x180093555"
+    ],
+    "roots": [
+      "0x180093550"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_ZIPLINING",
+    "va": "0x182b411e8",
+    "xrefs": [
+      "0x180093695"
+    ],
+    "roots": [
+      "0x180093690"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_USE_ZIPLINE_FROM_BASE",
+    "va": "0x182b41200",
+    "xrefs": [
+      "0x180093675"
+    ],
+    "roots": [
+      "0x180093670"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_DEFEND_BASE",
+    "va": "0x182b41220",
+    "xrefs": [
+      "0x1800934d5"
+    ],
+    "roots": [
+      "0x1800934d0"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_MOVE_TO_LOCATION",
+    "va": "0x182b41238",
+    "xrefs": [
+      "0x180093535"
+    ],
+    "roots": [
+      "0x180093530"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_RETRIEVE_IDOL",
+    "va": "0x182b41258",
+    "xrefs": [
+      "0x1800935b5"
+    ],
+    "roots": [
+      "0x1800935b0"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_RETURN_IDOL",
+    "va": "0x182b41270",
+    "xrefs": [
+      "0x1800935d5"
+    ],
+    "roots": [
+      "0x1800935d0"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_TAKEOVER_SUPPORT_ALLY",
+    "va": "0x182b41288",
+    "xrefs": [
+      "0x1800935f5"
+    ],
+    "roots": [
+      "0x1800935f0"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_TEST_SCHEDULE",
+    "va": "0x182b412a8",
+    "xrefs": [
+      "0x180093635"
+    ],
+    "roots": [
+      "0x180093630"
+    ]
+  },
+  {
+    "string": "SCHED_BOT_TEST_IDLE",
+    "va": "0x182b412c0",
+    "xrefs": [
+      "0x180093615"
+    ],
+    "roots": [
+      "0x180093610"
+    ]
+  },
+  {
+    "string": "TASK_BOT_GET_PATH_TO_ENEMY",
+    "va": "0x182b40e80",
+    "xrefs": [
+      "0x180094f9b"
+    ],
+    "roots": [
+      "0x180094f80"
+    ]
+  },
+  {
+    "string": "TASK_BOT_GET_PATH_TO_TARGET",
+    "va": "0x182b40ea0",
+    "xrefs": [
+      "0x1800951fb"
+    ],
+    "roots": [
+      "0x1800951e0"
+    ]
+  },
+  {
+    "string": "TASK_BOT_GET_PATH_TO_LOCATION",
+    "va": "0x182b40ec0",
+    "xrefs": [
+      "0x1800950cb"
+    ],
+    "roots": [
+      "0x1800950b0"
+    ]
+  },
+  {
+    "string": "TASK_BOT_MOVE_WITHOUT_GOAL",
+    "va": "0x182b40ee0",
+    "xrefs": [
+      "0x18009532b"
+    ],
+    "roots": [
+      "0x180095310"
+    ]
+  },
+  {
+    "string": "TASK_BOT_WAIT_MOVEMENT_RETREAT",
+    "va": "0x182b40f00",
+    "xrefs": [
+      "0x180095b7b"
+    ],
+    "roots": [
+      "0x180095b60"
+    ]
+  },
+  {
+    "string": "TASK_BOT_STOP_ZIPLINING",
+    "va": "0x182b40f20",
+    "xrefs": [
+      "0x18009558b"
+    ],
+    "roots": [
+      "0x180095570"
+    ]
+  },
+  {
+    "string": "TASK_BOT_WAIT_FOR_MOVEMENT_TO_USE_ZIPLINE",
+    "va": "0x182b40f38",
+    "xrefs": [
+      "0x180095a4b"
+    ],
+    "roots": [
+      "0x180095a30"
+    ]
+  },
+  {
+    "string": "TASK_BOT_EXECUTE_ZIPLINE_ABILITY",
+    "va": "0x182b40f68",
+    "xrefs": [
+      "0x180094e6b"
+    ],
+    "roots": [
+      "0x180094e50"
+    ]
+  },
+  {
+    "string": "TASK_BOT_WAIT_ZIPLINING_ATTACK",
+    "va": "0x182b40f90",
+    "xrefs": [
+      "0x180095cab"
+    ],
+    "roots": [
+      "0x180095c90"
+    ]
+  },
+  {
+    "string": "TASK_BOT_AIM_ABILITY",
+    "va": "0x182b40fb0",
+    "xrefs": [
+      "0x180094d3b"
+    ],
+    "roots": [
+      "0x180094d20"
+    ]
+  },
+  {
+    "string": "TASK_BOT_USE_ABILITY",
+    "va": "0x182b41000",
+    "xrefs": [
+      "0x18009591b"
+    ],
+    "roots": [
+      "0x180095900"
+    ]
+  },
+  {
+    "string": "TASK_BOT_PICKUP_IDOL",
+    "va": "0x182b41078",
+    "xrefs": [
+      "0x18009545b"
+    ],
+    "roots": [
+      "0x180095440"
+    ]
+  },
+  {
+    "string": "TASK_BOT_TEST_TASK",
+    "va": "0x182b410c8",
+    "xrefs": [
+      "0x1800957eb"
+    ],
+    "roots": [
+      "0x1800957d0"
+    ]
+  },
+  {
+    "string": "TASK_BOT_TEST_END_SCHEDULE",
+    "va": "0x182b410e0",
+    "xrefs": [
+      "0x1800956bb"
+    ],
+    "roots": [
+      "0x1800956a0"
+    ]
+  },
+  {
+    "string": "COND_BOT_REEVALUATE",
+    "va": "0x182b40dc8",
+    "xrefs": [
+      "0x180094736"
+    ],
+    "roots": [
+      "0x1800946f0"
+    ]
+  },
+  {
+    "string": "citadel_bot_disconnect_takeover_enabled",
+    "va": "0x182ad7580",
+    "xrefs": [
+      "0x1800791bd"
+    ],
+    "roots": [
+      "0x180079140"
+    ]
+  },
+  {
+    "string": "citadel_bot_schema.cpp",
+    "va": "0x182b34a2f",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_safety_distance_behind_ally_creeps",
+    "va": "0x182b42148",
+    "xrefs": [
+      "0x180098303"
+    ],
+    "roots": [
+      "0x1800982f0"
+    ]
+  },
+  {
+    "string": "citadel_bot_safety_distance_behind_enemy_creeps",
+    "va": "0x182b421c8",
+    "xrefs": [
+      "0x1800983a3"
+    ],
+    "roots": [
+      "0x180098390"
+    ]
+  },
+  {
+    "string": "citadel_bot_teamsense_pushed_range",
+    "va": "0x182b42230",
+    "xrefs": [
+      "0x180098833"
+    ],
+    "roots": [
+      "0x180098820"
+    ]
+  },
+  {
+    "string": "citadel_bot_teamsense_homebase_range",
+    "va": "0x182b42290",
+    "xrefs": [
+      "0x180098793"
+    ],
+    "roots": [
+      "0x180098780"
+    ]
+  },
+  {
+    "string": "citadel_bot_team_sensing_tick_interval",
+    "va": "0x182b422b8",
+    "xrefs": [
+      "0x180098757"
+    ],
+    "roots": [
+      "0x1800986d0"
+    ]
+  },
+  {
+    "string": "citadel_bot_director_destroy_all_tier2",
+    "va": "0x182b42330",
+    "xrefs": [
+      "0x1800972e1"
+    ],
+    "roots": [
+      "0x180097260"
+    ]
+  },
+  {
+    "string": "citadel_bot_director_zipline_min",
+    "va": "0x182b42390",
+    "xrefs": [
+      "0x180097653"
+    ],
+    "roots": [
+      "0x180097640"
+    ]
+  },
+  {
+    "string": "citadel_bot_director_zipline_stable",
+    "va": "0x182b423f0",
+    "xrefs": [
+      "0x1800976f3"
+    ],
+    "roots": [
+      "0x1800976e0"
+    ]
+  },
+  {
+    "string": "citadel_bot_director_debug_spew",
+    "va": "0x182b42450",
+    "xrefs": [
+      "0x180097231"
+    ],
+    "roots": [
+      "0x1800971b0"
+    ]
+  },
+  {
+    "string": "citadel_bot_director_respawn_window",
+    "va": "0x182b424b8",
+    "xrefs": [
+      "0x1800975b3"
+    ],
+    "roots": [
+      "0x1800975a0"
+    ]
+  },
+  {
+    "string": "citadel_bot_director_late_game_time_minutes",
+    "va": "0x182b42520",
+    "xrefs": [
+      "0x180097513"
+    ],
+    "roots": [
+      "0x180097500"
+    ]
+  },
+  {
+    "string": "citadel_bot_director_lane_min_duration",
+    "va": "0x182b425a0",
+    "xrefs": [
+      "0x180097473"
+    ],
+    "roots": [
+      "0x180097460"
+    ]
+  },
+  {
+    "string": "citadel_bot_director_idol_care_distance",
+    "va": "0x182b42608",
+    "xrefs": [
+      "0x1800973d3"
+    ],
+    "roots": [
+      "0x1800973c0"
+    ]
+  },
+  {
+    "string": "citadel_bot_director_base_threat_distance",
+    "va": "0x182b42660",
+    "xrefs": [
+      "0x180097123"
+    ],
+    "roots": [
+      "0x180097110"
+    ]
+  },
+  {
+    "string": "citadel_bot_director_draw_creep_line",
+    "va": "0x182b42700",
+    "xrefs": [
+      "0x180097391"
+    ],
+    "roots": [
+      "0x180097310"
+    ]
+  },
+  {
+    "string": "citadel_bot_list_objectives_ent",
+    "va": "0x182b42778",
+    "xrefs": [
+      "0x180097cc9"
+    ],
+    "roots": [
+      "0x180097c90"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_move_goal_tolerance",
+    "va": "0x182b42818",
+    "xrefs": [
+      "0x180096c13"
+    ],
+    "roots": [
+      "0x180096c00"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_move_max_fallback_path_length",
+    "va": "0x182b428e8",
+    "xrefs": [
+      "0x180096cb3"
+    ],
+    "roots": [
+      "0x180096ca0"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_draw_debug",
+    "va": "0x182b42938",
+    "xrefs": [
+      "0x1800967e1"
+    ],
+    "roots": [
+      "0x180096760"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_aim_angle_attack",
+    "va": "0x182b429a8",
+    "xrefs": [
+      "0x1800962e3"
+    ],
+    "roots": [
+      "0x1800962d0"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_aim_inaccuracy",
+    "va": "0x182b429f0",
+    "xrefs": [
+      "0x18009637d"
+    ],
+    "roots": [
+      "0x180096370"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_aim_inaccuracy_speed",
+    "va": "0x182b42a60",
+    "xrefs": [
+      "0x180096423"
+    ],
+    "roots": [
+      "0x180096410"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_aim_vertical_offset",
+    "va": "0x182b42ae0",
+    "xrefs": [
+      "0x1800964bd"
+    ],
+    "roots": [
+      "0x1800964b0"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_stop_shooting_los_time",
+    "va": "0x182b42b40",
+    "xrefs": [
+      "0x180096eb3"
+    ],
+    "roots": [
+      "0x180096ea0"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_enemy_reaction_time",
+    "va": "0x182b42ba0",
+    "xrefs": [
+      "0x180096823"
+    ],
+    "roots": [
+      "0x180096810"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_parry_tick_frequency",
+    "va": "0x182b42bc8",
+    "xrefs": [
+      "0x180096e77"
+    ],
+    "roots": [
+      "0x180096df0"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_melee_tick_frequency",
+    "va": "0x182b42bf0",
+    "xrefs": [
+      "0x180096bd7"
+    ],
+    "roots": [
+      "0x180096b50"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_heavy_melee_distance",
+    "va": "0x182b42c18",
+    "xrefs": [
+      "0x180096973"
+    ],
+    "roots": [
+      "0x180096960"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_melee_heavy_hold_time",
+    "va": "0x182b42c40",
+    "xrefs": [
+      "0x180096ac3"
+    ],
+    "roots": [
+      "0x180096ab0"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_infrequent_tick_rate",
+    "va": "0x182b42cd0",
+    "xrefs": [
+      "0x180096a87"
+    ],
+    "roots": [
+      "0x180096a00"
+    ]
+  },
+  {
+    "string": "citadel_bot_takeover_ally_range",
+    "va": "0x182b42d20",
+    "xrefs": [
+      "0x1800985a3"
+    ],
+    "roots": [
+      "0x180098590"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_disable_attacks",
+    "va": "0x182b42d40",
+    "xrefs": [
+      "0x1800965d1"
+    ],
+    "roots": [
+      "0x180096550"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_disable_gun_attacks",
+    "va": "0x182b42d68",
+    "xrefs": [
+      "0x180096681"
+    ],
+    "roots": [
+      "0x180096600"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_disable_movement",
+    "va": "0x182b42d90",
+    "xrefs": [
+      "0x180096731"
+    ],
+    "roots": [
+      "0x1800966b0"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_override_calc_movement_task_target",
+    "va": "0x182b42e30",
+    "xrefs": [
+      "0x180096dc1"
+    ],
+    "roots": [
+      "0x180096d40"
+    ]
+  },
+  {
+    "string": "citadel_bot_list_ents",
+    "va": "0x182b42fe8",
+    "xrefs": [
+      "0x180097c59"
+    ],
+    "roots": [
+      "0x180097c20"
+    ]
+  },
+  {
+    "string": "citadel_bot_give_team_gold",
+    "va": "0x182b430a0",
+    "xrefs": [
+      "0x180097a29"
+    ],
+    "roots": [
+      "0x1800979f0"
+    ]
+  },
+  {
+    "string": "citadel_bot_brain_force_schedule",
+    "va": "0x182b43760",
+    "xrefs": [
+      "0x180096937"
+    ],
+    "roots": [
+      "0x1800968b0"
+    ]
+  },
+  {
+    "string": "citadel_bot_takeover_time",
+    "va": "0x182b43788",
+    "xrefs": [
+      "0x180098643"
+    ],
+    "roots": [
+      "0x180098630"
+    ]
+  },
+  {
+    "string": "citadel_bot_hero_testing_pitch",
+    "va": "0x182b437c8",
+    "xrefs": [
+      "0x180097a73"
+    ],
+    "roots": [
+      "0x180097a60"
+    ]
+  },
+  {
+    "string": "citadel_bot_mimic_player_pitch",
+    "va": "0x182b43810",
+    "xrefs": [
+      "0x180097e31"
+    ],
+    "roots": [
+      "0x180097db0"
+    ]
+  },
+  {
+    "string": "citadel_bot_test_mode",
+    "va": "0x182b43868",
+    "xrefs": [
+      "0x180098941"
+    ],
+    "roots": [
+      "0x1800988c0"
+    ]
+  },
+  {
+    "string": "citadel_bot_zig_zag",
+    "va": "0x182b438b0",
+    "xrefs": [
+      "0x180098ca1"
+    ],
+    "roots": [
+      "0x180098c20"
+    ]
+  },
+  {
+    "string": "citadel_bot_forward_back",
+    "va": "0x182b438f8",
+    "xrefs": [
+      "0x180097871"
+    ],
+    "roots": [
+      "0x1800977f0"
+    ]
+  },
+  {
+    "string": "citadel_bot_crouch",
+    "va": "0x182b439a0",
+    "xrefs": [
+      "0x1800970e1"
+    ],
+    "roots": [
+      "0x180097060"
+    ]
+  },
+  {
+    "string": "citadel_bot_jump",
+    "va": "0x182b43a18",
+    "xrefs": [
+      "0x180097b81"
+    ],
+    "roots": [
+      "0x180097b00"
+    ]
+  },
+  {
+    "string": "citadel_bot_shoot",
+    "va": "0x182b43a80",
+    "xrefs": [
+      "0x1800984b1"
+    ],
+    "roots": [
+      "0x180098430"
+    ]
+  },
+  {
+    "string": "citadel_bot_melee",
+    "va": "0x182b43b38",
+    "xrefs": [
+      "0x180097d81"
+    ],
+    "roots": [
+      "0x180097d00"
+    ]
+  },
+  {
+    "string": "citadel_bot_parry",
+    "va": "0x182b43ba0",
+    "xrefs": [
+      "0x180097ee1"
+    ],
+    "roots": [
+      "0x180097e60"
+    ]
+  },
+  {
+    "string": "citadel_bot_record",
+    "va": "0x182b43c10",
+    "xrefs": [
+      "0x1800980f1"
+    ],
+    "roots": [
+      "0x180098060"
+    ]
+  },
+  {
+    "string": "citadel_bot_record_loop",
+    "va": "0x182b43cb0",
+    "xrefs": [
+      "0x1800981a1"
+    ],
+    "roots": [
+      "0x180098120"
+    ]
+  },
+  {
+    "string": "citadel_bot_use_ability",
+    "va": "0x182b43d00",
+    "xrefs": [
+      "0x1800989f1"
+    ],
+    "roots": [
+      "0x180098970"
+    ]
+  },
+  {
+    "string": "citadel_bot_use_item_ability",
+    "va": "0x182b43d18",
+    "xrefs": [
+      "0x180098bf1"
+    ],
+    "roots": [
+      "0x180098b70"
+    ]
+  },
+  {
+    "string": "citadel_bot_use_ability_repeated",
+    "va": "0x182b43d70",
+    "xrefs": [
+      "0x180098b41"
+    ],
+    "roots": [
+      "0x180098ac0"
+    ]
+  },
+  {
+    "string": "citadel_bot_use_ability_rate",
+    "va": "0x182b43dd8",
+    "xrefs": [
+      "0x180098a33"
+    ],
+    "roots": [
+      "0x180098a20"
+    ]
+  },
+  {
+    "string": "citadel_bot_shop",
+    "va": "0x182b43e48",
+    "xrefs": [
+      "0x180098561"
+    ],
+    "roots": [
+      "0x1800984e0"
+    ]
+  },
+  {
+    "string": "citadel_bot_broadcast_updates",
+    "va": "0x182b44018",
+    "xrefs": [
+      "0x180096fc1"
+    ],
+    "roots": [
+      "0x180096f40"
+    ]
+  },
+  {
+    "string": "citadel_bot_report_verbose",
+    "va": "0x182b44070",
+    "xrefs": [
+      "0x1800982c1"
+    ],
+    "roots": [
+      "0x180098240"
+    ]
+  },
+  {
+    "string": "citadel_bot_record'",
+    "va": "0x182b440b1",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_playrecording",
+    "va": "0x182b440c8",
+    "xrefs": [
+      "0x180097fb9"
+    ],
+    "roots": [
+      "0x180097f80"
+    ]
+  },
+  {
+    "string": "citadel_bot_recordstop",
+    "va": "0x182b44140",
+    "xrefs": [
+      "0x180098209"
+    ],
+    "roots": [
+      "0x1800981d0"
+    ]
+  },
+  {
+    "string": "citadel_bot_copyrecording",
+    "va": "0x182b44418",
+    "xrefs": [
+      "0x180097029"
+    ],
+    "roots": [
+      "0x180096ff0"
+    ]
+  },
+  {
+    "string": "citadel_bot_pasterecording",
+    "va": "0x182b44590",
+    "xrefs": [
+      "0x180097f49"
+    ],
+    "roots": [
+      "0x180097f10"
+    ]
+  },
+  {
+    "string": "citadel_bot_kick",
+    "va": "0x182b45228",
+    "xrefs": [
+      "0x180097be9"
+    ],
+    "roots": [
+      "0x180097bb0"
+    ]
+  },
+  {
+    "string": "citadel_bot_kick <bot name> <bot name...>",
+    "va": "0x182b45247",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_kick",
+    "va": "0x182b45282",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_force_abandon",
+    "va": "0x182b452d0",
+    "xrefs": [
+      "0x1800977b9"
+    ],
+    "roots": [
+      "0x180097780"
+    ]
+  },
+  {
+    "string": "citadel_bot_force_abandon <bot name> <bot name...>",
+    "va": "0x182b4538f",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_use_ability 1-4",
+    "va": "0x182b454c8",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_give_all_abilities",
+    "va": "0x182b454e8",
+    "xrefs": [
+      "0x180097949"
+    ],
+    "roots": [
+      "0x180097910"
+    ]
+  },
+  {
+    "string": "citadel_bot_use_ability 1-4",
+    "va": "0x182b45696",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_give_all_abilities_base",
+    "va": "0x182b456b8",
+    "xrefs": [
+      "0x1800978d9"
+    ],
+    "roots": [
+      "0x1800978a0"
+    ]
+  },
+  {
+    "string": "citadel_bot_purchase_random_draft_option",
+    "va": "0x182b45770",
+    "xrefs": [
+      "0x180098029"
+    ],
+    "roots": [
+      "0x180097ff0"
+    ]
+  },
+  {
+    "string": "citadel_bot_give_all_bots_all_items",
+    "va": "0x182b45830",
+    "xrefs": [
+      "0x1800979b9"
+    ],
+    "roots": [
+      "0x180097980"
+    ]
+  },
+  {
+    "string": "citadel_bot_test_node",
+    "va": "0x182b52668",
+    "xrefs": [
+      "0x1800ac964",
+      "0x180847a1b",
+      "0x18096a05d",
+      "0x18096ad9d"
+    ],
+    "roots": [
+      "0x1800ac6c0",
+      "0x1808479f0",
+      "0x180969cb0",
+      "0x18096aab0"
+    ]
+  },
+  {
+    "string": "citadel_bot_objective_none",
+    "va": "0x182b54671",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_objective_attack_t1",
+    "va": "0x182b54691",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_objective_defend_lane",
+    "va": "0x182b546b9",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_objective_defend_zipline",
+    "va": "0x182b546e1",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_objective_defend_base",
+    "va": "0x182b54709",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_objective_attack_t2",
+    "va": "0x182b54731",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_objective_push_zipline",
+    "va": "0x182b54759",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_objective_attack_lane",
+    "va": "0x182b54781",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_attack_enemies",
+    "va": "0x182b5eb90",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_run_mantle_tests",
+    "va": "0x182b80f48",
+    "xrefs": [
+      "0x1800aab89"
+    ],
+    "roots": [
+      "0x1800aab50"
+    ]
+  },
+  {
+    "string": "citadel_bot_run_shooting_test",
+    "va": "0x182b81490",
+    "xrefs": [
+      "0x1800aabf9"
+    ],
+    "roots": [
+      "0x1800aabc0"
+    ]
+  },
+  {
+    "string": "citadel_bot_run_dps_test",
+    "va": "0x182b81d28",
+    "xrefs": [
+      "0x1800aab19"
+    ],
+    "roots": [
+      "0x1800aaae0"
+    ]
+  },
+  {
+    "string": "citadel_bot_buddy",
+    "va": "0x182b9b218",
+    "xrefs": [
+      "0x1800b1084"
+    ],
+    "roots": [
+      "0x1800b0ff0"
+    ]
+  },
+  {
+    "string": "citadel_bot_practice_teammate",
+    "va": "0x182b9d728",
+    "xrefs": [
+      "0x1800b13f0"
+    ],
+    "roots": [
+      "0x1800b1360"
+    ]
+  },
+  {
+    "string": "citadel_bot_practice_opponent",
+    "va": "0x182b9d768",
+    "xrefs": [
+      "0x1800b1330"
+    ],
+    "roots": [
+      "0x1800b12a0"
+    ]
+  },
+  {
+    "string": "citadel_bot_passive_gold_enabled",
+    "va": "0x182b9d788",
+    "xrefs": [
+      "0x1800b126d"
+    ],
+    "roots": [
+      "0x1800b11f0"
+    ]
+  },
+  {
+    "string": "citadel_bot_override_spawn_time",
+    "va": "0x182b9eae0",
+    "xrefs": [
+      "0x1800b1163"
+    ],
+    "roots": [
+      "0x1800b1150"
+    ]
+  },
+  {
+    "string": "citadel_bot_net_worth_max_spawn_time",
+    "va": "0x182b9eb80",
+    "xrefs": [
+      "0x1800b10c3"
+    ],
+    "roots": [
+      "0x1800b10b0"
+    ]
+  },
+  {
+    "string": "citadel_bot_test_disconnect",
+    "va": "0x182bcf570",
+    "xrefs": [
+      "0x1800c557d"
+    ],
+    "roots": [
+      "0x1800c5500"
+    ]
+  },
+  {
+    "string": "citadel_bot_choose_balanced_lanes",
+    "va": "0x182c00468",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_attack_enemies1",
+    "va": "0x182c00490",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "citadel_bot_fight_for_idol",
+    "va": "0x182c004b0",
+    "xrefs": [],
+    "roots": []
+  },
+  {
+    "string": "CCitadelPlayerBotNPCBrain::UpdateInputCommands",
+    "va": "0x182b54120",
+    "xrefs": [
+      "0x18082269e"
+    ],
+    "roots": [
+      "0x180822580"
+    ]
+  },
+  {
+    "string": "CCitadelPlayerBotNPCBrain::NPCBrainThink",
+    "va": "0x182b54160",
+    "xrefs": [
+      "0x180822629"
+    ],
+    "roots": [
+      "0x180822580"
+    ]
+  }
+]

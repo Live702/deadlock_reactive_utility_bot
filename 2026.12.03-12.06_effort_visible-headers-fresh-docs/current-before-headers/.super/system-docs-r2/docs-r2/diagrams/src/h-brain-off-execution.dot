@@ -1,0 +1,57 @@
+// Diagram H: our engine -> Valve execution routines for aim, fire, reload, cast, level-up and buy, with Valve's brain boxed off.
+// Sources: FirstBot/FirstBot.cs:238-270,340-368,531-533; FirstBot/LeashingNativeController.cs:494-632;
+// FirstBot/LeashingNativeController.AbilityPort.cs:54-68; FirstBot/LeashingNativeController.AbilityLevelUp.cs:109-129;
+// FirstBot/LeashingNativeController.Purchases.cs:116-133; docs reference/06 sections 2.4, 2.7, 6.
+// Edge styles: solid green = PROVEN (DEMONSTRATED in an AI-off run); dashed blue = SUPPORTED by source or decode, not shown live;
+// dotted grey = ASSUMED or UNKNOWN; red = DRIFT path (brain decides or invokes; AI on).
+digraph H {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.3, ranksep=0.9, labelloc=t, newrank=true,
+         label="Brain-off execution: our engine drives Valve's execution code through player input; Valve's brain stays boxed off.\nGreen solid = DEMONSTRATED AI-off; blue dashed = SUPPORTED (source/decode) only; grey dotted = ASSUMED/UNKNOWN; red = DRIFT (AI-on path where the brain decides or invokes)."];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9];
+
+  subgraph cluster_ours { label="Our engine (C#, FirstBot)"; style="rounded,dashed"; color="#2b6cb0";
+    util  [label="Utility selector + activities\n(target focus, FireRequested,\nAbilityIntent, BuyNextItem)"];
+    baim  [label="ValveAimMotor (B-aim)\ndecompiled analogue of AimUpdate\n+ GunAttack cone + Reload ladder"];
+    rel   [label="OwnReloadPolicy\n(N5_OWN_RELOAD)"];
+    abil  [label="AbilityCastPolicy\nPlanAbility (AI-on path only today)"];
+    lvl   [label="AbilityLevelUpPolicy\nPlanLevelUp (AI-on path only today)"];
+    buy   [label="PurchasePolicy\n(PrescribedBuild6875, 19 items)"];
+    ucmd  [label="OnProcessUsercmds\nview angles + Buttonstate1-3\n(Attack 0x1, Reload 0x2000)"];
+    seam  [label="OnAbilityAttempt\nBlock / Force\n(Ability1-4 = bits 33-36)"];
+    cc    [label="Server.ClientCommand\n\"buyitem <item>\""];
+  }
+
+  subgraph cluster_exec { label="Valve execution code (player-side; runs for any player with input)"; style="rounded,filled"; fillcolor="#eef7ee"; color="#2f855a";
+    pawn  [label="Pawn usercmd processing\n(ProcessUsercmds 0x1beafa0:\nview, buttons)", fillcolor="#d9f0dc"];
+    weap  [label="Primary weapon ability\n(fire, reload by button)", fillcolor="#d9f0dc"];
+    athink[label="Ability think\n(cast by button; level-up\nby free cursor + press)", fillcolor="#d9f0dc"];
+    shop  [label="Client-command buyitem handler\n(pawn ClientCommand 0x80f090 /\nBuyItem 0x809c40)", fillcolor="#d9f0dc"];
+  }
+
+  subgraph cluster_brain { label="Valve's brain: OFF (AI flag false -> IsBotMatch false -> ladder IDLE)"; style="rounded,filled"; fillcolor="#fdecec"; color="#c53030";
+    ladder[label="SelectSchedule 0x864390 (gate 0x841270)\nCombatDecision 0x854260\nGunAttack 0x8558b0 / Reload 0x855cd0\nAimUpdate 0x8705d0\nability chooser 0x853a40\nshop think 0x858a40", fillcolor="#f8d7d7"];
+    setenemy [label="SetEnemy 0x618a10\n(NpcSetEnemy)", fillcolor="#f8d7d7"];
+  }
+
+  util -> baim [label="focus, FireRequested", color="#2f855a"];
+  util -> rel  [label="fire wanted", color="#2f855a"];
+  util -> abil [label="AbilityIntent", color="#718096", style=dotted];
+  util -> lvl  [label="slot order", color="#718096", style=dotted];
+  util -> buy  [label="BuyNextItem", color="#2f855a"];
+  baim -> ucmd [label="pitch, yaw, Attack\n(runs 108-134;\n7 native match ends)", color="#2f855a", penwidth=2];
+  rel  -> ucmd [label="Reload bit\n(presses every run 108+)", color="#2f855a", penwidth=2];
+  abil -> seam [label="Force slot\n(not called AI-off)", color="#2b6cb0", style=dashed];
+  lvl  -> seam [label="free cursor + press\n(live-unproven)", color="#2b6cb0", style=dashed];
+  buy  -> cc   [label="buyitem (run 112)", color="#2f855a"];
+  ucmd -> pawn [label="PROVEN: view + Attack\nhonoured AI-off", color="#2f855a", penwidth=2];
+  pawn -> weap [label="PROVEN: run 108 clip drop,\nbullet damage", color="#2f855a", penwidth=2];
+  seam -> athink [label="SUPPORTED: Force/Block\n(Mantle block DEMONSTRATED)", color="#2b6cb0", style=dashed];
+  cc   -> shop [label="dispatched, no effect:\n18 sent, 0 acquired (run 112)", color="#718096", style=dotted];
+
+  util -> setenemy [label="DRIFT: AI-on route (N5_LEASH_NATIVE_AIM):\nSetEnemy, or none (run 183)", color="#c53030"];
+  setenemy -> ladder [label="brain aims, fires", color="#c53030"];
+  ladder -> pawn [label="DRIFT: brain-built usercmd\n(AI on only)", color="#c53030", style=dashed];
+  ladder -> athink [label="DRIFT: brain casts and levels\n(runs 182-183)", color="#c53030", style=dashed];
+  ladder -> shop [label="DRIFT: brain buys\n(runs 182-183)", color="#c53030", style=dashed];
+}

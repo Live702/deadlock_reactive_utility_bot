@@ -1,0 +1,9 @@
+{
+  "exit_code": 0,
+  "heading": true,
+  "corrected_label": true,
+  "previous": true,
+  "contents": true,
+  "next": true,
+  "line_gutter": true
+}

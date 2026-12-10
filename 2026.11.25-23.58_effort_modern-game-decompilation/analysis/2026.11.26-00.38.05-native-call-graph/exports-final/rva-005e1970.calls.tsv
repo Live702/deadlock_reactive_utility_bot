@@ -1,0 +1,38 @@
+site	kind	target	instruction
+1805e1999	direct-call	180622350	CALL 0x180622350
+1805e1a14	direct-call	180e27e70	CALL 0x180e27e70
+1805e1adf	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xd50]
+1805e1b75	direct-call	1806efd10	CALL 0x1806efd10
+1805e1b8f	direct-call	1805f4870	CALL 0x1805f4870
+1805e1ba1	direct-call	1805f8110	CALL 0x1805f8110
+1805e1be7	direct-call	1805f4870	CALL 0x1805f4870
+1805e1bf9	direct-call	1805f8110	CALL 0x1805f8110
+1805e1c52	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xd48]
+1805e1c82	direct-call	1805e3060	CALL 0x1805e3060
+1805e1d00	direct-call	1805e3060	CALL 0x1805e3060
+1805e1d5f	direct-call	180622350	CALL 0x180622350
+1805e1d6e	direct-call	180622350	CALL 0x180622350
+1805e1d8f	direct-call	1805e3060	CALL 0x1805e3060
+1805e1e0c	direct-call	1805e3060	CALL 0x1805e3060
+1805e1e97	computed-call	UNRESOLVED	CALL qword ptr [0x1829a30c8]
+1805e1eb7	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xdb8]
+1805e1ecb	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xdc0]
+1805e1ede	computed-call	UNRESOLVED	CALL qword ptr [RDX + 0xf0]
+1805e1f3b	direct-call	180607400	CALL 0x180607400
+1805e1f65	direct-call	180680c80	CALL 0x180680c80
+1805e1f89	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0x20]
+1805e1f96	computed-call	UNRESOLVED	CALL qword ptr [R8 + 0x28]
+1805e1fa9	direct-call	180680570	CALL 0x180680570
+1805e1fc0	direct-call	180616660	CALL 0x180616660
+1805e1fce	direct-call	1805eeb30	CALL 0x1805eeb30
+1805e2005	direct-call	1824bdcb0	CALL 0x1824bdcb0
+1805e2021	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0x530]
+1805e206b	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xd50]
+1805e209e	direct-call	1824bdcb0	CALL 0x1824bdcb0
+1805e20b6	direct-call	180622350	CALL 0x180622350
+1805e20cb	direct-call	1806127e0	CALL 0x1806127e0
+1805e21a3	direct-call	1805f4480	CALL 0x1805f4480
+1805e21e5	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xd50]
+1805e21fe	direct-call	1805ed760	CALL 0x1805ed760
+1805e2210	direct-call	1805ed760	CALL 0x1805ed760
+1805e221d	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0x538]

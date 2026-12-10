@@ -1,0 +1,44 @@
+{
+  "wave": {
+    "alone_here": 14.0,
+    "two_allies_here": 5.04,
+    "alone_20_seconds_away": 6.0
+  },
+  "legacy_other_wave": 9.021060415479775,
+  "switch": {
+    "weak_challenger": 7.578947368421052,
+    "strong_challenger": 15.789473684210527
+  },
+  "fight": [
+    {
+      "enemy_health_fraction": 1,
+      "action_seconds": 9.615384615384615,
+      "pwin": 0.8,
+      "gain": 20.475,
+      "stay": 0.312,
+      "new_death_cost": 6.340579710144926,
+      "old_score": 6.836594202898553,
+      "new_score": -0.4023797101449258
+    },
+    {
+      "enemy_health_fraction": 0.5,
+      "action_seconds": 4.8076923076923075,
+      "pwin": 0.9411764705882353,
+      "gain": 44.02882742500974,
+      "stay": 0.624,
+      "new_death_cost": 1.7043241137514615,
+      "old_score": 36.48883911180366,
+      "new_score": 25.319664199454614
+    },
+    {
+      "enemy_health_fraction": 0.25,
+      "action_seconds": 2.4038461538461537,
+      "pwin": 0.9846153846153847,
+      "gain": 78.58983050847458,
+      "stay": 1,
+      "new_death_cost": 0.380269448066057,
+      "old_score": 74.97598870056498,
+      "new_score": 77.75956106040852
+    }
+  ]
+}

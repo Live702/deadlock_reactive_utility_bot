@@ -1,0 +1,723 @@
+[
+  {
+    "name": "citadel_bot_brain_move_goal_tolerance",
+    "registration": 6443068416,
+    "object": 6505768824,
+    "refs": [
+      {
+        "va": 6443068444,
+        "target": 6505768824,
+        "function": 6443068416,
+        "root_function": 6443068416
+      },
+      {
+        "va": 6485659333,
+        "target": 6505768824,
+        "function": 6485659328,
+        "root_function": 6485659328
+      },
+      {
+        "va": 6485659345,
+        "target": 6505768824,
+        "function": 6485659328,
+        "root_function": 6485659328
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_move_max_fallback_path_length",
+    "registration": 6443068576,
+    "object": 6505768840,
+    "refs": [
+      {
+        "va": 6443068604,
+        "target": 6505768840,
+        "function": 6443068576,
+        "root_function": 6443068576
+      },
+      {
+        "va": 6450846513,
+        "target": 6505768840,
+        "function": null,
+        "root_function": null
+      },
+      {
+        "va": 6485659365,
+        "target": 6505768840,
+        "function": 6485659360,
+        "root_function": 6485659360
+      },
+      {
+        "va": 6485659377,
+        "target": 6505768840,
+        "function": 6485659360,
+        "root_function": 6485659360
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_draw_debug",
+    "registration": 6443067232,
+    "object": 6505768856,
+    "refs": [
+      {
+        "va": 6443067245,
+        "target": 6505768856,
+        "function": 6443067232,
+        "root_function": 6443067232
+      },
+      {
+        "va": 6443067368,
+        "target": 6505768856,
+        "function": 6443067232,
+        "root_function": 6443067232
+      },
+      {
+        "va": 6450797361,
+        "target": 6505768864,
+        "function": 6450796912,
+        "root_function": 6450796912
+      },
+      {
+        "va": 6450802026,
+        "target": 6505768864,
+        "function": 6450801871,
+        "root_function": 6450800560
+      },
+      {
+        "va": 6450803346,
+        "target": 6505768864,
+        "function": 6450803170,
+        "root_function": 6450802960
+      },
+      {
+        "va": 6450980773,
+        "target": 6505768864,
+        "function": 6450980224,
+        "root_function": 6450980224
+      },
+      {
+        "va": 6451045025,
+        "target": 6505768864,
+        "function": 6451044413,
+        "root_function": 6451044176
+      },
+      {
+        "va": 6451137802,
+        "target": 6505768864,
+        "function": 6451137728,
+        "root_function": 6451137728
+      },
+      {
+        "va": 6485659109,
+        "target": 6505768856,
+        "function": 6485659104,
+        "root_function": 6485659104
+      },
+      {
+        "va": 6485659121,
+        "target": 6505768856,
+        "function": 6485659104,
+        "root_function": 6485659104
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_aim_angle_attack",
+    "registration": 6443066064,
+    "object": 6505768872,
+    "refs": [
+      {
+        "va": 6443066092,
+        "target": 6505768872,
+        "function": 6443066064,
+        "root_function": 6443066064
+      },
+      {
+        "va": 6451039519,
+        "target": 6505768872,
+        "function": 6451038960,
+        "root_function": 6451038960
+      },
+      {
+        "va": 6485658885,
+        "target": 6505768872,
+        "function": 6485658880,
+        "root_function": 6485658880
+      },
+      {
+        "va": 6485658897,
+        "target": 6505768872,
+        "function": 6485658880,
+        "root_function": 6485658880
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_aim_inaccuracy",
+    "registration": 6443066224,
+    "object": 6505768888,
+    "refs": [
+      {
+        "va": 6443066248,
+        "target": 6505768888,
+        "function": 6443066224,
+        "root_function": 6443066224
+      },
+      {
+        "va": 6451152957,
+        "target": 6505768896,
+        "function": 6451152300,
+        "root_function": 6451151952
+      },
+      {
+        "va": 6485658917,
+        "target": 6505768888,
+        "function": 6485658912,
+        "root_function": 6485658912
+      },
+      {
+        "va": 6485658929,
+        "target": 6505768888,
+        "function": 6485658912,
+        "root_function": 6485658912
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_aim_inaccuracy_speed",
+    "registration": 6443066384,
+    "object": 6505768904,
+    "refs": [
+      {
+        "va": 6443066412,
+        "target": 6505768904,
+        "function": 6443066384,
+        "root_function": 6443066384
+      },
+      {
+        "va": 6451153016,
+        "target": 6505768912,
+        "function": 6451152300,
+        "root_function": 6451151952
+      },
+      {
+        "va": 6485658949,
+        "target": 6505768904,
+        "function": 6485658944,
+        "root_function": 6485658944
+      },
+      {
+        "va": 6485658961,
+        "target": 6505768904,
+        "function": 6485658944,
+        "root_function": 6485658944
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_aim_vertical_offset",
+    "registration": 6443066544,
+    "object": 6505768920,
+    "refs": [
+      {
+        "va": 6443066568,
+        "target": 6505768920,
+        "function": 6443066544,
+        "root_function": 6443066544
+      },
+      {
+        "va": 6451152637,
+        "target": 6505768928,
+        "function": 6451152300,
+        "root_function": 6451151952
+      },
+      {
+        "va": 6485658981,
+        "target": 6505768920,
+        "function": 6485658976,
+        "root_function": 6485658976
+      },
+      {
+        "va": 6485658993,
+        "target": 6505768920,
+        "function": 6485658976,
+        "root_function": 6485658976
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_stop_shooting_los_time",
+    "registration": 6443069088,
+    "object": 6505768936,
+    "refs": [
+      {
+        "va": 6443069116,
+        "target": 6505768936,
+        "function": 6443069088,
+        "root_function": 6443069088
+      },
+      {
+        "va": 6451039448,
+        "target": 6505768936,
+        "function": 6451038960,
+        "root_function": 6451038960
+      },
+      {
+        "va": 6485659461,
+        "target": 6505768936,
+        "function": 6485659456,
+        "root_function": 6485659456
+      },
+      {
+        "va": 6485659473,
+        "target": 6505768936,
+        "function": 6485659456,
+        "root_function": 6485659456
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_enemy_reaction_time",
+    "registration": 6443067408,
+    "object": 6505768952,
+    "refs": [
+      {
+        "va": 6443067436,
+        "target": 6505768952,
+        "function": 6443067408,
+        "root_function": 6443067408
+      },
+      {
+        "va": 6451039303,
+        "target": 6505768960,
+        "function": 6451038960,
+        "root_function": 6451038960
+      },
+      {
+        "va": 6485659141,
+        "target": 6505768952,
+        "function": 6485659136,
+        "root_function": 6485659136
+      },
+      {
+        "va": 6485659153,
+        "target": 6505768952,
+        "function": 6485659136,
+        "root_function": 6485659136
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_parry_tick_frequency",
+    "registration": 6443068912,
+    "object": 6505768968,
+    "refs": [
+      {
+        "va": 6443068925,
+        "target": 6505768968,
+        "function": 6443068912,
+        "root_function": 6443068912
+      },
+      {
+        "va": 6443069054,
+        "target": 6505768968,
+        "function": 6443068912,
+        "root_function": 6443068912
+      },
+      {
+        "va": 6451037274,
+        "target": 6505768976,
+        "function": 6451037232,
+        "root_function": 6451037232
+      },
+      {
+        "va": 6485659429,
+        "target": 6505768968,
+        "function": 6485659424,
+        "root_function": 6485659424
+      },
+      {
+        "va": 6485659441,
+        "target": 6505768968,
+        "function": 6485659424,
+        "root_function": 6485659424
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_melee_tick_frequency",
+    "registration": 6443068240,
+    "object": 6505768984,
+    "refs": [
+      {
+        "va": 6443068253,
+        "target": 6505768984,
+        "function": 6443068240,
+        "root_function": 6443068240
+      },
+      {
+        "va": 6443068382,
+        "target": 6505768984,
+        "function": 6443068240,
+        "root_function": 6443068240
+      },
+      {
+        "va": 6451036595,
+        "target": 6505768992,
+        "function": 6451036432,
+        "root_function": 6451036432
+      },
+      {
+        "va": 6485659301,
+        "target": 6505768984,
+        "function": 6485659296,
+        "root_function": 6485659296
+      },
+      {
+        "va": 6485659313,
+        "target": 6505768984,
+        "function": 6485659296,
+        "root_function": 6485659296
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_heavy_melee_distance",
+    "registration": 6443067744,
+    "object": 6505769000,
+    "refs": [
+      {
+        "va": 6443067772,
+        "target": 6505769000,
+        "function": 6443067744,
+        "root_function": 6443067744
+      },
+      {
+        "va": 6451036987,
+        "target": 6505769000,
+        "function": 6451036432,
+        "root_function": 6451036432
+      },
+      {
+        "va": 6485659205,
+        "target": 6505769000,
+        "function": 6485659200,
+        "root_function": 6485659200
+      },
+      {
+        "va": 6485659217,
+        "target": 6505769000,
+        "function": 6485659200,
+        "root_function": 6485659200
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_melee_heavy_hold_time",
+    "registration": 6443068080,
+    "object": 6505769016,
+    "refs": [
+      {
+        "va": 6443068108,
+        "target": 6505769016,
+        "function": 6443068080,
+        "root_function": 6443068080
+      },
+      {
+        "va": 6451037094,
+        "target": 6505769016,
+        "function": 6451036432,
+        "root_function": 6451036432
+      },
+      {
+        "va": 6485659269,
+        "target": 6505769016,
+        "function": 6485659264,
+        "root_function": 6485659264
+      },
+      {
+        "va": 6485659281,
+        "target": 6505769016,
+        "function": 6485659264,
+        "root_function": 6485659264
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_infrequent_tick_rate",
+    "registration": 6443067904,
+    "object": 6505769032,
+    "refs": [
+      {
+        "va": 6443067917,
+        "target": 6505769032,
+        "function": 6443067904,
+        "root_function": 6443067904
+      },
+      {
+        "va": 6443068046,
+        "target": 6505769032,
+        "function": 6443067904,
+        "root_function": 6443067904
+      },
+      {
+        "va": 6451033322,
+        "target": 6505769040,
+        "function": 6451033264,
+        "root_function": 6451033248
+      },
+      {
+        "va": 6485659237,
+        "target": 6505769032,
+        "function": 6485659232,
+        "root_function": 6485659232
+      },
+      {
+        "va": 6485659249,
+        "target": 6505769032,
+        "function": 6485659232,
+        "root_function": 6485659232
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_disable_attacks",
+    "registration": 6443066704,
+    "object": 6505769064,
+    "refs": [
+      {
+        "va": 6443066717,
+        "target": 6505769064,
+        "function": 6443066704,
+        "root_function": 6443066704
+      },
+      {
+        "va": 6443066840,
+        "target": 6505769064,
+        "function": 6443066704,
+        "root_function": 6443066704
+      },
+      {
+        "va": 6451031185,
+        "target": 6505769072,
+        "function": 6451031168,
+        "root_function": 6451031168
+      },
+      {
+        "va": 6451036524,
+        "target": 6505769072,
+        "function": 6451036432,
+        "root_function": 6451036432
+      },
+      {
+        "va": 6451039017,
+        "target": 6505769072,
+        "function": 6451038960,
+        "root_function": 6451038960
+      },
+      {
+        "va": 6451040032,
+        "target": 6505769072,
+        "function": 6451040016,
+        "root_function": 6451040016
+      },
+      {
+        "va": 6485659013,
+        "target": 6505769064,
+        "function": 6485659008,
+        "root_function": 6485659008
+      },
+      {
+        "va": 6485659025,
+        "target": 6505769064,
+        "function": 6485659008,
+        "root_function": 6485659008
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_disable_gun_attacks",
+    "registration": 6443066880,
+    "object": 6505769080,
+    "refs": [
+      {
+        "va": 6443066894,
+        "target": 6505769080,
+        "function": 6443066880,
+        "root_function": 6443066880
+      },
+      {
+        "va": 6443067016,
+        "target": 6505769080,
+        "function": 6443066880,
+        "root_function": 6443066880
+      },
+      {
+        "va": 6451039003,
+        "target": 6505769088,
+        "function": 6451038960,
+        "root_function": 6451038960
+      },
+      {
+        "va": 6485659045,
+        "target": 6505769080,
+        "function": 6485659040,
+        "root_function": 6485659040
+      },
+      {
+        "va": 6485659057,
+        "target": 6505769080,
+        "function": 6485659040,
+        "root_function": 6485659040
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_disable_movement",
+    "registration": 6443067056,
+    "object": 6505769096,
+    "refs": [
+      {
+        "va": 6443067069,
+        "target": 6505769096,
+        "function": 6443067056,
+        "root_function": 6443067056
+      },
+      {
+        "va": 6443067192,
+        "target": 6505769096,
+        "function": 6443067056,
+        "root_function": 6443067056
+      },
+      {
+        "va": 6451033809,
+        "target": 6505769104,
+        "function": 6451033720,
+        "root_function": 6451033248
+      },
+      {
+        "va": 6451034721,
+        "target": 6505769104,
+        "function": 6451034704,
+        "root_function": 6451034704
+      },
+      {
+        "va": 6451040715,
+        "target": 6505769104,
+        "function": 6451040704,
+        "root_function": 6451040704
+      },
+      {
+        "va": 6451148964,
+        "target": 6505769104,
+        "function": 6451148944,
+        "root_function": 6451148944
+      },
+      {
+        "va": 6485659077,
+        "target": 6505769096,
+        "function": 6485659072,
+        "root_function": 6485659072
+      },
+      {
+        "va": 6485659089,
+        "target": 6505769096,
+        "function": 6485659072,
+        "root_function": 6485659072
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_override_calc_movement_task_target",
+    "registration": 6443068736,
+    "object": 6505769112,
+    "refs": [
+      {
+        "va": 6443068749,
+        "target": 6505769112,
+        "function": 6443068736,
+        "root_function": 6443068736
+      },
+      {
+        "va": 6443068872,
+        "target": 6505769112,
+        "function": 6443068736,
+        "root_function": 6443068736
+      },
+      {
+        "va": 6450715223,
+        "target": 6505769120,
+        "function": 6450715216,
+        "root_function": 6450715216
+      },
+      {
+        "va": 6485659397,
+        "target": 6505769112,
+        "function": 6485659392,
+        "root_function": 6485659392
+      },
+      {
+        "va": 6485659409,
+        "target": 6505769112,
+        "function": 6485659392,
+        "root_function": 6485659392
+      }
+    ]
+  },
+  {
+    "name": "citadel_bot_brain_force_schedule",
+    "registration": 6443067568,
+    "object": 6505768240,
+    "refs": [
+      {
+        "va": 6443067581,
+        "target": 6505768240,
+        "function": 6443067568,
+        "root_function": 6443067568
+      },
+      {
+        "va": 6443067710,
+        "target": 6505768240,
+        "function": 6443067568,
+        "root_function": 6443067568
+      },
+      {
+        "va": 6450490194,
+        "target": 6505768240,
+        "function": 6450490176,
+        "root_function": 6450490176
+      },
+      {
+        "va": 6450946743,
+        "target": 6505768248,
+        "function": 6450946736,
+        "root_function": 6450946736
+      },
+      {
+        "va": 6451100027,
+        "target": 6505768248,
+        "function": 6451100016,
+        "root_function": 6451100016
+      },
+      {
+        "va": 6451164879,
+        "target": 6505768248,
+        "function": 6451164864,
+        "root_function": 6451164864
+      },
+      {
+        "va": 6485659173,
+        "target": 6505768240,
+        "function": 6485659168,
+        "root_function": 6485659168
+      },
+      {
+        "va": 6485659185,
+        "target": 6505768240,
+        "function": 6485659168,
+        "root_function": 6485659168
+      }
+    ]
+  }
+]

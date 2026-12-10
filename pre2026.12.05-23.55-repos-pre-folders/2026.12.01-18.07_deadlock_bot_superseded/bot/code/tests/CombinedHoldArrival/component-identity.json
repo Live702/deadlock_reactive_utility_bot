@@ -1,0 +1,28 @@
+{
+  "signedBase": "e613ce1",
+  "W1Clearance": "n9 2026.11.27-00.05.58",
+  "upstreamW1": "38a8d1e77f0ed1a05977c1f1cc292b7a146c9a77",
+  "components": {
+    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": {
+      "upstream": "38a8d1e77f0ed1a05977c1f1cc292b7a146c9a77",
+      "sha256": "4b998f6267aec4fb3cea448b1d4558e8fdcb6ffc1cfce863e1442af2ee97fe72",
+      "byteIdentical": true
+    },
+    "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs": {
+      "upstream": "38a8d1e77f0ed1a05977c1f1cc292b7a146c9a77",
+      "sha256": "4659dfe9cd97aa44d750a3dad1d15ce3c790ec4d81f010b75a48c4fdce9ba1e4",
+      "byteIdentical": true
+    },
+    "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": {
+      "upstream": "f46fa55",
+      "sha256": "ccbc1cc5a76f6badc2431358e887abab8332ba5c31b319bf2c3b5032a2f5de8e",
+      "byteIdentical": true
+    }
+  },
+  "nativeStopCallSites": 1,
+  "flagsDefaultOff": [
+    "N5_HOLD_DELIVERY",
+    "N5_OWN_ARRIVAL_INHIBIT",
+    "N5_HOLD_RETASK_W1"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "checked_at": "2026-12-02T00:57:03.070279{tz}",
+  "root_files": 11,
+  "relative_links": 42,
+  "broken": [],
+  "story_chapters": [
+    [
+      "The goal: a reactive utility bot that follows the meta",
+      "2026.12.02-00.25_helper_ch01-goal-and-reactive-utility.md"
+    ],
+    [
+      "What the utility brain achieved before Valve code came in",
+      "2026.12.02-00.38_helper_ch02-what-the-utility-brain-did.md"
+    ],
+    [
+      "Our own pathing and movement, 3a: what we built, the attempts, and why they were set aside",
+      "2026.12.02-00.25_helper_ch03a-homebrew-pathing-and-movement.md"
+    ],
+    [
+      "Our own pathing and movement, 3b: the run-by-run history",
+      "2026.12.02-00.25_helper_ch03b-homebrew-pathing-and-movement-run-history.md"
+    ],
+    [
+      "Our own aim: how far it got and why it stalled",
+      "2026.12.02-00.25_helper_ch05-homebrew-aim.md"
+    ],
+    [
+      "Why Valve's code is used at all",
+      "2026.12.02-00.25_helper_ch06-why-valve-code.md"
+    ],
+    [
+      "The exposed layer: Deadworks and the native bridge",
+      "2026.12.02-00.30_helper_ch06-exposed-api-layer.md"
+    ],
+    [
+      "What the decompilation work gave us",
+      "2026.12.02-00.25_helper_ch08-what-the-decompilation-gave-us.md"
+    ]
+  ],
+  "live_navigation": "all eight passed",
+  "chapter2_label": "USER judged; not a measurement"
+}

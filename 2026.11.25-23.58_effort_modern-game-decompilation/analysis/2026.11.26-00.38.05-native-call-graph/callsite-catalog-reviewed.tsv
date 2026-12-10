@@ -1,0 +1,1107 @@
+caller_rva	caller_purpose	site_rva	represented_in_decompiler_cfg	kind	target_rva	instruction	target_purpose
+0x831f50	PhysicsSimulate	0x831fb0	True	computed-call		CALL qword ptr [0x1829a3210]	unresolved indirect dispatch
+0x831f50	PhysicsSimulate	0x831fbd	True	direct-call	0xe1f350	CALL 0x180e1f350	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x83207c	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8320d1	True	direct-call	0x3ab7a0	CALL 0x1803ab7a0	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8320e8	True	direct-call	0x7fe820	CALL 0x1807fe820	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8320f0	True	direct-call	0x3ab800	CALL 0x1803ab800	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8320fb	True	computed-call		CALL qword ptr [RDX + 0x538]	unresolved indirect dispatch
+0x831f50	PhysicsSimulate	0x832107	True	direct-call	0x800a80	CALL 0x180800a80	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832119	True	direct-call	0x7fe820	CALL 0x1807fe820	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832121	True	direct-call	0x3ab800	CALL 0x1803ab800	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832138	True	computed-call		CALL R8	unresolved indirect dispatch
+0x831f50	PhysicsSimulate	0x83214a	True	computed-call		CALL qword ptr [R8 + 0x5c8]	unresolved indirect dispatch
+0x831f50	PhysicsSimulate	0x83218b	True	direct-call	0x1dacbc0	CALL 0x181dacbc0	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832193	True	direct-call	0x800a80	CALL 0x180800a80	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8321a5	True	direct-call	0x7fe820	CALL 0x1807fe820	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8321ad	True	direct-call	0x3ab800	CALL 0x1803ab800	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8321c4	True	computed-call		CALL R8	unresolved indirect dispatch
+0x831f50	PhysicsSimulate	0x8321f5	True	direct-call	0x1dbb1b0	CALL 0x181dbb1b0	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832207	True	direct-call	0x7e1aa0	CALL 0x1807e1aa0	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832216	True	direct-call	0x7e1880	CALL 0x1807e1880	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x83224e	True	direct-call	0xcb0770	CALL 0x180cb0770	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x83226d	True	direct-call	0x10f09a0	CALL 0x1810f09a0	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x83229b	True	direct-call	0x814410	CALL 0x180814410	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8322c0	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x831f50	PhysicsSimulate	0x8322cf	True	direct-call	0x266d00	CALL 0x180266d00	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x83232a	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x831f50	PhysicsSimulate	0x832355	True	direct-call	0x1dacbc0	CALL 0x181dacbc0	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x83235d	True	direct-call	0x81a2b0	CALL 0x18081a2b0	PhysicsInputPathPredicate
+0x831f50	PhysicsSimulate	0x832382	True	direct-call	0x7fbe60	CALL 0x1807fbe60	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8323b8	True	direct-call	0x81a490	CALL 0x18081a490	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8323c4	True	direct-call	0x81a690	CALL 0x18081a690	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8323d4	True	direct-call	0x833720	CALL 0x180833720	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8323e2	True	direct-call	0x81fd70	CALL 0x18081fd70	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8323ee	True	direct-call	0x7fb620	CALL 0x1807fb620	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x83240c	True	direct-call	0x24dc580	CALL 0x1824dc580	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832430	True	direct-call	0x7dca80	CALL 0x1807dca80	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832461	True	computed-call		CALL qword ptr [RAX + 0x30]	unresolved indirect dispatch
+0x831f50	PhysicsSimulate	0x83246c	True	direct-call	0xcb1d40	CALL 0x180cb1d40	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x83248f	True	direct-call	0x83d0f0	CALL 0x18083d0f0	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x83249a	True	computed-call		CALL RDX	unresolved indirect dispatch
+0x831f50	PhysicsSimulate	0x8324df	True	direct-call	0x8471c0	CALL 0x1808471c0	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8324eb	True	direct-call	0x831c90	CALL 0x180831c90	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832509	True	direct-call	0x24dc580	CALL 0x1824dc580	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832519	True	direct-call	0x81a690	CALL 0x18081a690	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x83253e	True	direct-call	0xa27470	CALL 0x180a27470	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832555	True	direct-call	0x85c590	CALL 0x18085c590	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832575	True	direct-call	0x85bd20	CALL 0x18085bd20	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8325a4	True	direct-call	0x801f70	CALL 0x180801f70	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8325ba	True	direct-call	0x10f2c90	CALL 0x1810f2c90	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8325e2	True	direct-call	0x801f90	CALL 0x180801f90	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8325f8	True	direct-call	0x10f2c90	CALL 0x1810f2c90	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832676	True	direct-call	0x1bc7be0	CALL 0x181bc7be0	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8326ac	True	direct-call	0x24fa80	CALL 0x18024fa80	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x8326e0	True	direct-call	0x822580	CALL 0x180822580	InputOrchestration
+0x831f50	PhysicsSimulate	0x8326e9	True	direct-call	0xcb07f0	CALL 0x180cb07f0	unclassified helper; not yet semantically identified
+0x831f50	PhysicsSimulate	0x832712	True	computed-call		CALL RBX	unresolved indirect dispatch
+0x822580	InputOrchestration	0x82263f	True	computed-call		CALL qword ptr [0x1829a3210]	unresolved indirect dispatch
+0x822580	InputOrchestration	0x82264b	True	direct-call	0x82f4a0	CALL 0x18082f4a0	CombatDecision
+0x822580	InputOrchestration	0x822656	True	direct-call	0x84c450	CALL 0x18084c450	AimUpdate
+0x822580	InputOrchestration	0x82265e	True	direct-call	0x82fa50	CALL 0x18082fa50	MovementInput
+0x822580	InputOrchestration	0x822669	True	computed-call		CALL qword ptr [RAX + 0xf38]	unresolved indirect dispatch
+0x822580	InputOrchestration	0x82266f	True	computed-call		CALL RBX	unresolved indirect dispatch
+0x822580	InputOrchestration	0x8226b4	True	computed-call		CALL qword ptr [0x1829a3128]	unresolved indirect dispatch
+0x822580	InputOrchestration	0x8226c0	True	direct-call	0x7e0080	CALL 0x1807e0080	SerializeInput
+0x822580	InputOrchestration	0x822795	True	direct-call	0x1bc7be0	CALL 0x181bc7be0	unclassified helper; not yet semantically identified
+0x822580	InputOrchestration	0x82279d	True	direct-call	0x7e5720	CALL 0x1807e5720	ResetScratch
+0x822580	InputOrchestration	0x8227a2	True	computed-call		CALL RBX	unresolved indirect dispatch
+0x822580	InputOrchestration	0x8227b9	True	direct-call	0xe30850	CALL 0x180e30850	unclassified helper; not yet semantically identified
+0x822580	InputOrchestration	0x8227c1	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x822580	InputOrchestration	0x8227f1	True	direct-call	0x1dbb1b0	CALL 0x181dbb1b0	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f4cd	True	direct-call	0x84f060	CALL 0x18084f060	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f4d9	True	direct-call	0x24dc580	CALL 0x1824dc580	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f50c	True	direct-call	0xe1f680	CALL 0x180e1f680	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f526	True	direct-call	0xe1f680	CALL 0x180e1f680	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f535	True	computed-call		CALL RBX	unresolved indirect dispatch
+0x82f4a0	CombatDecision	0x82f53e	True	direct-call	0x807790	CALL 0x180807790	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f54a	True	direct-call	0x7fc230	CALL 0x1807fc230	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f55d	True	direct-call	0x83f670	CALL 0x18083f670	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f588	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f5a4	True	direct-call	0x252080	CALL 0x180252080	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f5b4	True	direct-call	0x2539c0	CALL 0x1802539c0	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f606	True	direct-call	0x252080	CALL 0x180252080	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f619	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f629	True	direct-call	0x2539c0	CALL 0x1802539c0	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f636	True	direct-call	0x84b390	CALL 0x18084b390	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f642	True	direct-call	0x84fa80	CALL 0x18084fa80	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f656	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f682	True	computed-call		CALL qword ptr [RAX + 0x530]	unresolved indirect dispatch
+0x82f4a0	CombatDecision	0x82f693	True	direct-call	0x82ec80	CALL 0x18082ec80	AbilityCandidate
+0x82f4a0	CombatDecision	0x82f6a3	True	direct-call	0x830430	CALL 0x180830430	ParryGate
+0x82f4a0	CombatDecision	0x82f6b3	True	direct-call	0x830110	CALL 0x180830110	MeleeGate
+0x82f4a0	CombatDecision	0x82f6c3	True	direct-call	0x830f10	CALL 0x180830f10	ReloadGate
+0x82f4a0	CombatDecision	0x82f716	True	direct-call	0x1d544d0	CALL 0x181d544d0	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f735	True	direct-call	0xa0e280	CALL 0x180a0e280	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f777	True	direct-call	0x246860	CALL 0x180246860	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f796	True	direct-call	0x1d544d0	CALL 0x181d544d0	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f7da	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f7ee	True	direct-call	0x2539c0	CALL 0x1802539c0	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f816	True	direct-call	0x7de1e0	CALL 0x1807de1e0	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f84c	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f85c	True	direct-call	0x252080	CALL 0x180252080	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f878	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x82f4a0	CombatDecision	0x82f88e	True	direct-call	0x7f67b0	CALL 0x1807f67b0	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f89b	True	direct-call	0x830af0	CALL 0x180830af0	GunGate
+0x82f4a0	CombatDecision	0x82f8cc	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x82f4a0	CombatDecision	0x82f917	True	direct-call	0xc45b60	CALL 0x180c45b60	SpatialQuery
+0x82f4a0	CombatDecision	0x82f936	True	direct-call	0x10f2c90	CALL 0x1810f2c90	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82f963	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x82f4a0	CombatDecision	0x82f98d	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x82f4a0	CombatDecision	0x82f9b6	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x82f4a0	CombatDecision	0x82f9e0	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x82f4a0	CombatDecision	0x82f9e6	True	direct-call	0x8311c0	CALL 0x1808311c0	CombatMovementAction
+0x82f4a0	CombatDecision	0x82fa01	True	direct-call	0x9f5910	CALL 0x1809f5910	unclassified helper; not yet semantically identified
+0x82f4a0	CombatDecision	0x82fa32	True	direct-call	0x8470c0	CALL 0x1808470c0	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c482	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c492	True	direct-call	0x252070	CALL 0x180252070	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c4c2	True	direct-call	0x5576e0	CALL 0x1805576e0	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c4d2	True	direct-call	0x545bf0	CALL 0x180545bf0	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c4eb	True	direct-call	0x803e20	CALL 0x180803e20	AimTargetSource
+0x84c450	AimUpdate	0x84c5e7	True	direct-call	0xb7b780	CALL 0x180b7b780	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c656	True	computed-call		CALL qword ptr [RAX + 0x610]	unresolved indirect dispatch
+0x84c450	AimUpdate	0x84c6e5	True	computed-call		CALL qword ptr [RAX + 0x538]	unresolved indirect dispatch
+0x84c450	AimUpdate	0x84c731	True	direct-call	0x1d1c6d0	CALL 0x181d1c6d0	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c794	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c79f	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c7d3	True	direct-call	0x1d1c7f0	CALL 0x181d1c7f0	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c855	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x84c450	AimUpdate	0x84c869	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x84c450	AimUpdate	0x84c896	True	direct-call	0x25c8830	CALL 0x1825c8830	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c8b6	True	direct-call	0x25c8830	CALL 0x1825c8830	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c966	True	direct-call	0x28dbf9c	CALL 0x1828dbf9c	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c9a8	True	direct-call	0x28dbf9c	CALL 0x1828dbf9c	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c9e0	True	direct-call	0x64a440	CALL 0x18064a440	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84c9fc	True	direct-call	0x7e55d0	CALL 0x1807e55d0	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84cadd	True	computed-call		CALL qword ptr [RAX + 0x538]	unresolved indirect dispatch
+0x84c450	AimUpdate	0x84cb4d	True	computed-call		CALL qword ptr [RAX + 0x538]	unresolved indirect dispatch
+0x84c450	AimUpdate	0x84cb5d	True	computed-call		CALL qword ptr [RAX + 0xcd8]	unresolved indirect dispatch
+0x84c450	AimUpdate	0x84cb8c	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x84c450	AimUpdate	0x84cc2b	True	direct-call	0x8036d0	CALL 0x1808036d0	DifficultyAimError
+0x84c450	AimUpdate	0x84cc83	True	direct-call	0x64b2b0	CALL 0x18064b2b0	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84ccb3	True	direct-call	0x1d1c7f0	CALL 0x181d1c7f0	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84cccf	True	direct-call	0x25c8830	CALL 0x1825c8830	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84ccf6	True	direct-call	0x25c8830	CALL 0x1825c8830	unclassified helper; not yet semantically identified
+0x84c450	AimUpdate	0x84cd1f	True	direct-call	0x7fd370	CALL 0x1807fd370	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x80375d	True	computed-call		CALL qword ptr [RAX + 0x208]	unresolved indirect dispatch
+0x8036d0	DifficultyAimError	0x803781	True	direct-call	0x7de770	CALL 0x1807de770	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x8037c4	True	direct-call	0x7f8450	CALL 0x1807f8450	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x80384b	True	direct-call	0x81a070	CALL 0x18081a070	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803865	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803887	True	direct-call	0xb7b780	CALL 0x180b7b780	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x80389a	True	computed-call		CALL RBX	unresolved indirect dispatch
+0x8036d0	DifficultyAimError	0x803907	True	computed-call		CALL qword ptr [0x1829a3228]	unresolved indirect dispatch
+0x8036d0	DifficultyAimError	0x803922	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x8036d0	DifficultyAimError	0x80396c	True	direct-call	0x25cfc40	CALL 0x1825cfc40	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803982	True	direct-call	0xb7b780	CALL 0x180b7b780	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x8039e0	True	direct-call	0x24f370	CALL 0x18024f370	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803a30	True	direct-call	0x260beb0	CALL 0x18260beb0	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803a86	True	direct-call	0x1c51f70	CALL 0x181c51f70	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803a91	True	direct-call	0x1c5e4d0	CALL 0x181c5e4d0	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803aa9	True	computed-call		CALL qword ptr [RAX + 0x228]	unresolved indirect dispatch
+0x8036d0	DifficultyAimError	0x803aba	True	computed-call		CALL qword ptr [RAX + 0x228]	unresolved indirect dispatch
+0x8036d0	DifficultyAimError	0x803b23	True	direct-call	0x1c51f70	CALL 0x181c51f70	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803b2f	True	direct-call	0x1c51f70	CALL 0x181c51f70	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803b4f	True	direct-call	0xb7b780	CALL 0x180b7b780	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803ba8	True	direct-call	0x1c86430	CALL 0x181c86430	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803bb1	True	direct-call	0x24f370	CALL 0x18024f370	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803bfc	True	direct-call	0x260beb0	CALL 0x18260beb0	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803c53	True	direct-call	0x1c51f70	CALL 0x181c51f70	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803c5f	True	direct-call	0x1c5e4d0	CALL 0x181c5e4d0	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803c77	True	computed-call		CALL qword ptr [RAX + 0x228]	unresolved indirect dispatch
+0x8036d0	DifficultyAimError	0x803c88	True	computed-call		CALL qword ptr [RAX + 0x228]	unresolved indirect dispatch
+0x8036d0	DifficultyAimError	0x803cf1	True	direct-call	0x1c51f70	CALL 0x181c51f70	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803cfd	True	direct-call	0x1c51f70	CALL 0x181c51f70	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803d18	True	direct-call	0xbc2760	CALL 0x180bc2760	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803d53	True	direct-call	0xb7b780	CALL 0x180b7b780	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803d66	True	direct-call	0x24fc10	CALL 0x18024fc10	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803d72	True	direct-call	0x24f830	CALL 0x18024f830	unclassified helper; not yet semantically identified
+0x8036d0	DifficultyAimError	0x803d9d	True	direct-call	0x1c86430	CALL 0x181c86430	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830b52	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830b72	True	direct-call	0x5576e0	CALL 0x1805576e0	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830b82	True	direct-call	0x545bf0	CALL 0x180545bf0	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830ba3	True	direct-call	0x542580	CALL 0x180542580	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830bc3	True	direct-call	0x28cef50	CALL 0x1828cef50	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830bf2	True	direct-call	0x25cfc40	CALL 0x1825cfc40	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830bfe	True	direct-call	0x3ab7a0	CALL 0x1803ab7a0	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830c12	True	direct-call	0x3ab800	CALL 0x1803ab800	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830c1d	True	computed-call		CALL qword ptr [RDX + 0x538]	unresolved indirect dispatch
+0x830af0	GunGate	0x830c2e	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830c3d	True	direct-call	0x3ab640	CALL 0x1803ab640	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830c55	True	direct-call	0xd34560	CALL 0x180d34560	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830c5d	True	direct-call	0x804160	CALL 0x180804160	EnemyChangeElapsed
+0x830af0	GunGate	0x830c7c	True	direct-call	0x251f30	CALL 0x180251f30	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830c99	True	computed-call		CALL R8	unresolved indirect dispatch
+0x830af0	GunGate	0x830ca5	True	direct-call	0xc39e20	CALL 0x180c39e20	GunVisibilityRoot
+0x830af0	GunGate	0x830cb9	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830cde	True	direct-call	0x26b910	CALL 0x18026b910	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830ced	True	direct-call	0x252080	CALL 0x180252080	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830d00	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830d10	True	direct-call	0x2539c0	CALL 0x1802539c0	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830d2b	True	direct-call	0x26b910	CALL 0x18026b910	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830d45	True	direct-call	0xb7b780	CALL 0x180b7b780	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830d51	True	direct-call	0x3ab800	CALL 0x1803ab800	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830d6e	True	computed-call		CALL R10	unresolved indirect dispatch
+0x830af0	GunGate	0x830dd3	True	direct-call	0x28dc018	CALL 0x1828dc018	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830e41	True	direct-call	0x25d1130	CALL 0x1825d1130	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830eb5	True	direct-call	0x28dc018	CALL 0x1828dc018	unclassified helper; not yet semantically identified
+0x830af0	GunGate	0x830ec0	True	direct-call	0x26eb10	CALL 0x18026eb10	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e00c4	True	direct-call	0x7e4b70	CALL 0x1807e4b70	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e00d5	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e00ff	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e012b	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e01b3	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e0200	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e0242	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e02b6	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e030e	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e037d	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e03d0	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e0403	True	direct-call	0x1102e50	CALL 0x181102e50	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e041c	True	direct-call	0x1102e50	CALL 0x181102e50	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e043d	True	direct-call	0x251ef0	CALL 0x180251ef0	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e0487	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e04bb	True	direct-call	0x1ac6520	CALL 0x181ac6520	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e056d	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e0583	True	direct-call	0x115f290	CALL 0x18115f290	unclassified helper; not yet semantically identified
+0x7e0080	SerializeInput	0x7e0593	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x7e0080	SerializeInput	0x7e059f	True	direct-call	0x85bca0	CALL 0x18085bca0	unclassified helper; not yet semantically identified
+0x7e5720	ResetScratch	0x7e5765	True	direct-call	0x1d13530	CALL 0x181d13530	unclassified helper; not yet semantically identified
+0x7e5720	ResetScratch	0x7e57ba	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e5720	ResetScratch	0x7e57d4	True	direct-call	0x2892df7	CALL 0x182892df7	unclassified helper; not yet semantically identified
+0x7e5720	ResetScratch	0x7e5808	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e5720	ResetScratch	0x7e585f	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e5720	ResetScratch	0x7e58b8	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x7e5720	ResetScratch	0x7e5911	True	direct-call	0x115a5c0	CALL 0x18115a5c0	unclassified helper; not yet semantically identified
+0x609830	GatherConditions	0x609896	True	computed-call		CALL qword ptr [0x1829a3210]	unresolved indirect dispatch
+0x609830	GatherConditions	0x6098d6	True	direct-call	0x5e3060	CALL 0x1805e3060	unclassified helper; not yet semantically identified
+0x609830	GatherConditions	0x6098f3	True	computed-call		CALL R8	unresolved indirect dispatch
+0x609830	GatherConditions	0x609916	True	direct-call	0x5da5c0	CALL 0x1805da5c0	unclassified helper; not yet semantically identified
+0x609830	GatherConditions	0x609930	True	direct-call	0x609430	CALL 0x180609430	unclassified helper; not yet semantically identified
+0x609830	GatherConditions	0x60993b	True	computed-call		CALL qword ptr [RAX + 0xbe0]	unresolved indirect dispatch
+0x609830	GatherConditions	0x609978	True	computed-call		CALL qword ptr [RAX + 0xce0]	unresolved indirect dispatch
+0x609830	GatherConditions	0x609996	True	computed-call		CALL qword ptr [RAX + 0xd38]	unresolved indirect dispatch
+0x609830	GatherConditions	0x609a13	True	computed-call		CALL qword ptr [0x1829a30c8]	unresolved indirect dispatch
+0x609830	GatherConditions	0x609a1e	True	direct-call	0x6127e0	CALL 0x1806127e0	SetEnemy
+0x609830	GatherConditions	0x609a36	True	direct-call	0x5f4480	CALL 0x1805f4480	unclassified helper; not yet semantically identified
+0x609830	GatherConditions	0x609a4f	True	computed-call		CALL qword ptr [RAX + 0xbf8]	unresolved indirect dispatch
+0x609830	GatherConditions	0x609a5f	True	computed-call		CALL qword ptr [RAX + 0xd38]	unresolved indirect dispatch
+0x609830	GatherConditions	0x609a70	True	computed-call		CALL qword ptr [RAX + 0xcf0]	unresolved indirect dispatch
+0x609830	GatherConditions	0x609a80	True	computed-call		CALL qword ptr [RAX + 0xd0]	unresolved indirect dispatch
+0x609830	GatherConditions	0x609a8b	True	direct-call	0x5e1970	CALL 0x1805e1970	ChooseEnemy
+0x609830	GatherConditions	0x609afc	True	computed-call		CALL qword ptr [RAX + 0xdc8]	unresolved indirect dispatch
+0x609830	GatherConditions	0x609b0b	True	computed-call		CALL qword ptr [RAX + 0xc00]	unresolved indirect dispatch
+0x609830	GatherConditions	0x609b19	True	direct-call	0x5e3060	CALL 0x1805e3060	unclassified helper; not yet semantically identified
+0x609830	GatherConditions	0x609b36	True	computed-call		CALL R8	unresolved indirect dispatch
+0x609830	GatherConditions	0x609b55	True	direct-call	0x5da5c0	CALL 0x1805da5c0	unclassified helper; not yet semantically identified
+0x609830	GatherConditions	0x609b5a	True	direct-call	0x5e3060	CALL 0x1805e3060	unclassified helper; not yet semantically identified
+0x609830	GatherConditions	0x609b77	True	computed-call		CALL R8	unresolved indirect dispatch
+0x609830	GatherConditions	0x609b96	True	direct-call	0x5da5c0	CALL 0x1805da5c0	unclassified helper; not yet semantically identified
+0x609830	GatherConditions	0x609ba4	True	computed-call		CALL qword ptr [RAX + 0xc08]	unresolved indirect dispatch
+0x609830	GatherConditions	0x609c91	True	computed-call		CALL RBX	unresolved indirect dispatch
+0xd42b40	PerformSensing	0xd42b99	True	computed-call		CALL qword ptr [0x1829a3210]	unresolved indirect dispatch
+0xd42b40	PerformSensing	0xd42ba8	True	computed-call		CALL qword ptr [RAX + 0xc0]	unresolved indirect dispatch
+0xd42b40	PerformSensing	0xd42bc9	True	direct-call	0xd3d0b0	CALL 0x180d3d0b0	CachedRadialQuery
+0xd42b40	PerformSensing	0xd42bd1	True	direct-call	0x6ed8c0	CALL 0x1806ed8c0	unclassified helper; not yet semantically identified
+0xd42b40	PerformSensing	0xd42bf2	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0xd42b40	PerformSensing	0xd42c00	True	computed-call		CALL RDI	unresolved indirect dispatch
+0xd42b40	PerformSensing	0xd42c06	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0xd42b40	PerformSensing	0xd42c40	True	direct-call	0xd34770	CALL 0x180d34770	unclassified helper; not yet semantically identified
+0xd42b40	PerformSensing	0xd42c48	True	direct-call	0x6ed8c0	CALL 0x1806ed8c0	unclassified helper; not yet semantically identified
+0xd42b40	PerformSensing	0xd42c7c	True	computed-call		CALL qword ptr [RAX + 0xfd8]	unresolved indirect dispatch
+0xd42b40	PerformSensing	0xd42ca6	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0xd42b40	PerformSensing	0xd42cd0	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0xd42b40	PerformSensing	0xd42cd3	True	computed-call		CALL RBX	unresolved indirect dispatch
+0xd3d0b0	CachedRadialQuery	0xd3d0c5	True	direct-call	0x6ed8c0	CALL 0x1806ed8c0	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d11a	True	direct-call	0x252080	CALL 0x180252080	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d131	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d141	True	direct-call	0x2539c0	CALL 0x1802539c0	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d1fc	True	direct-call	0x291b100	CALL 0x18291b100	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d269	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d2eb	True	direct-call	0x190e110	CALL 0x18190e110	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d32c	True	direct-call	0x246860	CALL 0x180246860	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d3b3	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d3d3	True	computed-call		CALL R8	unresolved indirect dispatch
+0xd3d0b0	CachedRadialQuery	0xd3d414	True	direct-call	0xc45b60	CALL 0x180c45b60	SpatialQuery
+0xd3d0b0	CachedRadialQuery	0xd3d41d	True	direct-call	0xc50390	CALL 0x180c50390	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d49e	True	computed-call		CALL qword ptr [RAX + 0x538]	unresolved indirect dispatch
+0xd3d0b0	CachedRadialQuery	0xd3d4c5	True	computed-call		CALL qword ptr [RAX + 0x560]	unresolved indirect dispatch
+0xd3d0b0	CachedRadialQuery	0xd3d4d5	True	computed-call		CALL qword ptr [RAX + 0x570]	unresolved indirect dispatch
+0xd3d0b0	CachedRadialQuery	0xd3d4eb	True	computed-call		CALL R8	unresolved indirect dispatch
+0xd3d0b0	CachedRadialQuery	0xd3d4fb	True	computed-call		CALL qword ptr [RAX + 0x1048]	unresolved indirect dispatch
+0xd3d0b0	CachedRadialQuery	0xd3d54b	True	direct-call	0x2542c0	CALL 0x1802542c0	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d58e	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0xd3d0b0	CachedRadialQuery	0xd3d5ba	True	computed-call		CALL qword ptr [R8 + 0x18]	unresolved indirect dispatch
+0xd3d0b0	CachedRadialQuery	0xd3d5db	True	direct-call	0x28cd2bc	CALL 0x1828cd2bc	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d639	True	direct-call	0x28cd250	CALL 0x1828cd250	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d64a	True	direct-call	0x28cd2bc	CALL 0x1828cd2bc	unclassified helper; not yet semantically identified
+0xd3d0b0	CachedRadialQuery	0xd3d66d	True	direct-call	0x28cd250	CALL 0x1828cd250	unclassified helper; not yet semantically identified
+0xc45b60	SpatialQuery	0xc45c40	True	direct-call	0xc18610	CALL 0x180c18610	unclassified helper; not yet semantically identified
+0xc45b60	SpatialQuery	0xc45c54	True	outgoing-jump	0xc45e50	JMP 0x180c45e50	unclassified helper; not yet semantically identified
+0xc39800	LOSModeDispatch	0xc3984a	True	outgoing-jump	0xc39910	JMP 0x180c39910	VisibilitySamples
+0xc39800	LOSModeDispatch	0xc3985f	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0xc39800	LOSModeDispatch	0xc39871	True	direct-call	0xc39670	CALL 0x180c39670	VisibilityTrace
+0xc39800	LOSModeDispatch	0xc3988c	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0xc39800	LOSModeDispatch	0xc3989e	True	direct-call	0xc39670	CALL 0x180c39670	VisibilityTrace
+0xc39800	LOSModeDispatch	0xc398b9	True	computed-call		CALL qword ptr [RAX + 0x2c8]	unresolved indirect dispatch
+0xc39800	LOSModeDispatch	0xc398cc	True	computed-call		CALL qword ptr [RAX + 0x2c8]	unresolved indirect dispatch
+0xd3fa20	NPCRecordRefreshDispatch	0xd3faf1	True	computed-call		CALL qword ptr [RAX + 0x538]	unresolved indirect dispatch
+0xd3fa20	NPCRecordRefreshDispatch	0xd3fb01	True	computed-call		CALL qword ptr [RAX + 0xcd8]	unresolved indirect dispatch
+0xd3fa20	NPCRecordRefreshDispatch	0xd3fb14	True	direct-call	0x844080	CALL 0x180844080	unclassified helper; not yet semantically identified
+0xd3fa20	NPCRecordRefreshDispatch	0xd3fb23	True	computed-call		CALL qword ptr [RAX + 0x208]	unresolved indirect dispatch
+0xd3fa20	NPCRecordRefreshDispatch	0xd3fb35	True	direct-call	0x26b910	CALL 0x18026b910	unclassified helper; not yet semantically identified
+0xd3fa20	NPCRecordRefreshDispatch	0xd3fb46	True	direct-call	0x7fbad0	CALL 0x1807fbad0	unclassified helper; not yet semantically identified
+0xd3fa20	NPCRecordRefreshDispatch	0xd3fb5d	True	computed-call		CALL qword ptr [RAX + 0x210]	unresolved indirect dispatch
+0xd3fa20	NPCRecordRefreshDispatch	0xd3fbb7	True	computed-call		CALL qword ptr [0x1829a2fd0]	unresolved indirect dispatch
+0xd3fa20	NPCRecordRefreshDispatch	0xd3fbe0	True	computed-call		CALL qword ptr [RAX + 0x218]	unresolved indirect dispatch
+0xd3fa20	NPCRecordRefreshDispatch	0xd3fc41	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0xd3fa20	NPCRecordRefreshDispatch	0xd3fc8d	True	computed-call		CALL qword ptr [RAX + 0xc8]	unresolved indirect dispatch
+0xd4d920	EnemyRecordRefresh	0xd4d950	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0xd4d920	EnemyRecordRefresh	0xd4da95	True	direct-call	0xd39e00	CALL 0x180d39e00	unclassified helper; not yet semantically identified
+0xd4d920	EnemyRecordRefresh	0xd4db08	True	computed-call		CALL qword ptr [0x1829a33f8]	unresolved indirect dispatch
+0xd4d920	EnemyRecordRefresh	0xd4db0e	True	computed-call		INT3	unresolved indirect dispatch
+0xd4d920	EnemyRecordRefresh	0xd4db79	True	direct-call	0xd275f0	CALL 0x180d275f0	unclassified helper; not yet semantically identified
+0xd46120	EnemyRecordCleanup	0xd4612a	True	direct-call	0x62ac80	CALL 0x18062ac80	unclassified helper; not yet semantically identified
+0xd46120	EnemyRecordCleanup	0xd4613f	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0xd46120	EnemyRecordCleanup	0xd461d3	True	direct-call	0x252080	CALL 0x180252080	unclassified helper; not yet semantically identified
+0xd46120	EnemyRecordCleanup	0xd461e5	True	direct-call	0x2539c0	CALL 0x1802539c0	unclassified helper; not yet semantically identified
+0xd46120	EnemyRecordCleanup	0xd4620f	True	computed-call		CALL qword ptr [RAX + 0x20]	unresolved indirect dispatch
+0xd46120	EnemyRecordCleanup	0xd46248	True	direct-call	0x291b100	CALL 0x18291b100	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1999	True	direct-call	0x622350	CALL 0x180622350	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1a14	True	direct-call	0xe27e70	CALL 0x180e27e70	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1adf	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0x5e1970	ChooseEnemy	0x5e1b75	True	direct-call	0x6efd10	CALL 0x1806efd10	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1b8f	True	direct-call	0x5f4870	CALL 0x1805f4870	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1ba1	True	direct-call	0x5f8110	CALL 0x1805f8110	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1be7	True	direct-call	0x5f4870	CALL 0x1805f4870	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1bf9	True	direct-call	0x5f8110	CALL 0x1805f8110	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1c52	True	computed-call		CALL qword ptr [RAX + 0xd48]	unresolved indirect dispatch
+0x5e1970	ChooseEnemy	0x5e1c82	True	direct-call	0x5e3060	CALL 0x1805e3060	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1d00	True	direct-call	0x5e3060	CALL 0x1805e3060	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1d5f	True	direct-call	0x622350	CALL 0x180622350	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1d6e	True	direct-call	0x622350	CALL 0x180622350	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1d8f	True	direct-call	0x5e3060	CALL 0x1805e3060	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1e0c	True	direct-call	0x5e3060	CALL 0x1805e3060	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1e97	True	computed-call		CALL qword ptr [0x1829a30c8]	unresolved indirect dispatch
+0x5e1970	ChooseEnemy	0x5e1eb7	True	computed-call		CALL qword ptr [RAX + 0xdb8]	unresolved indirect dispatch
+0x5e1970	ChooseEnemy	0x5e1ecb	True	computed-call		CALL qword ptr [RAX + 0xdc0]	unresolved indirect dispatch
+0x5e1970	ChooseEnemy	0x5e1ede	True	computed-call		CALL qword ptr [RDX + 0xf0]	unresolved indirect dispatch
+0x5e1970	ChooseEnemy	0x5e1f3b	True	direct-call	0x607400	CALL 0x180607400	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1f65	True	direct-call	0x680c80	CALL 0x180680c80	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1f89	True	computed-call		CALL qword ptr [RAX + 0x20]	unresolved indirect dispatch
+0x5e1970	ChooseEnemy	0x5e1f96	True	computed-call		CALL qword ptr [R8 + 0x28]	unresolved indirect dispatch
+0x5e1970	ChooseEnemy	0x5e1fa9	True	direct-call	0x680570	CALL 0x180680570	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1fc0	True	direct-call	0x616660	CALL 0x180616660	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e1fce	True	direct-call	0x5eeb30	CALL 0x1805eeb30	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e2005	True	direct-call	0x24bdcb0	CALL 0x1824bdcb0	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e2021	True	computed-call		CALL qword ptr [RAX + 0x530]	unresolved indirect dispatch
+0x5e1970	ChooseEnemy	0x5e206b	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0x5e1970	ChooseEnemy	0x5e209e	True	direct-call	0x24bdcb0	CALL 0x1824bdcb0	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e20b6	True	direct-call	0x622350	CALL 0x180622350	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e20cb	True	direct-call	0x6127e0	CALL 0x1806127e0	SetEnemy
+0x5e1970	ChooseEnemy	0x5e21a3	True	direct-call	0x5f4480	CALL 0x1805f4480	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e21e5	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0x5e1970	ChooseEnemy	0x5e21fe	True	direct-call	0x5ed760	CALL 0x1805ed760	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e2210	True	direct-call	0x5ed760	CALL 0x1805ed760	unclassified helper; not yet semantically identified
+0x5e1970	ChooseEnemy	0x5e221d	True	computed-call		CALL qword ptr [RAX + 0x538]	unresolved indirect dispatch
+0xd49fa0	EnemyDecision	0xd49fa9	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0xd49fa0	EnemyDecision	0xd49fc5	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0xd49fa0	EnemyDecision	0xd49fd0	True	computed-call		CALL RBX	unresolved indirect dispatch
+0xd49fa0	EnemyDecision	0xd49fe5	True	computed-call		CALL qword ptr [RAX + 0xe8]	unresolved indirect dispatch
+0xd49fa0	EnemyDecision	0xd49ffb	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0xd49fa0	EnemyDecision	0xd4a011	True	direct-call	0x2539c0	CALL 0x1802539c0	unclassified helper; not yet semantically identified
+0xd2b430	BestEnemy	0xd2b45a	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0xd2b430	BestEnemy	0xd2b46f	True	direct-call	0x252080	CALL 0x180252080	unclassified helper; not yet semantically identified
+0xd2b430	BestEnemy	0xd2b48a	True	computed-call		CALL qword ptr [RAX + 0xd8]	unresolved indirect dispatch
+0xd2b430	BestEnemy	0xd2b4e3	True	computed-call		CALL qword ptr [0x1829a3210]	unresolved indirect dispatch
+0xd2b430	BestEnemy	0xd2b515	True	direct-call	0x28cd6e0	CALL 0x1828cd6e0	unclassified helper; not yet semantically identified
+0xd2b430	BestEnemy	0xd2b543	True	direct-call	0xd35440	CALL 0x180d35440	CandidateCollector
+0xd2b430	BestEnemy	0xd2b558	True	computed-call		CALL qword ptr [RAX + 0x1060]	unresolved indirect dispatch
+0xd2b430	BestEnemy	0xd2b58a	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0xd2b430	BestEnemy	0xd2b5b4	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0xd2b430	BestEnemy	0xd2b5bf	True	computed-call		CALL RBX	unresolved indirect dispatch
+0xd35440	CandidateCollector	0xd35468	True	direct-call	0x61f120	CALL 0x18061f120	unclassified helper; not yet semantically identified
+0xd35440	CandidateCollector	0xd3547a	True	direct-call	0x62da90	CALL 0x18062da90	unclassified helper; not yet semantically identified
+0xd35440	CandidateCollector	0xd354f7	True	computed-call		CALL qword ptr [RAX + 0x118]	unresolved indirect dispatch
+0xd35440	CandidateCollector	0xd35507	True	direct-call	0x61f530	CALL 0x18061f530	unclassified helper; not yet semantically identified
+0xd35440	CandidateCollector	0xd35512	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0xd35440	CandidateCollector	0xd3551d	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0xd35440	CandidateCollector	0xd35571	True	computed-call		CALL qword ptr [RAX + 0x1058]	unresolved indirect dispatch
+0xd35440	CandidateCollector	0xd355a4	True	computed-call		CALL qword ptr [0x1829a3330]	unresolved indirect dispatch
+0xd35440	CandidateCollector	0xd355c2	True	computed-call		CALL qword ptr [0x1829a3340]	unresolved indirect dispatch
+0xd35440	CandidateCollector	0xd3560b	True	computed-call		CALL qword ptr [0x1829a3338]	unresolved indirect dispatch
+0xd35440	CandidateCollector	0xd35644	True	direct-call	0x61f590	CALL 0x18061f590	unclassified helper; not yet semantically identified
+0xd35440	CandidateCollector	0xd3568e	True	outgoing-jump	0xd27a60	JMP 0x180d27a60	unclassified helper; not yet semantically identified
+0xd35440	CandidateCollector	0xd3569a	True	direct-call	0x28cd2bc	CALL 0x1828cd2bc	unclassified helper; not yet semantically identified
+0xd35440	CandidateCollector	0xd356c4	True	direct-call	0x28cd6b8	CALL 0x1828cd6b8	unclassified helper; not yet semantically identified
+0xd35440	CandidateCollector	0xd356d0	True	direct-call	0x28cd250	CALL 0x1828cd250	unclassified helper; not yet semantically identified
+0x7ffdb0	IntegerPriorityWrapper	0x7ffdd4	True	direct-call	0x26e850	CALL 0x18026e850	unclassified helper; not yet semantically identified
+0x7ffdb0	IntegerPriorityWrapper	0x7ffe70	True	computed-call		CALL R14	unresolved indirect dispatch
+0x7ffdb0	IntegerPriorityWrapper	0x7ffe80	True	computed-call		CALL R15	unresolved indirect dispatch
+0x7ffdb0	IntegerPriorityWrapper	0x7ffef0	True	direct-call	0x7ff430	CALL 0x1807ff430	TargetPriority
+0x7ffdb0	IntegerPriorityWrapper	0x7fff07	True	direct-call	0x28cd2bc	CALL 0x1828cd2bc	unclassified helper; not yet semantically identified
+0x7ffdb0	IntegerPriorityWrapper	0x7fff22	True	computed-call		CALL qword ptr [0x1829a32e0]	unresolved indirect dispatch
+0x7ffdb0	IntegerPriorityWrapper	0x7fff36	True	direct-call	0x28cd250	CALL 0x1828cd250	unclassified helper; not yet semantically identified
+0x7ffdb0	IntegerPriorityWrapper	0x7fff4d	True	direct-call	0x28cd2bc	CALL 0x1828cd2bc	unclassified helper; not yet semantically identified
+0x7ffdb0	IntegerPriorityWrapper	0x7fff66	True	computed-call		CALL qword ptr [0x1829a32e0]	unresolved indirect dispatch
+0x7ffdb0	IntegerPriorityWrapper	0x7fff7a	True	direct-call	0x28cd250	CALL 0x1828cd250	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff4d7	True	computed-call		CALL qword ptr [RAX + 0x530]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff4eb	True	computed-call		CALL qword ptr [RAX + 0x538]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff4fe	True	computed-call		CALL qword ptr [RAX + 0xcd8]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff511	True	computed-call		CALL qword ptr [RAX + 0x208]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff52b	True	computed-call		CALL qword ptr [RAX + 0x208]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff53c	True	computed-call		CALL qword ptr [RAX + 0x208]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff553	True	computed-call		CALL qword ptr [RAX + 0xc80]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff573	True	direct-call	0x1d544d0	CALL 0x181d544d0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff5cd	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff5dd	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff647	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff65c	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff6cd	True	direct-call	0x7de300	CALL 0x1807de300	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff6d8	True	direct-call	0xc361a0	CALL 0x180c361a0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff6ef	True	direct-call	0x7de300	CALL 0x1807de300	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff73d	True	direct-call	0x803540	CALL 0x180803540	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff78c	True	direct-call	0x5576e0	CALL 0x1805576e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff798	True	direct-call	0x545bf0	CALL 0x180545bf0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff7ba	True	computed-call		CALL qword ptr [RAX + 0x208]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff7d6	True	direct-call	0x7f8c60	CALL 0x1807f8c60	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff821	True	direct-call	0x7eee60	CALL 0x1807eee60	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff839	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff893	True	direct-call	0x857fc0	CALL 0x180857fc0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff8a0	True	direct-call	0x85ba00	CALL 0x18085ba00	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff8b9	True	direct-call	0x1d1b2e0	CALL 0x181d1b2e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff8ca	True	direct-call	0xb33650	CALL 0x180b33650	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff8e1	True	computed-call		CALL qword ptr [RDX + 0x538]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff8f5	True	computed-call		CALL qword ptr [RAX + 0xcd8]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff909	True	computed-call		CALL qword ptr [RAX + 0xc80]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff92a	True	computed-call		CALL qword ptr [RAX + 0x530]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ff93b	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff9bd	True	direct-call	0x1d1b2e0	CALL 0x181d1b2e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff9ca	True	direct-call	0xb33650	CALL 0x180b33650	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff9da	True	direct-call	0x1ce6390	CALL 0x181ce6390	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ff9e9	True	direct-call	0x1ce84e0	CALL 0x181ce84e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffa22	True	direct-call	0x857fc0	CALL 0x180857fc0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffa2f	True	direct-call	0x85ba00	CALL 0x18085ba00	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffa40	True	direct-call	0x1d1b2e0	CALL 0x181d1b2e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffa4d	True	direct-call	0xb33650	CALL 0x180b33650	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffa5d	True	computed-call		CALL qword ptr [RAX + 0x530]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ffa98	True	direct-call	0x1d1b2e0	CALL 0x181d1b2e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffaa5	True	direct-call	0xb33650	CALL 0x180b33650	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffab5	True	direct-call	0x1ce6390	CALL 0x181ce6390	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffac4	True	direct-call	0x1ce84e0	CALL 0x181ce84e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffade	True	direct-call	0xc361a0	CALL 0x180c361a0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffafc	True	direct-call	0x1d1b2e0	CALL 0x181d1b2e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffb09	True	direct-call	0xb33650	CALL 0x180b33650	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffb19	True	direct-call	0x1ce6390	CALL 0x181ce6390	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffb28	True	direct-call	0x1ce84e0	CALL 0x181ce84e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffb81	True	direct-call	0x1d1b2e0	CALL 0x181d1b2e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffb8e	True	direct-call	0xb33650	CALL 0x180b33650	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffb9e	True	direct-call	0x1ce6390	CALL 0x181ce6390	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffbb0	True	direct-call	0x1ce84e0	CALL 0x181ce84e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffbf8	True	direct-call	0x1d1b2e0	CALL 0x181d1b2e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffc05	True	direct-call	0xb33650	CALL 0x180b33650	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffc15	True	computed-call		CALL qword ptr [RAX + 0x530]	unresolved indirect dispatch
+0x7ff430	TargetPriority	0x7ffc55	True	direct-call	0x1d1b2e0	CALL 0x181d1b2e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffc62	True	direct-call	0xb33650	CALL 0x180b33650	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffc72	True	direct-call	0x1ce6390	CALL 0x181ce6390	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffc81	True	direct-call	0x1ce84e0	CALL 0x181ce84e0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffcf3	True	direct-call	0xc4aca0	CALL 0x180c4aca0	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffd0d	True	direct-call	0xa27580	CALL 0x180a27580	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffd2b	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffd41	True	direct-call	0x252080	CALL 0x180252080	unclassified helper; not yet semantically identified
+0x7ff430	TargetPriority	0x7ffd50	True	direct-call	0x2539c0	CALL 0x1802539c0	unclassified helper; not yet semantically identified
+0xd48580	VisiblePreferenceSelector	0xd485a6	True	computed-call		CALL qword ptr [RAX + 0x1028]	unresolved indirect dispatch
+0xd48580	VisiblePreferenceSelector	0xd485d4	True	computed-call		CALL qword ptr [RAX + 0x1030]	unresolved indirect dispatch
+0x6127e0	SetEnemy	0x6128b0	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0x6127e0	SetEnemy	0x61291e	True	computed-call		CALL qword ptr [RAX + 0x100]	unresolved indirect dispatch
+0x6127e0	SetEnemy	0x612930	True	computed-call		CALL qword ptr [RAX + 0xda0]	unresolved indirect dispatch
+0x62c4c0	EnemyServicesSetter	0x62c4f0	True	direct-call	0xe1fe20	CALL 0x180e1fe20	unclassified helper; not yet semantically identified
+0x62c4c0	EnemyServicesSetter	0x62c589	True	direct-call	0x24dc580	CALL 0x1824dc580	unclassified helper; not yet semantically identified
+0x62c4c0	EnemyServicesSetter	0x62c630	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x62c4c0	EnemyServicesSetter	0x62c63d	True	direct-call	0x26efc0	CALL 0x18026efc0	unclassified helper; not yet semantically identified
+0x62c4c0	EnemyServicesSetter	0x62c659	True	direct-call	0x24dc580	CALL 0x1824dc580	unclassified helper; not yet semantically identified
+0x62c4c0	EnemyServicesSetter	0x62c68a	True	direct-call	0x24dc580	CALL 0x1824dc580	unclassified helper; not yet semantically identified
+0x62c4c0	EnemyServicesSetter	0x62c69e	True	direct-call	0x24bdcb0	CALL 0x1824bdcb0	unclassified helper; not yet semantically identified
+0x62c4c0	EnemyServicesSetter	0x62c6c8	True	computed-call		CALL qword ptr [0x1829a3360]	unresolved indirect dispatch
+0x62c4c0	EnemyServicesSetter	0x62c78e	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x5f2cd0	GetNewSchedule	0x5f2d71	True	computed-call		CALL qword ptr [0x1829a3350]	unresolved indirect dispatch
+0x5f2cd0	GetNewSchedule	0x5f2dd5	True	direct-call	0x613010	CALL 0x180613010	unclassified helper; not yet semantically identified
+0x5f2cd0	GetNewSchedule	0x5f2ddc	True	direct-call	0x5f7090	CALL 0x1805f7090	unclassified helper; not yet semantically identified
+0x5f2cd0	GetNewSchedule	0x5f2def	True	computed-call		CALL qword ptr [RAX + 0xca0]	unresolved indirect dispatch
+0x5f2cd0	GetNewSchedule	0x5f2e07	True	computed-call		CALL qword ptr [R8 + 0xca8]	unresolved indirect dispatch
+0x5f2cd0	GetNewSchedule	0x5f2e10	True	computed-call		CALL qword ptr [R8 + 0xc48]	unresolved indirect dispatch
+0x5f2cd0	GetNewSchedule	0x5f2e33	True	direct-call	0x6edc90	CALL 0x1806edc90	GetScheduleOfType
+0x6edc90	GetScheduleOfType	0x6edcb2	True	direct-call	0x5f7340	CALL 0x1805f7340	ClassScheduleTranslation
+0x6edc90	GetScheduleOfType	0x6edcca	True	direct-call	0x6edb10	CALL 0x1806edb10	ScheduleLookup
+0x6edc90	GetScheduleOfType	0x6edcee	True	direct-call	0x24bdcb0	CALL 0x1824bdcb0	unclassified helper; not yet semantically identified
+0x6edc90	GetScheduleOfType	0x6edd00	True	computed-call		CALL qword ptr [0x1829a3350]	unresolved indirect dispatch
+0x6edc90	GetScheduleOfType	0x6edd1d	True	direct-call	0x6edb10	CALL 0x1806edb10	ScheduleLookup
+0x6f6eb0	SetSchedule	0x6f6edd	True	direct-call	0xe1fe20	CALL 0x180e1fe20	unclassified helper; not yet semantically identified
+0x6f6eb0	SetSchedule	0x6f6f07	True	direct-call	0x622270	CALL 0x180622270	unclassified helper; not yet semantically identified
+0x6f6eb0	SetSchedule	0x6f6f3d	True	direct-call	0x60a330	CALL 0x18060a330	TaskNameCallbackDispatcher
+0x6f6eb0	SetSchedule	0x6f6f46	True	direct-call	0x607a20	CALL 0x180607a20	unclassified helper; not yet semantically identified
+0x6f6eb0	SetSchedule	0x6f6f5f	True	computed-call		CALL qword ptr [RAX + 0xcb0]	unresolved indirect dispatch
+0x6f6eb0	SetSchedule	0x6f6f6c	True	computed-call		CALL qword ptr [RAX + 0xd60]	unresolved indirect dispatch
+0x6f6eb0	SetSchedule	0x6f6f97	True	direct-call	0x6ef5c0	CALL 0x1806ef5c0	InstallNewSchedule
+0x83f970	BrainScheduleSelection	0x83f9c4	True	direct-call	0x81a2b0	CALL 0x18081a2b0	PhysicsInputPathPredicate
+0x83f970	BrainScheduleSelection	0x83f9ff	True	computed-call		CALL qword ptr [RAX + 0x530]	unresolved indirect dispatch
+0x83f970	BrainScheduleSelection	0x83fa31	True	direct-call	0x8411c0	CALL 0x1808411c0	unclassified helper; not yet semantically identified
+0x83f970	BrainScheduleSelection	0x83fa42	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x83f970	BrainScheduleSelection	0x83fa52	True	direct-call	0x782760	CALL 0x180782760	unclassified helper; not yet semantically identified
+0x83f970	BrainScheduleSelection	0x83fa7f	True	direct-call	0x7f51e0	CALL 0x1807f51e0	unclassified helper; not yet semantically identified
+0x83f970	BrainScheduleSelection	0x83fab5	True	direct-call	0x7f38d0	CALL 0x1807f38d0	unclassified helper; not yet semantically identified
+0x83f970	BrainScheduleSelection	0x83fad6	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x83f970	BrainScheduleSelection	0x83faf1	True	direct-call	0x7f5970	CALL 0x1807f5970	unclassified helper; not yet semantically identified
+0x83f970	BrainScheduleSelection	0x83fb13	True	direct-call	0x7f5780	CALL 0x1807f5780	unclassified helper; not yet semantically identified
+0x83f970	BrainScheduleSelection	0x83fb2e	True	direct-call	0x7f32c0	CALL 0x1807f32c0	unclassified helper; not yet semantically identified
+0x83f970	BrainScheduleSelection	0x83fb46	True	direct-call	0x7f3050	CALL 0x1807f3050	unclassified helper; not yet semantically identified
+0x83f970	BrainScheduleSelection	0x83fb6e	True	direct-call	0x7f4fa0	CALL 0x1807f4fa0	unclassified helper; not yet semantically identified
+0x83f970	BrainScheduleSelection	0x83fb86	True	direct-call	0x7f54a0	CALL 0x1807f54a0	unclassified helper; not yet semantically identified
+0x83f970	BrainScheduleSelection	0x83fb9e	True	direct-call	0x7f4fa0	CALL 0x1807f4fa0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80ad49	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80adbe	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80ae33	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80aef1	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80af95	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80b03b	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80b0e1	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80b187	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80b20f	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80b2a6	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80b34c	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80b3da	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80b497	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80b52e	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80b5bc	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80b694	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x80acb0	BotScheduleDefinitions	0x80b72b	True	direct-call	0x6f31a0	CALL 0x1806f31a0	unclassified helper; not yet semantically identified
+0x7aabd0	PathToEnemyTask	0x7aac05	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x7aabd0	PathToEnemyTask	0x7aac47	True	direct-call	0x615e90	CALL 0x180615e90	unclassified helper; not yet semantically identified
+0x7aabd0	PathToEnemyTask	0x7aac60	True	outgoing-jump	0xd2cd50	JMP 0x180d2cd50	unclassified helper; not yet semantically identified
+0x7aabd0	PathToEnemyTask	0x7aac71	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x7aabd0	PathToEnemyTask	0x7aac8e	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x7aabd0	PathToEnemyTask	0x7aacb0	True	direct-call	0x7febc0	CALL 0x1807febc0	PathEnemyGoalBuilder
+0x7aabd0	PathToEnemyTask	0x7aaccf	True	direct-call	0x848cc0	CALL 0x180848cc0	PathTaskHelper
+0x7aabd0	PathToEnemyTask	0x7aad2a	True	computed-call		CALL qword ptr [RAX + 0xd68]	unresolved indirect dispatch
+0x848cc0	PathTaskHelper	0x848cf2	True	computed-call		CALL qword ptr [RAX + 0x530]	unresolved indirect dispatch
+0x848cc0	PathTaskHelper	0x848d2a	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x848cc0	PathTaskHelper	0x848d5e	True	direct-call	0x1dacbc0	CALL 0x181dacbc0	unclassified helper; not yet semantically identified
+0x848cc0	PathTaskHelper	0x848d86	True	direct-call	0x1dbb1b0	CALL 0x181dbb1b0	unclassified helper; not yet semantically identified
+0x848cc0	PathTaskHelper	0x848dbb	True	direct-call	0x7dfed0	CALL 0x1807dfed0	unclassified helper; not yet semantically identified
+0x848cc0	PathTaskHelper	0x848e03	True	computed-call		CALL qword ptr [RAX + 0xd68]	unresolved indirect dispatch
+0x848cc0	PathTaskHelper	0x848e4b	True	direct-call	0x615e90	CALL 0x180615e90	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82fa74	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82faae	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82faf3	True	computed-call		CALL qword ptr [RAX + 0x530]	unresolved indirect dispatch
+0x82fa50	MovementInput	0x82fb04	True	direct-call	0x81a210	CALL 0x18081a210	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82fb32	True	direct-call	0x801fb0	CALL 0x180801fb0	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82fbd7	True	direct-call	0x28dc018	CALL 0x1828dc018	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82fc35	True	direct-call	0x25d1130	CALL 0x1825d1130	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82fc4e	True	direct-call	0x25cfc40	CALL 0x1825cfc40	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82fc91	True	direct-call	0x28dc018	CALL 0x1828dc018	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82fcf5	True	direct-call	0x25d1130	CALL 0x1825d1130	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82fd4e	True	direct-call	0x28dc018	CALL 0x1828dc018	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82fdc3	True	direct-call	0x25d1130	CALL 0x1825d1130	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82feb1	True	direct-call	0x5f2c50	CALL 0x1805f2c50	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82fec2	True	computed-call		CALL R8	unresolved indirect dispatch
+0x82fa50	MovementInput	0x82fece	True	computed-call		CALL qword ptr [RDX + 0xa0]	unresolved indirect dispatch
+0x82fa50	MovementInput	0x82fee3	True	computed-call		CALL qword ptr [RDX + 0xa0]	unresolved indirect dispatch
+0x82fa50	MovementInput	0x82ff24	True	computed-call		CALL qword ptr [RAX + 0xb8]	unresolved indirect dispatch
+0x82fa50	MovementInput	0x82ff30	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82ff3b	True	direct-call	0xb7ad30	CALL 0x180b7ad30	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82ff6e	True	computed-call		CALL qword ptr [RAX + 0xb8]	unresolved indirect dispatch
+0x82fa50	MovementInput	0x82ff7a	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82ffb2	True	direct-call	0x1d1c7f0	CALL 0x181d1c7f0	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82ffcc	True	direct-call	0x64b2b0	CALL 0x18064b2b0	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x82fff3	True	computed-call		CALL qword ptr [RAX + 0x648]	unresolved indirect dispatch
+0x82fa50	MovementInput	0x830011	True	direct-call	0x2539c0	CALL 0x1802539c0	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x830078	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x830089	True	direct-call	0x2539c0	CALL 0x1802539c0	unclassified helper; not yet semantically identified
+0x82fa50	MovementInput	0x830096	True	direct-call	0x7e4140	CALL 0x1807e4140	unclassified helper; not yet semantically identified
+0x803e20	AimTargetSource	0x803e2f	True	direct-call	0x844540	CALL 0x180844540	AimEnemyPredicate
+0x803e20	AimTargetSource	0x803e3b	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x803e20	AimTargetSource	0x803e4d	True	computed-call		CALL qword ptr [RDX + 0x648]	unresolved indirect dispatch
+0x803e20	AimTargetSource	0x803e6b	True	direct-call	0x6ece40	CALL 0x1806ece40	unclassified helper; not yet semantically identified
+0x803e20	AimTargetSource	0x803eac	True	computed-call		CALL qword ptr [RAX + 0x530]	unresolved indirect dispatch
+0x803e20	AimTargetSource	0x803ebe	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x803e20	AimTargetSource	0x803ec9	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x803e20	AimTargetSource	0x803f0d	True	direct-call	0x7faa30	CALL 0x1807faa30	OrbTargetSubstitution
+0x844540	AimEnemyPredicate	0x84454d	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x844540	AimEnemyPredicate	0x844567	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x844540	AimEnemyPredicate	0x844578	True	direct-call	0x252070	CALL 0x180252070	unclassified helper; not yet semantically identified
+0x844540	AimEnemyPredicate	0x8445a8	True	direct-call	0x5576e0	CALL 0x1805576e0	unclassified helper; not yet semantically identified
+0x844540	AimEnemyPredicate	0x8445b8	True	direct-call	0x545bf0	CALL 0x180545bf0	unclassified helper; not yet semantically identified
+0x844540	AimEnemyPredicate	0x8445ce	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x844540	AimEnemyPredicate	0x8445d6	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x844540	AimEnemyPredicate	0x8445e1	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x844540	AimEnemyPredicate	0x84462f	True	direct-call	0x2975f0	CALL 0x1802975f0	unclassified helper; not yet semantically identified
+0x844540	AimEnemyPredicate	0x844645	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x844540	AimEnemyPredicate	0x844663	True	computed-call		CALL R8	unresolved indirect dispatch
+0x844540	AimEnemyPredicate	0x84466f	True	direct-call	0xc39e20	CALL 0x180c39e20	GunVisibilityRoot
+0x844540	AimEnemyPredicate	0x844687	True	direct-call	0x6ece40	CALL 0x1806ece40	unclassified helper; not yet semantically identified
+0x7faa30	OrbTargetSubstitution	0x7faa6d	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x7faa30	OrbTargetSubstitution	0x7faa76	True	direct-call	0x26efc0	CALL 0x18026efc0	unclassified helper; not yet semantically identified
+0x7faa30	OrbTargetSubstitution	0x7fab2b	True	direct-call	0x2468c0	CALL 0x1802468c0	unclassified helper; not yet semantically identified
+0x7faa30	OrbTargetSubstitution	0x7fab51	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x7faa30	OrbTargetSubstitution	0x7fab5a	True	direct-call	0x26efc0	CALL 0x18026efc0	unclassified helper; not yet semantically identified
+0x7faa30	OrbTargetSubstitution	0x7fab96	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x7faa30	OrbTargetSubstitution	0x7fabdc	True	direct-call	0xc45b60	CALL 0x180c45b60	SpatialQuery
+0x7faa30	OrbTargetSubstitution	0x7fac03	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x7faa30	OrbTargetSubstitution	0x7fac0c	True	direct-call	0x26efc0	CALL 0x18026efc0	unclassified helper; not yet semantically identified
+0x7faa30	OrbTargetSubstitution	0x7fac41	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x7faa30	OrbTargetSubstitution	0x7fac87	True	direct-call	0xc45b60	CALL 0x180c45b60	SpatialQuery
+0x7faa30	OrbTargetSubstitution	0x7fac9a	True	direct-call	0xc50390	CALL 0x180c50390	unclassified helper; not yet semantically identified
+0x7faa30	OrbTargetSubstitution	0x7fad3d	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x7faa30	OrbTargetSubstitution	0x7fad80	True	direct-call	0xc50390	CALL 0x180c50390	unclassified helper; not yet semantically identified
+0x7faa30	OrbTargetSubstitution	0x7fae1a	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x7faa30	OrbTargetSubstitution	0x7fae47	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x7faa30	OrbTargetSubstitution	0x7fae85	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x7faa30	OrbTargetSubstitution	0x7faeb6	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x7faa30	OrbTargetSubstitution	0x7faee5	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x7faa30	OrbTargetSubstitution	0x7faf0f	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x804160	EnemyChangeElapsed	0x8041d1	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x804160	EnemyChangeElapsed	0x8041df	True	direct-call	0x252070	CALL 0x180252070	unclassified helper; not yet semantically identified
+0xc39e20	GunVisibilityRoot	0xc39e2c	True	outgoing-jump	0xc39910	JMP 0x180c39910	VisibilitySamples
+0xc39910	VisibilitySamples	0xc3999b	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0xc39910	VisibilitySamples	0xc399ad	True	computed-call		CALL qword ptr [RDX + 0x228]	unresolved indirect dispatch
+0xc39910	VisibilitySamples	0xc399ca	True	computed-call		CALL qword ptr [RAX + 0x228]	unresolved indirect dispatch
+0xc39910	VisibilitySamples	0xc399d3	True	direct-call	0x1db12a0	CALL 0x181db12a0	unclassified helper; not yet semantically identified
+0xc39910	VisibilitySamples	0xc39a1e	True	computed-call		CALL qword ptr [RAX + 0x538]	unresolved indirect dispatch
+0xc39910	VisibilitySamples	0xc39a2e	True	computed-call		CALL qword ptr [RAX + 0xcd8]	unresolved indirect dispatch
+0xc39910	VisibilitySamples	0xc39a3b	True	direct-call	0xb78700	CALL 0x180b78700	unclassified helper; not yet semantically identified
+0xc39910	VisibilitySamples	0xc39a4e	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0xc39910	VisibilitySamples	0xc39a74	True	computed-call		CALL qword ptr [RAX + 0x228]	unresolved indirect dispatch
+0xc39910	VisibilitySamples	0xc39a8a	True	computed-call		CALL qword ptr [RAX + 0x228]	unresolved indirect dispatch
+0xc39910	VisibilitySamples	0xc39a93	True	direct-call	0x1db12b0	CALL 0x181db12b0	unclassified helper; not yet semantically identified
+0xc39910	VisibilitySamples	0xc39ab3	True	computed-call		CALL qword ptr [RAX + 0x228]	unresolved indirect dispatch
+0xc39910	VisibilitySamples	0xc39ac4	True	computed-call		CALL qword ptr [RAX + 0x228]	unresolved indirect dispatch
+0xc39910	VisibilitySamples	0xc39acd	True	direct-call	0x1db12a0	CALL 0x181db12a0	unclassified helper; not yet semantically identified
+0xc39910	VisibilitySamples	0xc39b8f	True	direct-call	0x28dc018	CALL 0x1828dc018	unclassified helper; not yet semantically identified
+0xc39910	VisibilitySamples	0xc39c00	True	direct-call	0x25d1130	CALL 0x1825d1130	unclassified helper; not yet semantically identified
+0xc39910	VisibilitySamples	0xc39d13	True	direct-call	0xc0d6a0	CALL 0x180c0d6a0	unclassified helper; not yet semantically identified
+0xc39910	VisibilitySamples	0xc39d4b	True	direct-call	0xc0d6a0	CALL 0x180c0d6a0	unclassified helper; not yet semantically identified
+0xc39910	VisibilitySamples	0xc39d83	True	direct-call	0xc0d6a0	CALL 0x180c0d6a0	unclassified helper; not yet semantically identified
+0xc39910	VisibilitySamples	0xc39d99	True	direct-call	0xc39670	CALL 0x180c39670	VisibilityTrace
+0xc39910	VisibilitySamples	0xc39db3	True	direct-call	0xc39670	CALL 0x180c39670	VisibilityTrace
+0xc39910	VisibilitySamples	0xc39dcd	True	direct-call	0xc39670	CALL 0x180c39670	VisibilityTrace
+0xc39670	VisibilityTrace	0xc396a1	True	direct-call	0x24f370	CALL 0x18024f370	unclassified helper; not yet semantically identified
+0xc39670	VisibilityTrace	0xc396d7	True	direct-call	0x260beb0	CALL 0x18260beb0	unclassified helper; not yet semantically identified
+0xc39670	VisibilityTrace	0xc39792	True	direct-call	0x1c86430	CALL 0x181c86430	unclassified helper; not yet semantically identified
+0xc39670	VisibilityTrace	0xc397ba	True	direct-call	0x1c5e4d0	CALL 0x181c5e4d0	unclassified helper; not yet semantically identified
+0xc39670	VisibilityTrace	0xc397c5	True	direct-call	0x1c5e4d0	CALL 0x181c5e4d0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82ecce	True	direct-call	0x24d7bc0	CALL 0x1824d7bc0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82eced	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82ed00	True	direct-call	0x252070	CALL 0x180252070	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82ed30	True	direct-call	0x5576e0	CALL 0x1805576e0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82ed40	True	direct-call	0x545bf0	CALL 0x180545bf0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82ed97	True	direct-call	0x252080	CALL 0x180252080	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82edaa	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82edba	True	direct-call	0x2539c0	CALL 0x1802539c0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82edc7	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82edd4	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82eddf	True	computed-call		CALL qword ptr [RDX + 0x530]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82edf2	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82edff	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82ee0a	True	computed-call		CALL qword ptr [RDX + 0x538]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82ee32	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82ee3b	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82ee4d	True	direct-call	0xc39800	CALL 0x180c39800	LOSModeDispatch
+0x82ec80	AbilityCandidate	0x82eec7	True	direct-call	0x542580	CALL 0x180542580	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82eeeb	True	computed-call		CALL R8	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82eefc	True	computed-call		CALL qword ptr [RAX + 0x958]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82ef12	True	direct-call	0xa275c0	CALL 0x180a275c0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82ef2a	True	computed-call		CALL qword ptr [RAX + 0x68]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82ef38	True	direct-call	0x557bb0	CALL 0x180557bb0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82ef5b	True	computed-call		CALL qword ptr [RAX + 0x948]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82ef69	True	computed-call		CALL qword ptr [RDX + 0xa18]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82ef74	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82ef83	True	direct-call	0xc474f0	CALL 0x180c474f0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82efbc	True	computed-call		CALL qword ptr [RAX + 0x980]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82efd0	True	computed-call		CALL qword ptr [RAX + 0x808]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82efe2	True	computed-call		CALL qword ptr [RAX + 0x808]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f02b	True	direct-call	0x28cd2bc	CALL 0x1828cd2bc	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f040	True	computed-call		CALL qword ptr [0x1829a32e0]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f054	True	direct-call	0x28cd250	CALL 0x1828cd250	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f06b	True	direct-call	0x54e1a0	CALL 0x18054e1a0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f094	True	direct-call	0x28cd2bc	CALL 0x1828cd2bc	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f0a9	True	computed-call		CALL qword ptr [0x1829a32e0]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f0bd	True	direct-call	0x28cd250	CALL 0x1828cd250	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f0e6	True	computed-call		CALL R12	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f11d	True	direct-call	0x28cd2bc	CALL 0x1828cd2bc	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f135	True	computed-call		CALL qword ptr [0x1829a32e0]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f149	True	direct-call	0x28cd250	CALL 0x1828cd250	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f160	True	direct-call	0x54e260	CALL 0x18054e260	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f18a	True	direct-call	0x28cd2bc	CALL 0x1828cd2bc	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f19f	True	computed-call		CALL qword ptr [0x1829a32e0]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f1b3	True	direct-call	0x28cd250	CALL 0x1828cd250	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f1ce	True	computed-call		CALL RDI	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f23a	True	computed-call		CALL qword ptr [RAX + 0x808]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f24c	True	computed-call		CALL qword ptr [RAX + 0x808]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f279	True	direct-call	0x1d544d0	CALL 0x181d544d0	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f290	True	computed-call		CALL qword ptr [RAX + 0x5a8]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f2e5	True	computed-call		CALL qword ptr [RAX + 0x948]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f320	True	computed-call		CALL qword ptr [0x1829a3330]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f33f	True	computed-call		CALL qword ptr [0x1829a3340]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f38a	True	computed-call		CALL qword ptr [0x1829a3338]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f420	True	computed-call		CALL qword ptr [0x1829a3228]	unresolved indirect dispatch
+0x82ec80	AbilityCandidate	0x82f449	True	direct-call	0x7d5270	CALL 0x1807d5270	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f456	True	direct-call	0x7d5270	CALL 0x1807d5270	unclassified helper; not yet semantically identified
+0x82ec80	AbilityCandidate	0x82f468	True	direct-call	0x24d7bc0	CALL 0x1824d7bc0	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x83044d	True	direct-call	0x24dc580	CALL 0x1824dc580	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x830484	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x830497	True	direct-call	0x252070	CALL 0x180252070	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x8304ce	True	direct-call	0x5576e0	CALL 0x1805576e0	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x8304de	True	direct-call	0x545bf0	CALL 0x180545bf0	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x8304fa	True	direct-call	0xc49100	CALL 0x180c49100	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x83058d	True	computed-call		CALL qword ptr [RDX + 0xbe8]	unresolved indirect dispatch
+0x830430	ParryGate	0x8305a7	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x830430	ParryGate	0x8305f0	True	direct-call	0xc45b60	CALL 0x180c45b60	SpatialQuery
+0x830430	ParryGate	0x8306b5	True	computed-call		CALL qword ptr [RAX + 0x538]	unresolved indirect dispatch
+0x830430	ParryGate	0x8306c9	True	computed-call		CALL qword ptr [RAX + 0xcd8]	unresolved indirect dispatch
+0x830430	ParryGate	0x8306da	True	direct-call	0xc49100	CALL 0x180c49100	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x8306ee	True	direct-call	0x26be60	CALL 0x18026be60	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x830747	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x830430	ParryGate	0x830760	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x830430	ParryGate	0x83076d	True	direct-call	0x266d00	CALL 0x180266d00	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x83077a	True	direct-call	0x266d00	CALL 0x180266d00	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x8307c2	True	computed-call		CALL qword ptr [RAX + 0x5c8]	unresolved indirect dispatch
+0x830430	ParryGate	0x8307d1	True	direct-call	0xc39e20	CALL 0x180c39e20	GunVisibilityRoot
+0x830430	ParryGate	0x8307e2	True	direct-call	0xe1bd40	CALL 0x180e1bd40	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x8308c3	True	direct-call	0x249790	CALL 0x180249790	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x830978	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x830430	ParryGate	0x830a38	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x830430	ParryGate	0x830a63	True	computed-call		CALL qword ptr [R8 + 0x18]	unresolved indirect dispatch
+0x830430	ParryGate	0x830aab	True	direct-call	0x28cd2bc	CALL 0x1828cd2bc	unclassified helper; not yet semantically identified
+0x830430	ParryGate	0x830ac1	True	computed-call		CALL qword ptr [0x1829a3268]	unresolved indirect dispatch
+0x830430	ParryGate	0x830ada	True	direct-call	0x28cd250	CALL 0x1828cd250	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x83012a	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x830146	True	direct-call	0x2539c0	CALL 0x1802539c0	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x8301a6	True	direct-call	0x24dc580	CALL 0x1824dc580	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x8301d6	True	direct-call	0x7de770	CALL 0x1807de770	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x8301e6	True	direct-call	0x81a6d0	CALL 0x18081a6d0	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x8301f6	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x8301fe	True	direct-call	0xc4aca0	CALL 0x180c4aca0	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x830212	True	direct-call	0xc49100	CALL 0x180c49100	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x83022d	True	direct-call	0x3ab7a0	CALL 0x1803ab7a0	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x83023d	True	direct-call	0x3ab800	CALL 0x1803ab800	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x830248	True	computed-call		CALL qword ptr [RDX + 0x530]	unresolved indirect dispatch
+0x830110	MeleeGate	0x830259	True	direct-call	0x251f30	CALL 0x180251f30	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x830273	True	computed-call		CALL R8	unresolved indirect dispatch
+0x830110	MeleeGate	0x83027f	True	direct-call	0xc39e20	CALL 0x180c39e20	GunVisibilityRoot
+0x830110	MeleeGate	0x83028f	True	direct-call	0x251f30	CALL 0x180251f30	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x8302af	True	direct-call	0xe15230	CALL 0x180e15230	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x8302ba	True	direct-call	0x3ab800	CALL 0x1803ab800	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x8302c5	True	computed-call		CALL qword ptr [RDX + 0x208]	unresolved indirect dispatch
+0x830110	MeleeGate	0x8302d6	True	computed-call		CALL qword ptr [RAX + 0xbe8]	unresolved indirect dispatch
+0x830110	MeleeGate	0x8302f6	True	direct-call	0x251f30	CALL 0x180251f30	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x830301	True	computed-call		CALL RBX	unresolved indirect dispatch
+0x830110	MeleeGate	0x830309	True	direct-call	0x3ab800	CALL 0x1803ab800	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x830311	True	direct-call	0x1d544d0	CALL 0x181d544d0	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x830341	True	direct-call	0x3df2a0	CALL 0x1803df2a0	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x830369	True	direct-call	0x26e850	CALL 0x18026e850	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x83039a	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x830110	MeleeGate	0x8303ac	True	direct-call	0x26b910	CALL 0x18026b910	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x8303c3	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x830110	MeleeGate	0x8303db	True	direct-call	0x252080	CALL 0x180252080	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x830f4e	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x830f62	True	direct-call	0x26e850	CALL 0x18026e850	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x830f8e	True	computed-call		CALL qword ptr [RDX + 0xbc8]	unresolved indirect dispatch
+0x830f10	ReloadGate	0x830fc1	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x830fdb	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x831005	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x831010	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x831018	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x831059	True	direct-call	0x2975f0	CALL 0x1802975f0	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x83106e	True	direct-call	0xd34560	CALL 0x180d34560	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x8310fa	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x831107	True	direct-call	0x252070	CALL 0x180252070	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x831149	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0x830f10	ReloadGate	0x831188	True	direct-call	0x7dedc0	CALL 0x1807dedc0	unclassified helper; not yet semantically identified
+0x8311c0	CombatMovementAction	0x8311e3	True	direct-call	0x7e4360	CALL 0x1807e4360	unclassified helper; not yet semantically identified
+0x8311c0	CombatMovementAction	0x831251	True	direct-call	0x269610	CALL 0x180269610	unclassified helper; not yet semantically identified
+0x8311c0	CombatMovementAction	0x8312cf	True	direct-call	0x2b7d20	CALL 0x1802b7d20	unclassified helper; not yet semantically identified
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0d82	True	direct-call	0xe08610	CALL 0x180e08610	unclassified helper; not yet semantically identified
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0d8a	True	direct-call	0x609ff0	CALL 0x180609ff0	PerformNPCThink
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0d97	True	direct-call	0xe090f0	CALL 0x180e090f0	unclassified helper; not yet semantically identified
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0dba	True	direct-call	0x609ff0	CALL 0x180609ff0	PerformNPCThink
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0dcd	True	direct-call	0xe1f5f0	CALL 0x180e1f5f0	unclassified helper; not yet semantically identified
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0e2e	True	direct-call	0x26b910	CALL 0x18026b910	unclassified helper; not yet semantically identified
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0e3c	True	computed-call		CALL qword ptr [RAX + 0xbd0]	unresolved indirect dispatch
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0e56	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0e79	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0e87	True	computed-call		CALL qword ptr [RDX + 0xbd0]	unresolved indirect dispatch
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0ece	True	direct-call	0x1ce3900	CALL 0x181ce3900	unclassified helper; not yet semantically identified
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0ee9	True	direct-call	0x1ce4f90	CALL 0x181ce4f90	unclassified helper; not yet semantically identified
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0f24	True	direct-call	0x21ede50	CALL 0x1821ede50	unclassified helper; not yet semantically identified
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0f3d	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0f55	True	direct-call	0x252080	CALL 0x180252080	unclassified helper; not yet semantically identified
+0x5e0ce0	NPCThinkVectorAndOwnerDispatch	0x5e0f62	True	direct-call	0xe31890	CALL 0x180e31890	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a023	True	direct-call	0x24f810	CALL 0x18024f810	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a030	True	direct-call	0xe31890	CALL 0x180e31890	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a03b	True	computed-call		CALL qword ptr [RDX + 0xce0]	unresolved indirect dispatch
+0x609ff0	PerformNPCThink	0x60a056	True	direct-call	0x26b910	CALL 0x18026b910	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a0b7	True	computed-call		CALL qword ptr [0x1829a3210]	unresolved indirect dispatch
+0x609ff0	PerformNPCThink	0x60a0c7	True	direct-call	0x1da0db0	CALL 0x181da0db0	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a121	True	direct-call	0x1c51f70	CALL 0x181c51f70	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a12c	True	direct-call	0x1c5e4d0	CALL 0x181c5e4d0	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a13b	True	computed-call		CALL qword ptr [RAX + 0x228]	unresolved indirect dispatch
+0x609ff0	PerformNPCThink	0x60a14c	True	computed-call		CALL qword ptr [RAX + 0x228]	unresolved indirect dispatch
+0x609ff0	PerformNPCThink	0x60a1b0	True	direct-call	0x1c51f70	CALL 0x181c51f70	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a1c0	True	direct-call	0x1dbdfc0	CALL 0x181dbdfc0	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a1c9	True	direct-call	0x1d940c0	CALL 0x181d940c0	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a1d4	True	computed-call		CALL qword ptr [RAX + 0xbc0]	unresolved indirect dispatch
+0x609ff0	PerformNPCThink	0x60a1e3	True	direct-call	0x1ee7fd0	CALL 0x181ee7fd0	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a1f0	True	direct-call	0x611370	CALL 0x180611370	NPCThinkGatherAndSchedule
+0x609ff0	PerformNPCThink	0x60a202	True	computed-call		CALL qword ptr [RDX + 0xb98]	unresolved indirect dispatch
+0x609ff0	PerformNPCThink	0x60a217	True	direct-call	0xe31b30	CALL 0x180e31b30	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a22a	True	direct-call	0x24f810	CALL 0x18024f810	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a245	True	computed-call		CALL qword ptr [RAX + 0xbc8]	unresolved indirect dispatch
+0x609ff0	PerformNPCThink	0x60a24f	True	direct-call	0x1d944e0	CALL 0x181d944e0	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a254	True	computed-call		CALL RBX	unresolved indirect dispatch
+0x609ff0	PerformNPCThink	0x60a25a	True	direct-call	0x5d7850	CALL 0x1805d7850	unclassified helper; not yet semantically identified
+0x609ff0	PerformNPCThink	0x60a26b	True	computed-call		CALL qword ptr [0x1829a33b0]	unresolved indirect dispatch
+0x611370	NPCThinkGatherAndSchedule	0x6113b9	True	computed-call		CALL qword ptr [RAX + 0xf58]	unresolved indirect dispatch
+0x611370	NPCThinkGatherAndSchedule	0x6113c5	True	computed-call		CALL qword ptr [RAX + 0xbd0]	unresolved indirect dispatch
+0x611370	NPCThinkGatherAndSchedule	0x6113f2	True	direct-call	0x5de790	CALL 0x1805de790	unclassified helper; not yet semantically identified
+0x611370	NPCThinkGatherAndSchedule	0x611408	True	direct-call	0x609830	CALL 0x180609830	GatherConditions
+0x611370	NPCThinkGatherAndSchedule	0x611416	True	direct-call	0x695560	CALL 0x180695560	unclassified helper; not yet semantically identified
+0x611370	NPCThinkGatherAndSchedule	0x611426	True	computed-call		CALL qword ptr [RAX + 0xcb8]	unresolved indirect dispatch
+0x611370	NPCThinkGatherAndSchedule	0x61145f	True	computed-call		CALL qword ptr [RAX + 0xb90]	unresolved indirect dispatch
+0x611370	NPCThinkGatherAndSchedule	0x611482	True	computed-call		CALL qword ptr [RAX + 0xbd0]	unresolved indirect dispatch
+0x611370	NPCThinkGatherAndSchedule	0x611493	True	direct-call	0x6f35a0	CALL 0x1806f35a0	MaintainSchedule
+0x611370	NPCThinkGatherAndSchedule	0x61149b	True	direct-call	0x605d60	CALL 0x180605d60	unclassified helper; not yet semantically identified
+0x611370	NPCThinkGatherAndSchedule	0x6114c0	True	computed-call		CALL qword ptr [RAX + 0x20]	unresolved indirect dispatch
+0x611370	NPCThinkGatherAndSchedule	0x6114ce	True	computed-call		CALL qword ptr [R8 + 0x28]	unresolved indirect dispatch
+0x611370	NPCThinkGatherAndSchedule	0x6114f0	True	computed-call		CALL qword ptr [RAX + 0x20]	unresolved indirect dispatch
+0x611370	NPCThinkGatherAndSchedule	0x6114f9	True	computed-call		CALL qword ptr [RDX + 0x48]	unresolved indirect dispatch
+0x611370	NPCThinkGatherAndSchedule	0x611512	True	direct-call	0x1ba8300	CALL 0x181ba8300	unclassified helper; not yet semantically identified
+0x611370	NPCThinkGatherAndSchedule	0x611520	True	computed-call		CALL qword ptr [RDX + 0x100]	unresolved indirect dispatch
+0x7fc6e0	BrainGatherConditionsOverride	0x7fc6ff	True	direct-call	0xd33610	CALL 0x180d33610	CitadelGatherConditions
+0x7fc6e0	BrainGatherConditionsOverride	0x7fc710	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x7fc6e0	BrainGatherConditionsOverride	0x7fc725	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x7fc6e0	BrainGatherConditionsOverride	0x7fc758	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x7fc6e0	BrainGatherConditionsOverride	0x7fc76d	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x7fc6e0	BrainGatherConditionsOverride	0x7fc7a8	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0x7fc6e0	BrainGatherConditionsOverride	0x7fc7bd	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x7fc6e0	BrainGatherConditionsOverride	0x7fc7f8	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0x7fc6e0	BrainGatherConditionsOverride	0x7fc806	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0x7fc6e0	BrainGatherConditionsOverride	0x7fc841	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0x7fc6e0	BrainGatherConditionsOverride	0x7fc84e	True	direct-call	0x3ba2b0	CALL 0x1803ba2b0	unclassified helper; not yet semantically identified
+0x7fc6e0	BrainGatherConditionsOverride	0x7fc88f	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd33678	True	computed-call		CALL qword ptr [0x1829a3210]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd33689	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0xd33610	CitadelGatherConditions	0xd3369a	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0xd33610	CitadelGatherConditions	0xd336ab	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0xd33610	CitadelGatherConditions	0xd336bc	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0xd33610	CitadelGatherConditions	0xd336f7	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd33705	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0xd33610	CitadelGatherConditions	0xd33740	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd3374d	True	direct-call	0x543870	CALL 0x180543870	unclassified helper; not yet semantically identified
+0xd33610	CitadelGatherConditions	0xd33789	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd33797	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0xd33610	CitadelGatherConditions	0xd337d2	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd337e0	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0xd33610	CitadelGatherConditions	0xd3381b	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd33829	True	direct-call	0xe202f0	CALL 0x180e202f0	unclassified helper; not yet semantically identified
+0xd33610	CitadelGatherConditions	0xd33864	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd3386d	True	direct-call	0x5efdd0	CALL 0x1805efdd0	unclassified helper; not yet semantically identified
+0xd33610	CitadelGatherConditions	0xd33884	True	computed-call		CALL qword ptr [RDX + 0x530]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd338a6	True	computed-call		CALL R8	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd338e6	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd338ee	True	direct-call	0x5e23c0	CALL 0x1805e23c0	unclassified helper; not yet semantically identified
+0xd33610	CitadelGatherConditions	0xd338f9	True	computed-call		CALL qword ptr [RAX + 0xfe8]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd3390c	True	computed-call		CALL qword ptr [RAX + 0xda8]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd3391f	True	computed-call		CALL qword ptr [RAX + 0x10e0]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd33967	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd339af	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0xd33610	CitadelGatherConditions	0xd339b5	True	computed-call		CALL RBX	unresolved indirect dispatch
+0x6f35a0	MaintainSchedule	0x6f3608	True	direct-call	0x617090	CALL 0x180617090	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f361c	True	direct-call	0x291b7a0	CALL 0x18291b7a0	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3671	True	direct-call	0x6f4250	CALL 0x1806f4250	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f367f	True	direct-call	0x5f4480	CALL 0x1805f4480	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3691	True	direct-call	0x5e23c0	CALL 0x1805e23c0	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f36d3	True	computed-call		CALL qword ptr [RAX + 0xd50]	unresolved indirect dispatch
+0x6f35a0	MaintainSchedule	0x6f371f	True	computed-call		CALL qword ptr [RAX + 0xd58]	unresolved indirect dispatch
+0x6f35a0	MaintainSchedule	0x6f3759	True	direct-call	0x5f8950	CALL 0x1805f8950	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3773	True	direct-call	0x5f4480	CALL 0x1805f4480	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3784	True	direct-call	0x5f4480	CALL 0x1805f4480	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f37dc	True	computed-call		CALL R10	unresolved indirect dispatch
+0x6f35a0	MaintainSchedule	0x6f383b	True	direct-call	0x60a330	CALL 0x18060a330	TaskNameCallbackDispatcher
+0x6f35a0	MaintainSchedule	0x6f3844	True	direct-call	0x607a20	CALL 0x180607a20	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f385c	True	computed-call		CALL qword ptr [RAX + 0xcb0]	unresolved indirect dispatch
+0x6f35a0	MaintainSchedule	0x6f3869	True	computed-call		CALL qword ptr [RAX + 0xd60]	unresolved indirect dispatch
+0x6f35a0	MaintainSchedule	0x6f38a8	True	direct-call	0x5de790	CALL 0x1805de790	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f38c2	True	direct-call	0x609cb0	CALL 0x180609cb0	AlternateGatherConditions
+0x6f35a0	MaintainSchedule	0x6f38c9	True	direct-call	0x609830	CALL 0x180609830	GatherConditions
+0x6f35a0	MaintainSchedule	0x6f38d1	True	direct-call	0x614830	CALL 0x180614830	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f38e1	True	computed-call		CALL qword ptr [RAX + 0xcf8]	unresolved indirect dispatch
+0x6f35a0	MaintainSchedule	0x6f3923	True	direct-call	0x613010	CALL 0x180613010	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f393e	True	direct-call	0xe1fe20	CALL 0x180e1fe20	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3956	True	direct-call	0x622270	CALL 0x180622270	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f39a4	True	direct-call	0x5f0510	CALL 0x1805f0510	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3a03	True	direct-call	0x5f7090	CALL 0x1805f7090	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3a51	True	direct-call	0x5f2cd0	CALL 0x1805f2cd0	GetNewSchedule
+0x6f35a0	MaintainSchedule	0x6f3aa2	True	direct-call	0x6ef5c0	CALL 0x1806ef5c0	InstallNewSchedule
+0x6f35a0	MaintainSchedule	0x6f3ae5	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3aef	True	direct-call	0x26efc0	CALL 0x18026efc0	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3b23	True	direct-call	0x24dc580	CALL 0x1824dc580	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3b31	True	direct-call	0x24bdcb0	CALL 0x1824bdcb0	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3b5d	True	direct-call	0x6296d0	CALL 0x1806296d0	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3b97	True	computed-call		CALL R9	unresolved indirect dispatch
+0x6f35a0	MaintainSchedule	0x6f3ba1	True	computed-call		CALL qword ptr [RAX + 0xd60]	unresolved indirect dispatch
+0x6f35a0	MaintainSchedule	0x6f3bf0	True	direct-call	0x5f2cd0	CALL 0x1805f2cd0	GetNewSchedule
+0x6f35a0	MaintainSchedule	0x6f3c41	True	direct-call	0x6ef5c0	CALL 0x1806ef5c0	InstallNewSchedule
+0x6f35a0	MaintainSchedule	0x6f3c62	True	computed-call		CALL qword ptr [RAX + 0xc98]	unresolved indirect dispatch
+0x6f35a0	MaintainSchedule	0x6f3cc2	True	direct-call	0x6ee210	CALL 0x1806ee210	StartTaskDispatch
+0x6f35a0	MaintainSchedule	0x6f3ce5	True	direct-call	0x5f4480	CALL 0x1805f4480	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3d67	True	direct-call	0x5e2910	CALL 0x1805e2910	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3d7a	True	direct-call	0xe086c0	CALL 0x180e086c0	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3d88	True	direct-call	0x24d7bc0	CALL 0x1824d7bc0	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3d99	True	direct-call	0x60a330	CALL 0x18060a330	TaskNameCallbackDispatcher
+0x6f35a0	MaintainSchedule	0x6f3da7	True	direct-call	0x24d7bc0	CALL 0x1824d7bc0	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3db0	True	direct-call	0xe09110	CALL 0x180e09110	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3dc8	True	computed-call		CALL qword ptr [0x1829a33b0]	unresolved indirect dispatch
+0x6f35a0	MaintainSchedule	0x6f3e51	True	direct-call	0x613c20	CALL 0x180613c20	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3e9c	True	direct-call	0x5ed990	CALL 0x1805ed990	unclassified helper; not yet semantically identified
+0x6f35a0	MaintainSchedule	0x6f3eb2	True	direct-call	0x622270	CALL 0x180622270	unclassified helper; not yet semantically identified
+0x6ee210	StartTaskDispatch	0x6ee24b	True	computed-call		CALL qword ptr [RAX + 0xc40]	unresolved indirect dispatch
+0x6ee210	StartTaskDispatch	0x6ee2ec	True	direct-call	0xe1fe20	CALL 0x180e1fe20	unclassified helper; not yet semantically identified
+0x6ee210	StartTaskDispatch	0x6ee307	True	direct-call	0x622270	CALL 0x180622270	unclassified helper; not yet semantically identified
+0x6ee210	StartTaskDispatch	0x6ee329	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x6ee210	StartTaskDispatch	0x6ee33c	True	direct-call	0x1ba8330	CALL 0x181ba8330	unclassified helper; not yet semantically identified
+0x6ee210	StartTaskDispatch	0x6ee347	True	computed-call		CALL qword ptr [RDX + 0xd0]	unresolved indirect dispatch
+0x6ee210	StartTaskDispatch	0x6ee354	True	direct-call	0x1ba7b10	CALL 0x181ba7b10	unclassified helper; not yet semantically identified
+0x6ee210	StartTaskDispatch	0x6ee369	True	computed-call		CALL qword ptr [0x1829a32e0]	unresolved indirect dispatch
+0x6ee210	StartTaskDispatch	0x6ee37c	True	direct-call	0x612760	CALL 0x180612760	unclassified helper; not yet semantically identified
+0x6ee210	StartTaskDispatch	0x6ee38a	True	direct-call	0x60a330	CALL 0x18060a330	TaskNameCallbackDispatcher
+0x6ee210	StartTaskDispatch	0x6ee3e1	True	computed-call		CALL qword ptr [0x1829a3360]	unresolved indirect dispatch
+0x6ef5c0	InstallNewSchedule	0x6ef5e7	True	computed-call		CALL qword ptr [RAX + 0xc20]	unresolved indirect dispatch
+0x6ef5c0	InstallNewSchedule	0x6ef600	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x6ef5c0	InstallNewSchedule	0x6ef65a	True	direct-call	0xe1fe20	CALL 0x180e1fe20	unclassified helper; not yet semantically identified
+0x6ef5c0	InstallNewSchedule	0x6ef69e	True	direct-call	0x622270	CALL 0x180622270	unclassified helper; not yet semantically identified
+0x6ef5c0	InstallNewSchedule	0x6ef6c2	True	direct-call	0x622270	CALL 0x180622270	unclassified helper; not yet semantically identified
+0x6ef5c0	InstallNewSchedule	0x6ef6cb	True	direct-call	0x1ba8330	CALL 0x181ba8330	unclassified helper; not yet semantically identified
+0x6ef5c0	InstallNewSchedule	0x6ef6d6	True	computed-call		CALL qword ptr [RDX + 0xd0]	unresolved indirect dispatch
+0x6ef5c0	InstallNewSchedule	0x6ef6e4	True	direct-call	0x1ba7b10	CALL 0x181ba7b10	unclassified helper; not yet semantically identified
+0x6ef5c0	InstallNewSchedule	0x6ef6fe	True	computed-call		CALL qword ptr [0x1829a32e0]	unresolved indirect dispatch
+0x6ef5c0	InstallNewSchedule	0x6ef717	True	direct-call	0x612750	CALL 0x180612750	unclassified helper; not yet semantically identified
+0x6ef5c0	InstallNewSchedule	0x6ef723	True	computed-call		CALL qword ptr [RAX + 0xc28]	unresolved indirect dispatch
+0x6ef5c0	InstallNewSchedule	0x6ef730	True	computed-call		CALL qword ptr [RAX + 0xc30]	unresolved indirect dispatch
+0x6ef5c0	InstallNewSchedule	0x6ef780	True	direct-call	0x5de790	CALL 0x1805de790	unclassified helper; not yet semantically identified
+0x6ef5c0	InstallNewSchedule	0x6ef79b	True	direct-call	0x609cb0	CALL 0x180609cb0	AlternateGatherConditions
+0x6ef5c0	InstallNewSchedule	0x6ef7a2	True	direct-call	0x609830	CALL 0x180609830	GatherConditions
+0x6ef5c0	InstallNewSchedule	0x6ef7ba	True	computed-call		CALL qword ptr [0x1829a32e8]	unresolved indirect dispatch
+0x609cb0	AlternateGatherConditions	0x609ccc	True	direct-call	0x5e3060	CALL 0x1805e3060	unclassified helper; not yet semantically identified
+0x609cb0	AlternateGatherConditions	0x609cdf	True	computed-call		CALL qword ptr [R8 + 0xd58]	unresolved indirect dispatch
+0x609cb0	AlternateGatherConditions	0x609d03	True	direct-call	0x5da5c0	CALL 0x1805da5c0	unclassified helper; not yet semantically identified
+0x609cb0	AlternateGatherConditions	0x609d08	True	direct-call	0x5e3060	CALL 0x1805e3060	unclassified helper; not yet semantically identified
+0x609cb0	AlternateGatherConditions	0x609d22	True	computed-call		CALL R8	unresolved indirect dispatch
+0x609cb0	AlternateGatherConditions	0x609d41	True	direct-call	0x5da5c0	CALL 0x1805da5c0	unclassified helper; not yet semantically identified
+0x609cb0	AlternateGatherConditions	0x609d4f	True	computed-call		CALL qword ptr [RAX + 0xc08]	unresolved indirect dispatch
+0x60bfe0	InheritedSlot487	0x60bfec	True	computed-call		CALL qword ptr [RAX + 0xac8]	unresolved indirect dispatch
+0x60bfe0	InheritedSlot487	0x60c00d	True	computed-call		CALL qword ptr [RAX + 0xe00]	unresolved indirect dispatch
+0x60bfe0	InheritedSlot487	0x60c05a	True	direct-call	0x5ea1a0	CALL 0x1805ea1a0	unclassified helper; not yet semantically identified
+0x60bfe0	InheritedSlot487	0x60c077	True	computed-call		CALL qword ptr [RAX + 0x20]	unresolved indirect dispatch
+0x60bfe0	InheritedSlot487	0x60c083	True	direct-call	0x1d72c80	CALL 0x181d72c80	UpdateLastKnownNav
+0x60bfe0	InheritedSlot487	0x60c09b	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72cdc	True	computed-call		CALL qword ptr [0x1829a3210]	unresolved indirect dispatch
+0x1d72c80	UpdateLastKnownNav	0x1d72d34	True	computed-call		CALL qword ptr [RAX]	unresolved indirect dispatch
+0x1d72c80	UpdateLastKnownNav	0x1d72d3f	True	computed-call		CALL qword ptr [RAX + 0x10]	unresolved indirect dispatch
+0x1d72c80	UpdateLastKnownNav	0x1d72d68	True	computed-call		CALL qword ptr [RAX + 0xae0]	unresolved indirect dispatch
+0x1d72c80	UpdateLastKnownNav	0x1d72d7f	True	direct-call	0x26a0870	CALL 0x1826a0870	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72d92	True	direct-call	0x26a78b0	CALL 0x1826a78b0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72da9	True	direct-call	0xe27e70	CALL 0x180e27e70	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72dba	True	direct-call	0xe27e70	CALL 0x180e27e70	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72dc7	True	direct-call	0x5f4950	CALL 0x1805f4950	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72dd7	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72e24	True	direct-call	0x26a78b0	CALL 0x1826a78b0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72e35	True	direct-call	0x26a78b0	CALL 0x1826a78b0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72e45	True	direct-call	0xe27e70	CALL 0x180e27e70	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72e79	True	direct-call	0x622270	CALL 0x180622270	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72e85	True	direct-call	0x26a78b0	CALL 0x1826a78b0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72e97	True	direct-call	0x26a0870	CALL 0x1826a0870	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72ebc	True	computed-call		CALL qword ptr [RDX + 0x538]	unresolved indirect dispatch
+0x1d72c80	UpdateLastKnownNav	0x1d72ecd	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72ee3	True	direct-call	0xe1f3d0	CALL 0x180e1f3d0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72f45	True	computed-call		CALL qword ptr [0x1829a3358]	unresolved indirect dispatch
+0x1d72c80	UpdateLastKnownNav	0x1d72f68	True	computed-call		CALL qword ptr [RAX + 0xab8]	unresolved indirect dispatch
+0x1d72c80	UpdateLastKnownNav	0x1d72f6e	True	direct-call	0x5eef70	CALL 0x1805eef70	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72f78	True	direct-call	0x5eef70	CALL 0x1805eef70	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72f83	True	direct-call	0x5eef70	CALL 0x1805eef70	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72fa9	True	direct-call	0x5e9ff0	CALL 0x1805e9ff0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72fc4	True	computed-call		CALL qword ptr [RAX + 0x20]	unresolved indirect dispatch
+0x1d72c80	UpdateLastKnownNav	0x1d72fcc	True	direct-call	0x1d41650	CALL 0x181d41650	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72fd4	True	direct-call	0xe27e90	CALL 0x180e27e90	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72fe1	True	direct-call	0x5f2c70	CALL 0x1805f2c70	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d72ff1	True	computed-call		CALL qword ptr [RDX + 0x18]	unresolved indirect dispatch
+0x1d72c80	UpdateLastKnownNav	0x1d73001	True	direct-call	0x2166cb0	CALL 0x182166cb0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d7303a	True	direct-call	0xe27e70	CALL 0x180e27e70	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d7304b	True	direct-call	0xe27e70	CALL 0x180e27e70	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d73058	True	direct-call	0x5f4950	CALL 0x1805f4950	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d73068	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d730c5	True	direct-call	0xe27e70	CALL 0x180e27e70	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d730f4	True	direct-call	0x622270	CALL 0x180622270	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d73149	True	direct-call	0xa27670	CALL 0x180a27670	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d7316a	True	direct-call	0xf8b7f0	CALL 0x180f8b7f0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d7318a	True	direct-call	0x26a78b0	CALL 0x1826a78b0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d7319b	True	direct-call	0x26a78b0	CALL 0x1826a78b0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d731ba	True	direct-call	0x2106ee0	CALL 0x182106ee0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d731c7	True	direct-call	0xe27e70	CALL 0x180e27e70	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d731cf	True	direct-call	0x5f2c20	CALL 0x1805f2c20	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d73222	True	direct-call	0x5d5490	CALL 0x1805d5490	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d73239	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d73272	True	direct-call	0x26a89d0	CALL 0x1826a89d0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d73283	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d732e1	True	direct-call	0x2107170	CALL 0x182107170	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d732eb	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d73300	True	direct-call	0x2107060	CALL 0x182107060	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d73338	True	direct-call	0x2106fe0	CALL 0x182106fe0	unclassified helper; not yet semantically identified
+0x1d72c80	UpdateLastKnownNav	0x1d73368	True	computed-call		CALL qword ptr [RAX + 0x8]	unresolved indirect dispatch
+0x1d72c80	UpdateLastKnownNav	0x1d73373	True	computed-call		CALL RBX	unresolved indirect dispatch
+0x81a2b0	PhysicsInputPathPredicate	0x81a2f7	True	direct-call	0x24dc580	CALL 0x1824dc580	unclassified helper; not yet semantically identified
+0x81a2b0	PhysicsInputPathPredicate	0x81a321	True	direct-call	0x24dc580	CALL 0x1824dc580	unclassified helper; not yet semantically identified
+0x81a2b0	PhysicsInputPathPredicate	0x81a34b	True	direct-call	0x24dc580	CALL 0x1824dc580	unclassified helper; not yet semantically identified
+0x81a2b0	PhysicsInputPathPredicate	0x81a3f8	True	direct-call	0x3ab7a0	CALL 0x1803ab7a0	unclassified helper; not yet semantically identified
+0x81a2b0	PhysicsInputPathPredicate	0x81a40a	True	direct-call	0x7d7000	CALL 0x1807d7000	unclassified helper; not yet semantically identified
+0x81a2b0	PhysicsInputPathPredicate	0x81a41a	True	direct-call	0x7eb830	CALL 0x1807eb830	unclassified helper; not yet semantically identified
+0x81a2b0	PhysicsInputPathPredicate	0x81a42a	True	direct-call	0xa27580	CALL 0x180a27580	unclassified helper; not yet semantically identified
+0x81a2b0	PhysicsInputPathPredicate	0x81a43a	True	direct-call	0xa275c0	CALL 0x180a275c0	unclassified helper; not yet semantically identified
+0x81a2b0	PhysicsInputPathPredicate	0x81a44a	True	direct-call	0xa27560	CALL 0x180a27560	unclassified helper; not yet semantically identified
+0x84f6a0	BrainNPCThinkVirtual370	0x84f6a9	True	direct-call	0xd4ded0	CALL 0x180d4ded0	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x836e05	True	direct-call	0xd46430	CALL 0x180d46430	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x836e38	True	direct-call	0x7c5770	CALL 0x1807c5770	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x836e8f	True	direct-call	0x7c5950	CALL 0x1807c5950	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x836ee6	True	direct-call	0x7c5b30	CALL 0x1807c5b30	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x836f3d	True	direct-call	0x7c5d10	CALL 0x1807c5d10	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x836f94	True	direct-call	0x7c5ef0	CALL 0x1807c5ef0	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x836feb	True	direct-call	0x7c60d0	CALL 0x1807c60d0	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x837042	True	direct-call	0x7c62b0	CALL 0x1807c62b0	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x837099	True	direct-call	0x7c6490	CALL 0x1807c6490	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x8370f0	True	direct-call	0x7c6670	CALL 0x1807c6670	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x837147	True	direct-call	0x7c4e10	CALL 0x1807c4e10	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x83719e	True	direct-call	0x7c4ff0	CALL 0x1807c4ff0	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x8371f5	True	direct-call	0x7c51d0	CALL 0x1807c51d0	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x83724c	True	direct-call	0x7c53b0	CALL 0x1807c53b0	unclassified helper; not yet semantically identified
+0x836df0	TaskCallbackMapBuilderSlot398	0x8372a3	True	direct-call	0x7c5590	CALL 0x1807c5590	unclassified helper; not yet semantically identified
+0x8040f0	TaskCallbackMap	0x80412a	True	direct-call	0x28cd2bc	CALL 0x1828cd2bc	unclassified helper; not yet semantically identified
+0x8040f0	TaskCallbackMap	0x80413f	True	direct-call	0x28cd6b8	CALL 0x1828cd6b8	unclassified helper; not yet semantically identified
+0x8040f0	TaskCallbackMap	0x80414b	True	direct-call	0x28cd250	CALL 0x1828cd250	unclassified helper; not yet semantically identified
+0x60a330	TaskNameCallbackDispatcher	0x60a351	True	computed-call		CALL qword ptr [RAX + 0xc60]	unresolved indirect dispatch
+0x60a330	TaskNameCallbackDispatcher	0x60a424	True	computed-call		CALL qword ptr [RSI + R9*0x8 + 0x10]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7fec14	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7fec49	True	computed-call		CALL qword ptr [RAX + 0x208]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7fec6c	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7fec7d	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7fec8d	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7fece0	True	computed-call		CALL qword ptr [RAX + 0x208]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7fed00	True	direct-call	0x4a33b0	CALL 0x1804a33b0	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7fed3a	True	computed-call		CALL qword ptr [RAX + 0x208]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7fed5d	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7fed6e	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7fed7e	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7fee06	True	direct-call	0x7e2660	CALL 0x1807e2660	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7fee0f	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7fee79	True	direct-call	0x28dc018	CALL 0x1828dc018	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7feee0	True	direct-call	0x25d1130	CALL 0x1825d1130	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7feee8	True	direct-call	0x7de770	CALL 0x1807de770	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7fef74	True	computed-call		CALL qword ptr [RAX + 0x208]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7fefd8	True	computed-call		CALL qword ptr [RAX + 0x208]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7ff0b7	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7ff0c5	True	computed-call		CALL qword ptr [RDX + 0x228]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7ff0d3	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7ff12c	True	direct-call	0x28dc018	CALL 0x1828dc018	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7ff136	True	computed-call		CALL qword ptr [RAX + 0x228]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7ff142	True	direct-call	0x1d979a0	CALL 0x181d979a0	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7ff1ab	True	direct-call	0x804200	CALL 0x180804200	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7ff1ff	True	direct-call	0xc4aca0	CALL 0x180c4aca0	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7ff21c	True	direct-call	0x542580	CALL 0x180542580	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7ff238	True	direct-call	0x28cef50	CALL 0x1828cef50	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7ff24f	True	direct-call	0x26d1b0	CALL 0x18026d1b0	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7ff289	True	direct-call	0xe1cb90	CALL 0x180e1cb90	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7ff2d8	True	computed-call		CALL qword ptr [0x1829a3230]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7ff35b	True	direct-call	0x7fa390	CALL 0x1807fa390	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7ff379	True	direct-call	0x8011b0	CALL 0x1808011b0	unclassified helper; not yet semantically identified
+0x7febc0	PathEnemyGoalBuilder	0x7ff3a4	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x7febc0	PathEnemyGoalBuilder	0x7ff3d0	True	computed-call		CALL qword ptr [RAX + 0x18]	unresolved indirect dispatch
+0x5c43a0	GenericWaitForMovementTask	0x5c43ea	True	direct-call	0x5f2a10	CALL 0x1805f2a10	unclassified helper; not yet semantically identified
+0x5c43a0	GenericWaitForMovementTask	0x5c43fe	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x5c43a0	GenericWaitForMovementTask	0x5c4426	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x5c43a0	GenericWaitForMovementTask	0x5c4433	True	direct-call	0x252070	CALL 0x180252070	unclassified helper; not yet semantically identified
+0x5c43a0	GenericWaitForMovementTask	0x5c4473	True	direct-call	0x6eceb0	CALL 0x1806eceb0	unclassified helper; not yet semantically identified
+0x5c43a0	GenericWaitForMovementTask	0x5c4481	True	direct-call	0x5f4480	CALL 0x1805f4480	unclassified helper; not yet semantically identified
+0x5c43a0	GenericWaitForMovementTask	0x5c44ef	True	computed-call		CALL qword ptr [RAX + 0x68]	unresolved indirect dispatch
+0x5c43a0	GenericWaitForMovementTask	0x5c451a	True	computed-call		CALL qword ptr [RAX + 0xe90]	unresolved indirect dispatch
+0x7aa970	AimAbilityTask	0x7aa988	True	direct-call	0x5f9270	CALL 0x1805f9270	unclassified helper; not yet semantically identified
+0x7aa970	AimAbilityTask	0x7aa9d2	True	direct-call	0x615e90	CALL 0x180615e90	unclassified helper; not yet semantically identified
+0x7aa970	AimAbilityTask	0x7aa9e7	True	outgoing-jump	0x614100	JMP 0x180614100	unclassified helper; not yet semantically identified
+0x7aaa00	UseAbilityTask	0x7aaa32	True	direct-call	0x542580	CALL 0x180542580	unclassified helper; not yet semantically identified
+0x7aaa00	UseAbilityTask	0x7aaa4b	True	direct-call	0xbb7e10	CALL 0x180bb7e10	unclassified helper; not yet semantically identified
+0x7aaa00	UseAbilityTask	0x7aaa59	True	computed-call		CALL qword ptr [RDX + 0x970]	unresolved indirect dispatch
+0x7aaa00	UseAbilityTask	0x7aaaa4	True	direct-call	0xa0e320	CALL 0x180a0e320	unclassified helper; not yet semantically identified
+0x7aaa00	UseAbilityTask	0x7aab04	True	direct-call	0x615e90	CALL 0x180615e90	unclassified helper; not yet semantically identified
+0x6edb10	ScheduleLookup	0x6edb22	True	computed-call		CALL qword ptr [RAX + 0xd88]	unresolved indirect dispatch
+0x6edb10	ScheduleLookup	0x6edb4e	True	direct-call	0x6e2e10	CALL 0x1806e2e10	unclassified helper; not yet semantically identified
+0x6edb10	ScheduleLookup	0x6edc79	True	computed-call		CALL qword ptr [0x1829a3350]	unresolved indirect dispatch
+0x5f7340	ClassScheduleTranslation	0x5f7365	True	computed-call		CALL qword ptr [RAX + 0xc58]	unresolved indirect dispatch
+0x60a310	InheritedSensesDispatch	0x60a31a	True	computed-jump-unresolved		JMP qword ptr [RAX + 0xb0]	unresolved computed branch; may be tail dispatch or intrafunction switch
+0xc39800	LOSModeDispatch	0xc3982f	True	computed-jump-unresolved		JMP R8	unresolved computed branch; may be tail dispatch or intrafunction switch

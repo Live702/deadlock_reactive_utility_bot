@@ -1,0 +1,20 @@
+// Authority diagram, mode 1: Valve-only baseline / observe fixture (source 3f7f431).
+// Who decides and who executes each mechanic. Our plugin only adds bots, assigns lanes,
+// may call Bots.SetAiEnabled(true) once (FirstBot/FirstBot.ObserveFixture.cs:64-75), and reads.
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.8, labelloc=t,
+         label="Mode 1: Valve-only baseline / observe fixture. Valve decides and executes every mechanic; our plugin reads."];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a5568"];
+  subgraph cluster_ours { label="Our plugin (FirstBot.dll)"; style="rounded,dashed"; color="#718096";
+    fix  [label="Observe fixture\nBots.Add + SetBotLane\n(+ one SetAiEnabled(true))"];
+    obs  [label="NativeBrainObserver\nNativeFieldReader (read-only offsets)\nreplica shadow (N5_VALVE_REPLICA)"];
+  }
+  subgraph cluster_valve { label="Valve native bot (AI ON)"; style="rounded,filled"; fillcolor="#fff7e6"; color="#b7791f";
+    dec  [label="DECIDES\nschedule, goal point, enemy,\nabilities, purchases, zipline", fillcolor="#fde8c8"];
+    exe  [label="EXECUTES\npath, steering axes, jump/mantle,\nview angles, aim, fire, casts, buys", fillcolor="#fde8c8"];
+  }
+  fix -> dec [label="spawn + lane only", style=dashed];
+  dec -> exe;
+  exe -> obs [label="schedule, task, enemy, fields\n(read, no write)", style=dotted];
+}

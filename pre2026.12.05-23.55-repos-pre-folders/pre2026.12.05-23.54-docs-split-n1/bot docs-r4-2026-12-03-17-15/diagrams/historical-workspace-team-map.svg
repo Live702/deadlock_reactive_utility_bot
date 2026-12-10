@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1090" viewBox="0 0 1440 1090" role="img" aria-labelledby="title desc"><title id="title">fig.1 — The Deadlock bot workspace</title><desc id="desc">Historical workspace arrangement · 27 November 2026 · 9 roles and 3 retained advisers.</desc><defs><marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-teal)" /></marker><marker id="secondary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-blue)" /></marker><marker id="diagnostic" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-orange)" /></marker><marker id="feedback" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-violet)" /></marker><marker id="warning" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-red)" /></marker></defs><style>:root{--background-primary:#171716;--background-secondary:#191716;--background-tertiary:#202322;--background-panel:#303431;--background-elevated:#34332B;--background-hover:#41413A;--background-inset:#111817;--border-subtle:#343B35;--border-default:#55564E;--border-emphasis:#806047;--border-blue:#485D75;--border-green:#687D58;--text-primary:#E9E0CA;--text-secondary:#C9BEA5;--text-muted:#A89A78;--text-subtle:#85847A;--text-disabled:#62635C;--text-inverted:#171716;--accent-burgundy:#713D48;--accent-red:#A34F45;--accent-rose:#BD827A;--accent-gold:#B49759;--accent-mustard:#C3A65C;--accent-orange:#C17B45;--accent-copper:#A66E51;--accent-olive:#777A4B;--accent-moss:#687D58;--accent-sage:#91A17A;--accent-weathered-olive:#9AAB79;--accent-deep-teal:#416C69;--accent-teal:#69918A;--accent-blue:#617E94;--accent-slate-blue:#485D75;--accent-deep-blue-gray:#354B59;--accent-muted-violet:#75627F;--accent-violet:#89839A;--accent-dark-violet:#82768B;--accent-tobacco:#806047;--accent-ash:#9C9788;}
+text{font-family:Inter,"IBM Plex Sans",Arial,sans-serif;fill:var(--text-primary)}.title{font-size:30px;font-weight:700;letter-spacing:-.35px}.eyebrow{font-size:14px;font-weight:700;letter-spacing:1.6px;fill:var(--text-muted)}.subtitle{font-size:20px;fill:var(--text-secondary)}.head{font-size:25px;font-weight:650}.body{font-size:21px;fill:var(--text-secondary)}.tech{font-family:"IBM Plex Mono",Consolas,monospace;font-size:18px;fill:var(--text-secondary)}.badge{font-size:17px;font-weight:700}.caption{font-size:17px;fill:var(--text-secondary)}.edge-label{font-size:17px;fill:var(--text-secondary)}.edge{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.main{stroke:var(--accent-teal);marker-end:url(#main)}.secondary{stroke:var(--accent-blue);stroke-dasharray:7 6;marker-end:url(#secondary)}.diagnostic{stroke:var(--accent-orange);stroke-dasharray:7 6;marker-end:url(#diagnostic)}.feedback{stroke:var(--accent-violet);stroke-dasharray:5 6;marker-end:url(#feedback)}.warning{stroke:var(--accent-red);marker-end:url(#warning)}
+</style><rect x="1" y="1" width="1438" height="1088" rx="18" fill="var(--background-primary)" stroke="var(--border-default)" /><path d="M32 133H1408" stroke="var(--border-subtle)" /><svg viewBox="0 0 1320 820" role="img" aria-labelledby="team-title team-desc" x="40" y="160" width="1360" height="845">
+<title id="team-title">Workspace team: conversation, coordination, review, implementation and evidence</title>
+<desc id="team-desc">USER speaks to N3, N3 exchanges instructions and reports with N1. N1 coordinates N4 to N8, with N2 reviewing and N9 measuring results. Old Codex N4, N5 and N6 advise their Claude successors.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent-blue)" /></marker><linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop stop-color="var(--background-panel)" /><stop offset="1" stop-color="var(--background-panel)" /></linearGradient></defs>
+<path d="M660 88V128" fill="none" stroke="var(--accent-teal)" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<path d="M660 234V274" fill="none" stroke="var(--accent-teal)" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<text x="681" y="115" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="400" text-anchor="start">conversation</text>
+<text x="681" y="260" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="400" text-anchor="start">instructions / reports</text>
+<path d="M526 330H400" fill="none" stroke="var(--accent-teal)" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<text x="463" y="307" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="500" text-anchor="middle">review</text>
+<path d="M794 330H920" fill="none" stroke="var(--accent-teal)" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<text x="858" y="307" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="500" text-anchor="middle">evidence</text>
+<path d="M660 386V448" fill="none" stroke="var(--accent-teal)" stroke-width="2" marker-end="url(#arrow)" />
+<path d="M164 448H1156" fill="none" stroke="var(--accent-teal)" stroke-width="2" />
+<path d="M164 448V484" fill="none" stroke="var(--accent-teal)" stroke-width="2" marker-end="url(#arrow)" />
+<path d="M412 448V484" fill="none" stroke="var(--accent-teal)" stroke-width="2" marker-end="url(#arrow)" />
+<path d="M660 448V484" fill="none" stroke="var(--accent-teal)" stroke-width="2" marker-end="url(#arrow)" />
+<path d="M908 448V484" fill="none" stroke="var(--accent-teal)" stroke-width="2" marker-end="url(#arrow)" />
+<path d="M1156 448V484" fill="none" stroke="var(--accent-teal)" stroke-width="2" marker-end="url(#arrow)" />
+<text x="48" y="420" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="650" text-anchor="start">IMPLEMENTATION &amp; NATIVE RESEARCH</text>
+<text x="1272" y="420" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="400" text-anchor="end">N1 assigns · N2 reviews candidates</text>
+<rect x="530" y="18" width="260" height="70" rx="17" fill="var(--background-panel)" stroke="var(--border-default)" />
+<text x="550" y="46" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="start">USER</text>
+<text x="550" y="72" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="600" text-anchor="start">Intent, priorities &amp; authority</text>
+<g class="map-node"><rect x="530" y="130" width="260" height="104" rx="17" fill="var(--background-panel)" stroke="var(--border-default)" /><rect x="547" y="148" width="38" height="28" rx="8" fill="var(--background-inset)" fill-opacity="1" stroke="var(--accent-teal)" />
+<text x="566" y="167" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle">N3</text>
+<text x="772" y="166" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="650" text-anchor="end">CODEX</text>
+<text x="548" y="202" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="18" font-weight="600" text-anchor="start">Conversation front</text>
+<text x="548" y="228" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="start">Voice &amp; chat · relays N1</text>
+</g>
+<g class="map-node"><rect x="530" y="276" width="260" height="110" rx="17" fill="var(--background-panel)" stroke="var(--border-default)" /><rect x="547" y="294" width="38" height="28" rx="8" fill="var(--background-inset)" fill-opacity="1" stroke="var(--accent-gold)" />
+<text x="566" y="313" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle">N1</text>
+<text x="772" y="312" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="650" text-anchor="end">CLAUDE</text>
+<text x="548" y="348" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="18" font-weight="600" text-anchor="start">Coordinator</text>
+<text x="548" y="374" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="start">Scope · assignments · releases</text>
+</g>
+<g class="map-node"><rect x="80" y="276" width="310" height="110" rx="17" fill="var(--background-panel)" stroke="var(--border-default)" /><rect x="97" y="294" width="38" height="28" rx="8" fill="var(--background-inset)" fill-opacity="1" stroke="var(--accent-red)" />
+<text x="116" y="313" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle">N2</text>
+<text x="372" y="312" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="650" text-anchor="end">CLAUDE</text>
+<text x="98" y="348" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="18" font-weight="600" text-anchor="start">Adversarial review</text>
+<text x="98" y="374" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="start">Checks candidates &amp; raw evidence</text>
+</g>
+<g class="map-node"><rect x="930" y="276" width="310" height="110" rx="17" fill="var(--background-panel)" stroke="var(--border-default)" /><rect x="947" y="294" width="38" height="28" rx="8" fill="var(--background-inset)" fill-opacity="1" stroke="var(--accent-gold)" />
+<text x="966" y="313" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle">N9</text>
+<text x="1222" y="312" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="650" text-anchor="end">CLAUDE</text>
+<text x="948" y="348" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="18" font-weight="600" text-anchor="start">Measurements &amp; reporting</text>
+<text x="948" y="374" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="start">KPIs · comparisons · outcome evidence</text>
+</g>
+<g class="map-node"><rect x="48" y="486" width="232" height="132" rx="17" fill="var(--background-panel)" stroke="var(--border-default)" /><rect x="65" y="504" width="38" height="28" rx="8" fill="var(--background-inset)" fill-opacity="1" stroke="var(--accent-blue)" />
+<text x="84" y="523" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle">N4</text>
+<text x="262" y="522" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="650" text-anchor="end">CLAUDE</text>
+<text x="66" y="558" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="600" text-anchor="start">Researcher / implementer</text>
+<text x="66" y="584" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="start">Utility &amp; perception</text>
+</g>
+<g class="map-node"><rect x="296" y="486" width="232" height="132" rx="17" fill="var(--background-panel)" stroke="var(--border-default)" /><rect x="313" y="504" width="38" height="28" rx="8" fill="var(--background-inset)" fill-opacity="1" stroke="var(--accent-copper)" />
+<text x="332" y="523" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle">N5</text>
+<text x="510" y="522" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="650" text-anchor="end">CLAUDE</text>
+<text x="314" y="558" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="600" text-anchor="start">Primary implementer</text>
+<text x="314" y="584" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="start">Match queue · recordings</text>
+</g>
+<g class="map-node"><rect x="544" y="486" width="232" height="132" rx="17" fill="var(--background-panel)" stroke="var(--border-default)" /><rect x="561" y="504" width="38" height="28" rx="8" fill="var(--background-inset)" fill-opacity="1" stroke="var(--accent-moss)" />
+<text x="580" y="523" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle">N6</text>
+<text x="758" y="522" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="650" text-anchor="end">CLAUDE</text>
+<text x="562" y="558" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="600" text-anchor="start">Secondary implementer</text>
+<text x="562" y="584" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="start">Actions &amp; adapters</text>
+</g>
+<g class="map-node"><rect x="792" y="486" width="232" height="132" rx="17" fill="var(--background-panel)" stroke="var(--border-default)" /><rect x="809" y="504" width="38" height="28" rx="8" fill="var(--background-inset)" fill-opacity="1" stroke="var(--accent-violet)" />
+<text x="828" y="523" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle">N7</text>
+<text x="1006" y="522" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="650" text-anchor="end">CLAUDE</text>
+<text x="810" y="558" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="600" text-anchor="start">Native API researcher</text>
+<text x="810" y="584" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="start">Mechanics &amp; run forensics</text>
+</g>
+<g class="map-node"><rect x="1040" y="486" width="232" height="132" rx="17" fill="var(--background-panel)" stroke="var(--border-default)" /><rect x="1057" y="504" width="38" height="28" rx="8" fill="var(--background-inset)" fill-opacity="1" stroke="var(--accent-orange)" />
+<text x="1076" y="523" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle">N8</text>
+<text x="1254" y="522" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="650" text-anchor="end">CLAUDE</text>
+<text x="1058" y="558" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="600" text-anchor="start">Native decompiler</text>
+<text x="1058" y="584" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="start">Read-only game facts</text>
+</g>
+<path d="M164 698V630" fill="none" stroke="var(--accent-violet)" stroke-width="2" stroke-dasharray="6 6" marker-end="url(#arrow)" />
+<rect x="48" y="700" width="232" height="64" rx="13" fill="var(--background-panel)" stroke="var(--border-default)" stroke-dasharray="5 5" />
+<text x="64" y="727" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="550" text-anchor="start">N4 old · Codex</text>
+<text x="64" y="749" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="400" text-anchor="start">Retained handoff adviser</text>
+<path d="M412 698V630" fill="none" stroke="var(--accent-violet)" stroke-width="2" stroke-dasharray="6 6" marker-end="url(#arrow)" />
+<rect x="296" y="700" width="232" height="64" rx="13" fill="var(--background-panel)" stroke="var(--border-default)" stroke-dasharray="5 5" />
+<text x="312" y="727" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="550" text-anchor="start">N5 old · Codex</text>
+<text x="312" y="749" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="400" text-anchor="start">Retained handoff adviser</text>
+<path d="M660 698V630" fill="none" stroke="var(--accent-violet)" stroke-width="2" stroke-dasharray="6 6" marker-end="url(#arrow)" />
+<rect x="544" y="700" width="232" height="64" rx="13" fill="var(--background-panel)" stroke="var(--border-default)" stroke-dasharray="5 5" />
+<text x="560" y="727" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="550" text-anchor="start">N6 old · Codex</text>
+<text x="560" y="749" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="400" text-anchor="start">Retained handoff adviser</text>
+<text x="814" y="713" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="650" text-anchor="start">PREDECESSORS</text>
+<text x="814" y="739" fill="var(--text-primary)" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="400" text-anchor="start">Old N4–N6 stay available for handoff.</text>
+<text x="814" y="762" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="start">Old N7 / N8 closed after certification.</text>
+<text x="48" y="803" fill="var(--text-secondary)" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="400" text-anchor="start">A candidate, a passing review and a demonstrated game behavior are different claims.</text>
+</svg><text x="40" y="35" class="eyebrow">fig.1 · DEADLOCK BOT / WORKSPACE / TEAM MAP</text><text x="40" y="77" class="title">Who does what, and how the work connects</text><text x="40" y="111" class="subtitle">Historical workspace arrangement · 27 November 2026 · 9 roles and 3 retained advisers.</text><path d="M32 1012H1408" stroke="var(--border-subtle)" /><text x="40" y="1037" class="caption">Solid routes carry coordination and assignments. Dashed routes identify retained predecessor advice. This is a historical team</text><text x="40" y="1062" class="caption">snapshot.</text></svg>

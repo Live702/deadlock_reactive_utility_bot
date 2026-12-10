@@ -1,0 +1,9 @@
+{
+  "browser": "Microsoft Edge headless, native Windows",
+  "rendered_heading": true,
+  "next": true,
+  "contents": true,
+  "source_line_gutter": true,
+  "read_aloud_header_exclusion": true,
+  "read_aloud": "browser Read aloud command; audible playback not tested"
+}

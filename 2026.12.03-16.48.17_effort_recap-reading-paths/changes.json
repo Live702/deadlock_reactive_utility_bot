@@ -1,0 +1,24 @@
+{
+  "reader_pages": [
+    "D00_00_README.md",
+    "D01_2026-12-02-00-25_helper_ch01-goal-and-reactive-utility.md",
+    "D02_2026-12-02-00-38_helper_ch02-what-the-utility-brain-did.md",
+    "D03_2026-12-02-00-25_helper_ch03a-homebrew-pathing-and-movement.md",
+    "D04_2026-12-02-00-25_helper_ch03b-homebrew-pathing-and-movement-run-history.md",
+    "D05_2026-12-02-00-25_helper_ch05-homebrew-aim.md",
+    "D06_2026-12-02-00-25_helper_ch06-why-valve-code.md",
+    "D07_2026-12-02-00-30_helper_ch06-exposed-api-layer.md",
+    "D08_2026-12-02-00-25_helper_ch08-what-the-decompilation-gave-us.md",
+    "D09_2026-12-01-18-24_helper_handover-state.md",
+    "D10_2026-12-01-18-24_helper_run-ledger.md",
+    ".super/reference/D141_fab-reading-guide.md",
+    ".super/reference/D144_diagrams.md",
+    ".super/reference/D145_alphalisk-and-handover.md",
+    ".super/reference/D146_reactive-utility-equations.md",
+    ".super/reference/D147_runs-and-learnings.md",
+    ".super/reference/D148_aim-evidence.md",
+    ".super/reference/D151_reading-with-other-project-reader.md"
+  ],
+  "guide": ".super/reference/D152_documentation-tone-guide-r2.md",
+  "rule": "Recap contains repeat orientation; new findings remain below the title."
+}

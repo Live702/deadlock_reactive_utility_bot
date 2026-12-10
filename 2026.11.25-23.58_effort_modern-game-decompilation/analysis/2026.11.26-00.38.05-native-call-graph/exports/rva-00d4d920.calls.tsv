@@ -1,0 +1,6 @@
+site	kind	target	instruction
+180d4d950	direct-call	180a0e320	CALL 0x180a0e320
+180d4da95	direct-call	180d39e00	CALL 0x180d39e00
+180d4db08	computed-call	UNRESOLVED	CALL qword ptr [0x1829a33f8]
+180d4db0e	computed-call	UNRESOLVED	INT3
+180d4db79	direct-call	180d275f0	CALL 0x180d275f0

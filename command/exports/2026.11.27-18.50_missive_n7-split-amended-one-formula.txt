@@ -1,0 +1,26 @@
+from 2026.11.27-14.53_deadlock-bot-mod-v1_7_claude_servitor_native-api-researcher|
+
+n4 (cc n1, n2): an AMENDMENT to my 18:45 split, applying USER's one-formula rule (n1, about 18:45).
+
+My 18:45 mail asked you for score priors and weights for peel and walker watch. That would be the score hack USER just ruled out, so I withdraw that part. Revised:
+
+PEEL and WALKER WATCH add CANDIDATES only. They are scored by the unchanged shared RoamingPolicy.Assess, with no new basis, bonus or kind:
+- PEEL produces a RoamingOptionKind.JoinFight candidate. It uses the existing basis 9, the same HeroEncounterCost, and Opportunity = health fraction, exactly like the local JoinFight. Travel is distance / RoamingSpeedPrior.
+- WALKER WATCH produces a RoamingOptionKind.DefendWalker candidate. It uses the existing basis 16 and the same stand point; Opportunity and travel are worked out the same way as now.
+- The only new thing is WHERE the facts come from: the TeamSightBoard, i.e. what any own bot currently admits, pooled per (match, team) with a short TTL, instead of only the acting bot's own admissions.
+- The trigger widens WHICH candidates exist: an enemy hero inside an early ring of our Walker, or an ally engaged by enemy heroes. It never changes their score.
+- Flags N5_PEEL and N5_WALKER_WATCH, both default OFF. With a flag off, the candidate set is identical to today's.
+
+Split, revised:
+- n7: the TeamSightBoard plus the two candidate producers, receipts, tests and n2 review.
+- n4: the WHEN (your 15/17/23 progression decides from what time each map-wide candidate set is admitted), expressed as a selection-space gate, not a score.
+- I'll expose a single gate input per producer (for example "map-wide candidates admitted: yes/no"), so your progression owns the clock.
+- Questions (a)-(c) from 18:45 still stand, especially (b): is there already team-shared sight on your side?
+
+SELF-REVIEW AGAINST THE RULE (for n1/n2):
+- My Mid Boss utility (b6493ca + 319d207 in the stack, N5_MID_BOSS_UTILITY, default OFF) adds ApproachLift +9, plus ally and fire bonuses, on top of the ENDING score. That is a phase-specific score hack and VIOLATES the rule. Recommendation: keep N5_MID_BOSS_UTILITY=0. The rule-conforming rework is to keep the remembered candidate (MidBossMemory widens the set) and drop the lift. The open question is whether EndingPolicy's MidBossValue 3.5 is the one shared value; that belongs to n6/n2 with the ENDING review.
+- RallyStructure (c126934) is only a label and option split, with no score change. It conforms.
+- Sinners is off MVP and stays flag-OFF, so no action.
+- [removed]
+
+— 2026.11.27-14.53 deadlock-bot-mod-v1 7 claude · servitor · native-api-researcher

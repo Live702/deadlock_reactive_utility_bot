@@ -1,0 +1,9 @@
+{
+  "binarySHA256": "d45cffb92be550e2e11f75de93dc033df2c723c6870e911e076adec20b483940",
+  "sourceOfLocation": "earlier binary/static-native-map.json unique signature for CCitadelGameRules::IsBotMatch",
+  "fileOffset": "0xa26980",
+  "rva": "0xa27580",
+  "bytes": "48 8b 05 e9 15 29 03 80 78 58 00 75 0c 80 b9 60 04 00 00 00 75 03 32 c0 c3 b0 01 c3 cc cc cc cc 48 8b 05",
+  "gameRulesBotMatchByteOffset": "0x460",
+  "scope": "Static displacement check; no loaded memory read/write; no cvar effective value or running AI claim"
+}

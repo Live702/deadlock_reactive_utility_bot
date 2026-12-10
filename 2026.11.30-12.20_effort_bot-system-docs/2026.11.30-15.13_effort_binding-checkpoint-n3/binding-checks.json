@@ -1,0 +1,207 @@
+{
+  "binary": "bot-6883/server/game/citadel/bin/win64/server.dll",
+  "preferred_image_base": "0x180000000",
+  "evidence": "Static binary inspection; no runtime validation",
+  "hashes_computed": false,
+  "patterns": [
+    {
+      "name": "AimUpdate",
+      "expected_rva": "0x8705d0",
+      "pattern": "40 55 57 48 8d 6c 24 b1 48 81 ec e8 00 00 00 80 b9 b8 17 00 00 00 48 8b f9",
+      "text_matches": [
+        "0x8705d0"
+      ],
+      "unwind_chunks": [
+        {
+          "begin_rva": "0x8705d0",
+          "end_rva_exclusive": "0x8705f7"
+        },
+        {
+          "begin_rva": "0x8705f7",
+          "end_rva_exclusive": "0x870721"
+        },
+        {
+          "begin_rva": "0x870721",
+          "end_rva_exclusive": "0x87072c"
+        },
+        {
+          "begin_rva": "0x87072c",
+          "end_rva_exclusive": "0x870b58"
+        },
+        {
+          "begin_rva": "0x870b58",
+          "end_rva_exclusive": "0x870ba9"
+        },
+        {
+          "begin_rva": "0x870ba9",
+          "end_rva_exclusive": "0x870bd1"
+        },
+        {
+          "begin_rva": "0x870bd1",
+          "end_rva_exclusive": "0x870c48"
+        },
+        {
+          "begin_rva": "0x870c48",
+          "end_rva_exclusive": "0x870dcd"
+        },
+        {
+          "begin_rva": "0x870dcd",
+          "end_rva_exclusive": "0x870dd3"
+        },
+        {
+          "begin_rva": "0x870dd3",
+          "end_rva_exclusive": "0x870de3"
+        },
+        {
+          "begin_rva": "0x870de3",
+          "end_rva_exclusive": "0x870ded"
+        },
+        {
+          "begin_rva": "0x870ded",
+          "end_rva_exclusive": "0x870e90"
+        },
+        {
+          "begin_rva": "0x870e90",
+          "end_rva_exclusive": "0x870ed7"
+        }
+      ]
+    },
+    {
+      "name": "NavigatorSetGoal",
+      "expected_rva": "0x697770",
+      "pattern": "48 8b c4 44 89 40 18 55 53 56 48 8d a8 18 fc ff ff 48 81 ec d0 04 00 00",
+      "text_matches": [
+        "0x697770"
+      ],
+      "unwind_chunks": [
+        {
+          "begin_rva": "0x697770",
+          "end_rva_exclusive": "0x697793"
+        },
+        {
+          "begin_rva": "0x697793",
+          "end_rva_exclusive": "0x697881"
+        },
+        {
+          "begin_rva": "0x697881",
+          "end_rva_exclusive": "0x697956"
+        },
+        {
+          "begin_rva": "0x697956",
+          "end_rva_exclusive": "0x697aec"
+        },
+        {
+          "begin_rva": "0x697aec",
+          "end_rva_exclusive": "0x697b56"
+        },
+        {
+          "begin_rva": "0x697b56",
+          "end_rva_exclusive": "0x697b8c"
+        }
+      ]
+    },
+    {
+      "name": "NavigatorMove",
+      "expected_rva": "0x6952f0",
+      "pattern": "48 8b c4 44 89 48 20 55 41 57 48 8d 68 d8 48 81 ec 18 01 00 00",
+      "text_matches": [
+        "0x6952f0"
+      ],
+      "unwind_chunks": [
+        {
+          "begin_rva": "0x6952f0",
+          "end_rva_exclusive": "0x69530c"
+        },
+        {
+          "begin_rva": "0x69530c",
+          "end_rva_exclusive": "0x695462"
+        },
+        {
+          "begin_rva": "0x695462",
+          "end_rva_exclusive": "0x69567d"
+        },
+        {
+          "begin_rva": "0x69567d",
+          "end_rva_exclusive": "0x69588f"
+        },
+        {
+          "begin_rva": "0x69588f",
+          "end_rva_exclusive": "0x6958f2"
+        },
+        {
+          "begin_rva": "0x6958f2",
+          "end_rva_exclusive": "0x695906"
+        }
+      ]
+    },
+    {
+      "name": "MovementTaskGate",
+      "expected_rva": "0x8411d0",
+      "pattern": "40 53 48 83 ec 20 48 8d 99 08 0e 00 00 45 33 c0 48 8b cb 48 8d 54 24 38",
+      "text_matches": [
+        "0x8411d0"
+      ],
+      "unwind_chunks": [
+        {
+          "begin_rva": "0x8411d0",
+          "end_rva_exclusive": "0x84126e"
+        }
+      ]
+    },
+    {
+      "name": "GoalSpecConstructor",
+      "expected_rva": "0x67d0d0",
+      "pattern": "4c 8b dc 49 89 5b 10 49 89 73 18 57 48 83 ec 70 49 c7 43 b0 79 01 00 00 48 8d 05 ?? ?? ?? ??",
+      "text_matches": [
+        "0x67d0d0"
+      ],
+      "unwind_chunks": [
+        {
+          "begin_rva": "0x67d0d0",
+          "end_rva_exclusive": "0x67d26f"
+        }
+      ]
+    }
+  ],
+  "navigator_vtables": [
+    {
+      "class": "CAI_Navigator",
+      "this_adjustment": "0x48",
+      "vtable_rva": "0x2b3c9b8",
+      "goal_slot_byte_offset": "0x60",
+      "goal_entry_rva": "0x697770"
+    },
+    {
+      "class": "CAI_CitadelPlayerBotNavigator",
+      "this_adjustment": "0x48",
+      "vtable_rva": "0x2b79970",
+      "goal_slot_byte_offset": "0x60",
+      "goal_entry_rva": "0x697770"
+    }
+  ],
+  "owner_callbacks": [
+    {
+      "owner_class": "CCitadelPlayerBotNPCBrain",
+      "vtable_rva": "0x2b79ae0",
+      "slot_byte_offset": "0xcc8",
+      "entry_rva": "0x60dd40"
+    },
+    {
+      "owner_class": "CCitadelPlayerBotNPCBrain",
+      "vtable_rva": "0x2b79ae0",
+      "slot_byte_offset": "0xdf8",
+      "entry_rva": "0x60c340"
+    },
+    {
+      "owner_class": "CCitadelPlayerBotNPCBrain",
+      "vtable_rva": "0x2b79ae0",
+      "slot_byte_offset": "0xf18",
+      "entry_rva": "0x60f650"
+    }
+  ],
+  "goal_rtti_name": ".?AUAI_NavGoal_t@@",
+  "profiler_names": {
+    "NavigatorSetGoal": "CAI_Navigator::SetGoal",
+    "NavigatorMove": "CAI_Navigator::Move"
+  }
+}

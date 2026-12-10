@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": "test_directory_urls_and_script_data_escaping (__main__.PortableViewerChecks.test_directory_urls_and_script_data_escaping) ... ok\ntest_hidden_and_outside_paths_are_not_served (__main__.PortableViewerChecks.test_hidden_and_outside_paths_are_not_served) ... ok\ntest_home_redirect_and_bundled_assets (__main__.PortableViewerChecks.test_home_redirect_and_bundled_assets) ... ok\ntest_pdf_full_head_and_range (__main__.PortableViewerChecks.test_pdf_full_head_and_range) ... ok\ntest_six_chapter_navigation_and_separate_reference_list (__main__.PortableViewerChecks.test_six_chapter_navigation_and_separate_reference_list) ... ok\ntest_source_link_and_plain_source_serving (__main__.PortableViewerChecks.test_source_link_and_plain_source_serving) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 0.592s\n\nOK\n"
+}

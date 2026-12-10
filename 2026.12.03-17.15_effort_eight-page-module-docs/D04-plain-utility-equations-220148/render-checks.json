@@ -1,0 +1,22 @@
+{
+  "section_order": [
+    "Recap",
+    "Perception module",
+    "The meta flow",
+    "Reactive utility: choosing an action",
+    "Three worked decisions",
+    "How the utility equations work",
+    "Strengths and promising behaviors",
+    "Weaknesses and gaps",
+    "Perception version map",
+    "Reactive utility version map",
+    "Run table",
+    "Navigation"
+  ],
+  "plain_language_equation_families": 10,
+  "original_worked_examples": "preserved",
+  "old_heading": "removed",
+  "bookmarks": "working",
+  "navigation": "passed",
+  "local_links": "passed"
+}

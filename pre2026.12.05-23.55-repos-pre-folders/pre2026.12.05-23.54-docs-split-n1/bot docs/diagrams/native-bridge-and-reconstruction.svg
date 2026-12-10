@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="930" viewBox="0 0 1000 930" role="img" aria-labelledby="title description"><title id="title">Native calls and faithful reconstruction are different integration paths</title><desc id="description">Historical bridge experiment on the left • reconstruction target and partial tests on the right</desc><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8" fill="#34445c"/></marker></defs><style>text{font-family:Arial,Helvetica,sans-serif;fill:#182438;font-size:18px}.title{font-size:25px;font-weight:700}.sub{font-size:15px;fill:#526078}.label{font-size:15px;fill:#34445c;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}.head{font-size:19px;font-weight:700}.note{font-size:16px}</style><rect width="100%" height="100%" fill="#fff"/>
+<text x="500" y="34" class="title" text-anchor="middle">Native calls and faithful reconstruction are different integration paths</text>
+<text x="500" y="62" class="sub" text-anchor="middle">Historical bridge experiment on the left • reconstruction target and partial tests on the right</text>
+<rect x="25" y="105" width="455" height="750" rx="15" fill="#fff9ef" stroke="#b69a67" stroke-width="1.5"/>
+<text x="252.5" y="135" class="head" text-anchor="middle">Run 184: call Valve’s aim routine</text>
+<rect x="520" y="105" width="455" height="750" rx="15" fill="#f0faf4" stroke="#73a185" stroke-width="1.5"/>
+<text x="747.5" y="135" class="head" text-anchor="middle">Reconstruction target: own the calculation</text>
+<rect x="55" y="180" width="395" height="100" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="252.5" y="209" class="head" text-anchor="middle">Deadworks C# loader and input hook</text>
+<text x="252.5" y="238" class="" text-anchor="middle">Loads our native DLL and supplies</text>
+<text x="252.5" y="261" class="" text-anchor="middle">the input-command callback</text>
+<rect x="55" y="355" width="395" height="120" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="252.5" y="384" class="head" text-anchor="middle">Our native adapter</text>
+<text x="252.5" y="413" class="" text-anchor="middle">Supplies target and required fields;</text>
+<text x="252.5" y="436" class="" text-anchor="middle">calls Valve AimUpdate on the existing</text>
+<text x="252.5" y="459" class="" text-anchor="middle">brain-shaped state object</text>
+<polyline points="252,280 252,355" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="252" y="324" class="label" text-anchor="middle">native exported interface</text>
+<rect x="55" y="555" width="395" height="100" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="252.5" y="584" class="head" text-anchor="middle">Input command</text>
+<text x="252.5" y="613" class="" text-anchor="middle">Read Valve’s output angles</text>
+<text x="252.5" y="636" class="" text-anchor="middle">and apply accepted target results</text>
+<polyline points="252,475 252,555" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="252" y="520" class="label" text-anchor="middle">computed view angles</text>
+<text x="252" y="710" class="note" text-anchor="middle">AI switches were off in the experiment.</text>
+<text x="252" y="735" class="note" text-anchor="middle">Movement still used MoveTo and the scheduler.</text>
+<text x="252" y="760" class="note" text-anchor="middle">The brain’s think loop was not proven stopped.</text>
+<rect x="550" y="180" width="395" height="100" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="747.5" y="209" class="head" text-anchor="middle">Our native C++ copy</text>
+<text x="747.5" y="238" class="" text-anchor="middle">Own decision state, aim calculation</text>
+<text x="747.5" y="261" class="" text-anchor="middle">and movement calculation</text>
+<rect x="550" y="355" width="395" height="120" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="747.5" y="384" class="head" text-anchor="middle">Character-input interface</text>
+<text x="747.5" y="413" class="" text-anchor="middle">Write view angles, movement axes</text>
+<text x="747.5" y="436" class="" text-anchor="middle">and buttons through the adapter</text>
+<text x="747.5" y="459" class="" text-anchor="middle">and Deadworks input callback</text>
+<polyline points="747,280 747,355" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="747" y="324" class="label" text-anchor="middle">calculated character inputs</text>
+<rect x="550" y="555" width="395" height="100" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="747.5" y="584" class="head" text-anchor="middle">Engine player code</text>
+<text x="747.5" y="613" class="" text-anchor="middle">Normal movement and weapon systems</text>
+<text x="747.5" y="636" class="" text-anchor="middle">consume those character inputs</text>
+<polyline points="747,475 747,555" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="747" y="520" class="label" text-anchor="middle">player input command</text>
+<rect x="550" y="730" width="395" height="95" rx="12" fill="#fff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="747.5" y="759" class="head" text-anchor="middle">Valve originals: comparison only</text>
+<text x="747.5" y="788" class="" text-anchor="middle">Offline and live observations check</text>
+<text x="747.5" y="811" class="" text-anchor="middle">the reconstructed calculation</text>
+<polyline points="945,777 960,777 960,150 747,150 747,180" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
+<text x="747" y="700" class="label" text-anchor="middle">comparison, not control</text>
+<text x="500" y="900" class="note" text-anchor="middle">Partial matching tests exist. Neither path establishes a finished, equivalent, brain-free bot.</text>
+</svg>

@@ -1,0 +1,28 @@
+{
+  "manifest_version": "0.1.0",
+  "asset_paths_checked": 13,
+  "python_host_syntax": "pass",
+  "powershell_installer_syntax": "pass",
+  "machine_specific_generated_files_absent": true,
+  "original_declared_license": "MIT",
+  "notices": [
+    "chrome-types-MIT.txt",
+    "esbuild-MIT.txt",
+    "filesystem-types-MIT.txt",
+    "filewriter-types-MIT.txt",
+    "har-format-types-MIT.txt",
+    "tree-sitter-wasms-MIT.txt",
+    "typescript-Apache-2.0.txt",
+    "web-tree-sitter-MIT.txt",
+    "other-project-reader-verbalizer-MIT.txt"
+  ],
+  "browser_installation_performed": false,
+  "native_registration_performed": false,
+  "models_downloaded": false,
+  "offline_javascript_unit_tests": {
+    "passed": 11,
+    "failed": 0,
+    "dependencies_used": "existing original node_modules via NODE_PATH; no download or installation"
+  },
+  "built_extension_files_byte_compared": 14
+}

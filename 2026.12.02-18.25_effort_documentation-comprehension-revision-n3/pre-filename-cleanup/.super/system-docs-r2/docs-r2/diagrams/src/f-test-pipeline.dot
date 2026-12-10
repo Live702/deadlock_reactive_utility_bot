@@ -1,0 +1,54 @@
+// Data-flow diagram: build -> swap -> launch -> capture -> score -> report, as used for runs 150-183 (source 3f7f431, manifests).
+// Solid edges carry files or processes that are recorded in the run manifest; dashed edges are manual or unversioned hand-offs.
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.6, labelloc=t,
+         label="Test and benchmark pipeline (runs 150-183): data flow from commit to report"];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a5568"];
+
+  subgraph cluster_build { label="1. Build"; style="rounded,dashed"; color="#718096";
+    git    [label="bot/ git commit\n(candidateCommit)"];
+    stage  [label="scratch source root\n_scratch/n5c-runNNN-<commit>\n(sourceClean: true)"];
+    plan   [label="runtime profile plan.json\n(N5_* flags; SHA256 in manifest)"];
+    git -> stage [label="checkout"];
+  }
+  subgraph cluster_swap { label="2. Swap"; style="rounded,dashed"; color="#718096";
+    swap   [label="fixed-path swap into\nprotected bot\\ folder\n(swap-lock-*.json, swap-state.json)"];
+  }
+  subgraph cluster_launch { label="3. Launch (isolated, 6883)"; style="rounded,dashed"; color="#718096";
+    guard  [label="pre-launch guard\nfirewall Block rule, processes,\nDNS allow-list, Valve prefixes"];
+    srv    [label="deadworks.exe -dedicated\n+host_timescale 1|4, dl_midtown\nFirstBot plugin + Valve AI", fillcolor="#fde8c8"];
+    live   [label="live Steam install\n(read-only metadata:\n6889 to 180, 6890 from 181)", fillcolor="#fff7e6"];
+  }
+  subgraph cluster_capture { label="4. Capture (bot/logs/runNNN-*)"; style="rounded,dashed"; color="#718096";
+    diag   [label="evidence-completions\n.jsonl.diagnostics.log\n(OBSERVE, CONTROL_ORDER,\nDELEGATION_RECEIPT, NAV_SNAP)"];
+    snap   [label="snapshots.jsonl\nframe-costs, leash-trace"];
+    man    [label="manifest.json\n(flags, commit, effectiveRate,\nliveVersions, guard, exit)"];
+    dem    [label="demo .dem + demo.json\n(playbackProven: false)"];
+    srvlog [label="server.log\n(AI guard, game over)"];
+  }
+  subgraph cluster_score { label="5. Score (agent scratch, unversioned)"; style="rounded,filled"; fillcolor="#fdecea"; color="#c53030";
+    idpy   [label="n9 identity.py / .v10\nrule (A): VALID, IDENTICAL,\nFAIL, BNE"];
+    scpy   [label="n9 score_control.py\ncheckpoint, steering split,\ngoal distance, team baseline"];
+    jank   [label="n7 jank5.py\ndwell, reason-17, toward-goal,\nhold, arrival"];
+    fd     [label="n2 fd183.py etc.\nper-run probes"];
+  }
+  subgraph cluster_report { label="6. Report"; style="rounded,dashed"; color="#718096";
+    helper [label="root helpers\n(rule A standing,\nfeature matrix)"];
+    noon   [label="command/ noon report\nto USER"];
+  }
+
+  stage -> swap  [label="built plugin + host"];
+  plan  -> srv   [label="env N5_*"];
+  swap  -> guard;
+  guard -> srv   [label="launch if passed"];
+  live  -> man   [label="steam.inf version,\nmetadata only", style=dashed];
+  srv -> diag; srv -> snap; srv -> srvlog; srv -> dem; srv -> man;
+  diag -> idpy  [label="REF + EXACT runs only"];
+  diag -> scpy; snap -> scpy; diag -> jank; diag -> fd;
+  idpy -> helper [label="hand copy", style=dashed, color="#c53030"];
+  scpy -> helper [label="hand copy", style=dashed, color="#c53030"];
+  jank -> helper [label="hand copy", style=dashed, color="#c53030"];
+  fd   -> helper [style=dashed, color="#c53030"];
+  helper -> noon [style=dashed];
+}

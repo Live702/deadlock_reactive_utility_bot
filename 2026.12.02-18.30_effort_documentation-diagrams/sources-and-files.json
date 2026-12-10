@@ -1,0 +1,13 @@
+{
+  "atlas": "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs/.super/reference/D144_diagrams.md",
+  "svg_files": [
+    "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs/diagrams/historical-movement-paths.svg",
+    "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs/diagrams/historical-run183-containment-interfaces.svg",
+    "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs/diagrams/intended-modular-architecture.svg",
+    "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs/diagrams/native-bridge-and-reconstruction.svg",
+    "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs/diagrams/reactive-utility-selection-cycle.svg",
+    "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs/diagrams/reconstruction-evidence-stages.svg"
+  ],
+  "historical_source": "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs/.super/system-docs-r2/docs-r2/diagrams/a-containment-interfaces.svg",
+  "historical_copy_exact": true
+}

@@ -1,0 +1,7 @@
+{
+  "authority": "developer fixtures pending USER/SME; no engine multipliers or finalized USER formula",
+  "profiles": [
+    {"HeroId":1,"Label":"Infernus developer fixture","Health":0.35,"Ammo":0.2,"Signatures":[0.1,0.08,0,0.2],"ActiveItems":0.07,"NetWorth":0.8,"Level":0.2,"Items":0,"Build":0,"ResourceFloor":0.3,"FarmExponent":2,"MoveSpeed":300,"ArrivalHorizon":8,"AcceptMargin":1.05,"DecisionQuantile":0.5},
+    {"HeroId":13,"Label":"Haze developer fixture","Health":0.3,"Ammo":0.3,"Signatures":[0.08,0.04,0,0.22],"ActiveItems":0.06,"NetWorth":0.8,"Level":0.2,"Items":0,"Build":0,"ResourceFloor":0.3,"FarmExponent":2,"MoveSpeed":300,"ArrivalHorizon":8,"AcceptMargin":1.05,"DecisionQuantile":0.5}
+  ]
+}

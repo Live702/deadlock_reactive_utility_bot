@@ -1,0 +1,7 @@
+{
+  "build": "6882",
+  "compiler": "MSVC /O2 /fp:strict",
+  "exit_code": 0,
+  "stdout": "yaw_reference_test.cpp\n{\"cases\":1019620,\"bitwise_mismatches\":0,\"mutant_mismatches\":727,\"mxcsr\":8096,\"game_tested\":false}\n",
+  "stderr": ""
+}

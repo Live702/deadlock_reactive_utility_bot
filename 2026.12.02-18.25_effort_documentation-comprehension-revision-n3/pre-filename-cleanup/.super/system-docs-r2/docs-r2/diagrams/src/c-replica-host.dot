@@ -1,0 +1,33 @@
+digraph replica {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, label="Replica of Valve's bot brain: host side in FirstBot (left) and pure Bot.Utility.ValveReplica (right). Grey box = compiled and unit-tested but not called by any FirstBot code at 3f7f431.", labelloc=t, nodesep=0.25, ranksep=0.6];
+  node [shape=record, fontname="Helvetica", fontsize=9, style=filled, fillcolor="#ffffff"];
+  edge [fontname="Helvetica", fontsize=8, arrowhead=vee];
+
+  subgraph cluster_host { label="FirstBot host (reads native state)"; style=filled; fillcolor="#eaf6ea";
+    NBO [label="{NativeBrainObserver «plugin»|_sampler, _host, _cPrev, _retentionPrev\l|OnGameFrameCore() Observe()\lCaptureC() ReplicaEnemyStep()\l}", fillcolor="#c9eac9"];
+    NFR [label="{NativeFieldReader|Marshal.Read* at decoded offsets,\lversion-guarded (6882/6883)\l|Read(pawn): ValveNativeFields\l}"];
+    NFD [label="{NativeFrontDrop|Trace.TraceShape ground drop\l(N5_VALVE_REPLICA_NATIVE_FRONT_DROP)\l}"];
+    NPL [label="{NativePickLos|pick LOS trace (N7_VALVE_PICK_LOS)\l}"];
+    NOE [label="{NativeObserveExtras|path / lane-marker logging\l}"];
+    RC [label="{«static» ReplicaControl|State per actor: ValveScheduler,\lOrder, ReplicaEnemyState, tallies\l|Due() Select() Tally() StepEnemy()\lTryOrder() Command() NoOrderCommand()\lNoteArrived() NoteRefused() CheckSeating()\l}", fillcolor="#ffe3b3"];
+    RCF [label="{ReplicaControlFlag \| ValveReplicaFlag \| ReplicaDisable|env switches and refusal reason\l}", fillcolor="#ffe3b3"];
+  }
+  subgraph cluster_pure { label="Bot.Utility.ValveReplica (pure C#, no game references)"; style=filled; fillcolor="#eef3fb";
+    VHT [label="{ValveHostedThink|Think(difficulty, obs, host, rng, inputs)\l}", fillcolor="#dbe8fb"];
+    VRH [label="{ValveReplayHost|Host(): lane goal, front, DEFEND_BASE,\lflag F, defend-lane D\l}", fillcolor="#dbe8fb"];
+    DIR [label="{ValveDirectorFront \| ValveObjectivePlanner \| ValveLaneFlags \| ValveLaneGoal \| ValveSafeSpot \| ValveGroundDrop|lane director and PUSH_LANE stand\l}", fillcolor="#dbe8fb"];
+    VS [label="{ValveShadow|ladder evaluation, STRICT and ASSUMED\lreadings, AssumptionTable\l|Think(): ValveShadowResult\l}", fillcolor="#dbe8fb"];
+    LAD [label="{ValveScheduleLadder|rules 01-18 as decoded\l(06 is the director pre-pass)\l\l}", fillcolor="#dbe8fb"];
+    SCH [label="{ValveScheduler|task list, Running/Complete/Failed,\linterrupt conditions\l|Tick() WouldEnd()\l}", fillcolor="#dbe8fb"];
+    VCP [label="{ValveControlPlan|Plan(schedule, rule, goals, enemy)\l: ValveControlOrder (Move/Hold/Yield)\l}", fillcolor="#dbe8fb"];
+    RES [label="{ReplicaEnemyState|ValveEnemyPicker, ValveEnemyRetention,\lValveMemoryResolve, ValvePriority\l}", fillcolor="#dbe8fb"];
+    MISC [label="{ValveRetreat \| ValveZiplineFinder \| ValveZipFromBase \| ValveObjectives \| ValveLaneInput \| ReplicaSeating \| ReplicaBypassEnv \| ReplicaGoalSnap \| ReplicaWait \| ValveRowContract \| ValveNativeFields}", fillcolor="#dbe8fb"];
+    UNW [label="{not wired into the plugin|ValveAim (aim model)\lValveGun, ValveReload\lValveShop, ValveAbilityChooser, ValveAbilityRule\lValveEnemyChooser\lReplicaSteering, ReplicaTraversal\lValveZiplineTasks, ValveStuckTaskBridge\lValveAttackPosition, ValveUnderFire\lValveLaneAssigner\l}", fillcolor="#dddddd", style="filled,dashed"];
+  }
+  LNC [label="{LeashingNativeController|SetNativeEnemy(), ApplyNativeAim(),\lApplyDelegatedMovement()\l}", fillcolor="#ffe3b3"];
+
+  NBO -> NFR; NBO -> NPL; NBO -> NOE; NBO -> NFD [label="FrontDrop delegate"];
+  NBO -> VHT [label="every emitted row\nor control-due frame"]; VHT -> VRH; VRH -> DIR; VHT -> VS; VS -> LAD; VS -> MISC;
+  NBO -> RC [label="Due / Tally / Select\nStepEnemy"]; RC -> SCH; SCH -> LAD [label="re-select"]; RC -> VCP; RC -> RES; RC -> RCF;
+  LNC -> RC [label="TryOrder / Command"];
+}

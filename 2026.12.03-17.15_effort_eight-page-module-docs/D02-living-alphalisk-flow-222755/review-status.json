@@ -1,0 +1,10 @@
+{
+  "published_for_user_review": true,
+  "N2_independent_review": "received and incorporated",
+  "N1_review": "pending",
+  "diagrams": [
+    "general Alphalisk flow",
+    "updated original bot-development loop"
+  ],
+  "env_in_D02_or_flows": false
+}

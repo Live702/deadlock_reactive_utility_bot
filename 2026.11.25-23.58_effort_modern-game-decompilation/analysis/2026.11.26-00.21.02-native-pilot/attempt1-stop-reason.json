@@ -1,0 +1,5 @@
+{
+  "reason": "Java thread dump shows working database buffer writes in filesystem-backed temporary area; relocate all working temp/profile/input to WSL filesystem before proceeding",
+  "owned_java_pid": 3398396,
+  "action": "SIGTERM own analyzer; preserve all attempt1 artifacts"
+}

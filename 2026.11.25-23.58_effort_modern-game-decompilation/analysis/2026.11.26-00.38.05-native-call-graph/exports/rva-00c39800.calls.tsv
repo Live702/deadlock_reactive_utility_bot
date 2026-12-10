@@ -1,0 +1,8 @@
+site	kind	target	instruction
+180c3984a	outgoing-jump	180c39910	JMP 0x180c39910
+180c3985f	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0x5c8]
+180c39871	direct-call	180c39670	CALL 0x180c39670
+180c3988c	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0x5c8]
+180c3989e	direct-call	180c39670	CALL 0x180c39670
+180c398b9	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0x2c8]
+180c398cc	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0x2c8]

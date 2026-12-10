@@ -1,0 +1,4 @@
+
+DevTools listening on ws://127.0.0.1:9334/devtools/browser/609827b8-4a5e-4afb-bfdf-97f663d8a5a0
+[20868:30696:1203/214025.063:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer should have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. If you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+[20868:36504:1203/214150.635:ERROR:chrome\browser\component_updater\edge_optimization_guide_models_manifest_installer.cc:232] Edge LLM: invalid catalog solution config

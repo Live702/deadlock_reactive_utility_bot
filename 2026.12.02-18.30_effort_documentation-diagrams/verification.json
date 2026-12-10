@@ -1,0 +1,31 @@
+{
+  "svg_xml_valid": [
+    "historical-movement-paths.svg",
+    "historical-run183-containment-interfaces.svg",
+    "intended-modular-architecture.svg",
+    "native-bridge-and-reconstruction.svg",
+    "reactive-utility-selection-cycle.svg",
+    "reconstruction-evidence-stages.svg"
+  ],
+  "svg_http_200": [
+    "historical-movement-paths.svg",
+    "historical-run183-containment-interfaces.svg",
+    "intended-modular-architecture.svg",
+    "native-bridge-and-reconstruction.svg",
+    "reactive-utility-selection-cycle.svg",
+    "reconstruction-evidence-stages.svg"
+  ],
+  "atlas_image_count": 6,
+  "atlas_gutter_present": true,
+  "screenshots_inspected": [
+    "historical-movement-paths",
+    "native-bridge-and-reconstruction",
+    "intended-modular-architecture",
+    "reactive-utility-selection-cycle",
+    "reconstruction-evidence-stages-final"
+  ],
+  "local_links_valid": 25,
+  "final_svg_xml_rechecked": true,
+  "historical_copy_exact_rechecked": true,
+  "final_svg_sources_authoritative": true
+}

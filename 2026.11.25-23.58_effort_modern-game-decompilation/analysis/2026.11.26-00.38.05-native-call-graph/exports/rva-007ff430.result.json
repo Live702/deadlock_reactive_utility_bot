@@ -1,0 +1,1 @@
+{"rva":"0x007ff430","label":"TargetPriority","ghidra_version":"12.2","body":"[[1807ff430, 1807ffda0]]","signature":"float __fastcall FUN_1807ff430(pointer object_address, uint candidate_handle)","completed":true,"timed_out":false,"cancelled":false,"failed_to_start":false,"error_or_warning":""}

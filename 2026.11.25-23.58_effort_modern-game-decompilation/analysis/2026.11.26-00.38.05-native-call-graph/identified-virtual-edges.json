@@ -1,0 +1,92 @@
+[
+  {
+    "caller_rva": "0x609830",
+    "site_rva": "0x609a70",
+    "slot": 414,
+    "byte_offset": "0xcf0",
+    "target_rva": "0x60a310",
+    "raw_primary_vtable_pointer_check": true,
+    "resolution_basis": "identified brain receiver in n8 map and n4 C/register review; primary vtable only, not a universal target for all NPC classes"
+  },
+  {
+    "caller_rva": "0x609830",
+    "site_rva": "0x609b0b",
+    "slot": 384,
+    "byte_offset": "0xc00",
+    "target_rva": "0x7fc6e0",
+    "raw_primary_vtable_pointer_check": true,
+    "resolution_basis": "identified brain receiver in n8 map and n4 C/register review; primary vtable only, not a universal target for all NPC classes"
+  },
+  {
+    "caller_rva": "0x611370",
+    "site_rva": "0x6113c5",
+    "slot": 378,
+    "byte_offset": "0xbd0",
+    "target_rva": "0x6148f0",
+    "raw_primary_vtable_pointer_check": true,
+    "resolution_basis": "identified brain receiver in n8 map and n4 C/register review; primary vtable only, not a universal target for all NPC classes"
+  },
+  {
+    "caller_rva": "0x611370",
+    "site_rva": "0x611482",
+    "slot": 378,
+    "byte_offset": "0xbd0",
+    "target_rva": "0x6148f0",
+    "raw_primary_vtable_pointer_check": true,
+    "resolution_basis": "identified brain receiver in n8 map and n4 C/register review; primary vtable only, not a universal target for all NPC classes"
+  },
+  {
+    "caller_rva": "0x611370",
+    "site_rva": "0x61145f",
+    "slot": 370,
+    "byte_offset": "0xb90",
+    "target_rva": "0x84f6a0",
+    "raw_primary_vtable_pointer_check": true,
+    "resolution_basis": "identified brain receiver in n8 map and n4 C/register review; primary vtable only, not a universal target for all NPC classes"
+  },
+  {
+    "caller_rva": "0x609ff0",
+    "site_rva": "0x60a202",
+    "slot": 371,
+    "byte_offset": "0xb98",
+    "target_rva": "0x60c190",
+    "raw_primary_vtable_pointer_check": true,
+    "resolution_basis": "identified brain receiver in n8 map and n4 C/register review; primary vtable only, not a universal target for all NPC classes"
+  },
+  {
+    "caller_rva": "0x5f2cd0",
+    "site_rva": "0x5f2e10",
+    "slot": 393,
+    "byte_offset": "0xc48",
+    "target_rva": "0x83f970",
+    "raw_primary_vtable_pointer_check": true,
+    "resolution_basis": "identified brain receiver in n8 map and n4 C/register review; primary vtable only, not a universal target for all NPC classes"
+  },
+  {
+    "caller_rva": "0x60a330",
+    "site_rva": "0x60a351",
+    "slot": 396,
+    "byte_offset": "0xc60",
+    "target_rva": "0x8040f0",
+    "raw_primary_vtable_pointer_check": true,
+    "resolution_basis": "identified brain receiver in n8 map and n4 C/register review; primary vtable only, not a universal target for all NPC classes"
+  },
+  {
+    "caller_rva": "0x822580",
+    "site_rva": "0x822669",
+    "slot": 487,
+    "byte_offset": "0xf38",
+    "target_rva": "0x60bfe0",
+    "raw_primary_vtable_pointer_check": true,
+    "resolution_basis": "identified brain receiver in n8 map and n4 C/register review; primary vtable only, not a universal target for all NPC classes"
+  },
+  {
+    "caller_rva": "0xd35440",
+    "site_rva": "0xd35571",
+    "slot": 523,
+    "byte_offset": "0x1058",
+    "target_rva": "0x7ffdb0",
+    "raw_primary_vtable_pointer_check": true,
+    "resolution_basis": "identified brain receiver in n8 map and n4 C/register review; primary vtable only, not a universal target for all NPC classes"
+  }
+]

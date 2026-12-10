@@ -1,0 +1,19 @@
+{
+  "perception_package_version": "0.1.0",
+  "contracts_revision": "76b03da",
+  "perception_facade": [
+    "664e45f",
+    "c0d61dd"
+  ],
+  "fire_ray": "37eb2b4",
+  "range_assessment": "9efb8cf",
+  "source_files": [
+    "FirstBot/Model/Perception.cs",
+    "FirstBot/WorldSnapshot.cs",
+    "FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs",
+    "src/Contracts/Types.cs",
+    "src/Perception/SynchronousFireRay.cs",
+    "src/Perception/PointRangeAssessment.cs"
+  ],
+  "scope": "Read-only documentation work. No game execution or source behavior change."
+}

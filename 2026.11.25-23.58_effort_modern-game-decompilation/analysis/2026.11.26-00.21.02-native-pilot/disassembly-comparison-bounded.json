@@ -1,0 +1,38 @@
+[
+  {
+    "rva": "0x7ff430",
+    "n8_instructions": 640,
+    "ghidra_instructions": 640,
+    "matching_instructions": 640,
+    "missing_n8_addresses": [],
+    "extra_ghidra_addresses": [],
+    "mismatched_bytes": [],
+    "ghidra_body": "[[1807ff430, 1807ffda0]]",
+    "all_n8_instruction_bytes_covered": true,
+    "exact_instruction_set_match": true
+  },
+  {
+    "rva": "0x84c450",
+    "n8_instructions": 516,
+    "ghidra_instructions": 516,
+    "matching_instructions": 516,
+    "missing_n8_addresses": [],
+    "extra_ghidra_addresses": [],
+    "mismatched_bytes": [],
+    "ghidra_body": "[[18084c450, 18084cd56]]",
+    "all_n8_instruction_bytes_covered": true,
+    "exact_instruction_set_match": true
+  },
+  {
+    "rva": "0x822580",
+    "n8_instructions": 152,
+    "ghidra_instructions": 152,
+    "matching_instructions": 152,
+    "missing_n8_addresses": [],
+    "extra_ghidra_addresses": [],
+    "mismatched_bytes": [],
+    "ghidra_body": "[[180822580, 180822813]]",
+    "all_n8_instruction_bytes_covered": true,
+    "exact_instruction_set_match": true
+  }
+]

@@ -1,0 +1,94 @@
+{
+  "source": "bot/server/game/citadel/bin/win64/server.dll",
+  "bytes": 64583832,
+  "sha256": "d45cffb92be550e2e11f75de93dc033df2c723c6870e911e076adec20b483940",
+  "image_base": "0x180000000",
+  "checks": [
+    {
+      "rva": "0x7ff578",
+      "expected": "f30f10431c",
+      "actual": "f30f10431c",
+      "matches": true
+    },
+    {
+      "rva": "0x7ff5a3",
+      "expected": "0f57c0",
+      "actual": "0f57c0",
+      "matches": true
+    },
+    {
+      "rva": "0x7ff5b2",
+      "expected": "0f57f6",
+      "actual": "0f57f6",
+      "matches": true
+    },
+    {
+      "rva": "0x7ff6fb",
+      "expected": "f30f5efe",
+      "actual": "f30f5efe",
+      "matches": true
+    },
+    {
+      "rva": "0x7ffef5",
+      "expected": "f30f2cc0",
+      "actual": "f30f2cc0",
+      "matches": true
+    },
+    {
+      "rva": "0x80374a",
+      "expected": "f20f1102",
+      "actual": "f20f1102",
+      "matches": true
+    },
+    {
+      "rva": "0x803751",
+      "expected": "b804000000",
+      "actual": "b804000000",
+      "matches": true
+    },
+    {
+      "rva": "0x803756",
+      "expected": "440f45e8",
+      "actual": "440f45e8",
+      "matches": true
+    },
+    {
+      "rva": "0x80394b",
+      "expected": "f30f114e04",
+      "actual": "f30f114e04",
+      "matches": true
+    },
+    {
+      "rva": "0x803954",
+      "expected": "f30f1106",
+      "actual": "f30f1106",
+      "matches": true
+    },
+    {
+      "rva": "0x803dc3",
+      "expected": "ffc7",
+      "actual": "ffc7",
+      "matches": true
+    },
+    {
+      "rva": "0x803dd6",
+      "expected": "488bc6",
+      "actual": "488bc6",
+      "matches": true
+    },
+    {
+      "rva": "0x830e86",
+      "expected": "48838f3017000001",
+      "actual": "48838f3017000001",
+      "matches": true,
+      "initial_reviewer_expected": "48838b3017000001",
+      "reviewer_correction": "initial reviewer transcription used rbx; instruction is OR [rdi+0x1730],1"
+    }
+  ],
+  "slot523_preferred_va": "0x1807ffdb0",
+  "slot543_preferred_va": "0x1807e1a50",
+  "method": "independent standard-library PE byte reads; no n8 scripts imported/executed; no DLL execution",
+  "source_modified": false,
+  "checked_at": "2026.11.26-00.12",
+  "source_sha256_after": "d45cffb92be550e2e11f75de93dc033df2c723c6870e911e076adec20b483940"
+}

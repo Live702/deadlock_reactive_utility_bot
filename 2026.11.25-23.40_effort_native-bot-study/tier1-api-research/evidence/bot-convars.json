@@ -1,0 +1,938 @@
+[
+  {
+    "name": "bot_mimic",
+    "default": "0",
+    "flags": "gamedll clientdll replicated cheat release",
+    "help": "Allows bots to mimic player",
+    "line": 751,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "bot_mimic_spec_buttons",
+    "default": "true",
+    "flags": "clientdll cheat",
+    "help": "+attack, +jump etc are used for spectator control instead of being passed on to spectated bot",
+    "line": 754,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "bot_mimic_yaw_offset",
+    "default": "180",
+    "flags": "gamedll cheat",
+    "help": "Offsets the bot yaw.",
+    "line": 757,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "bot_puppet",
+    "default": "0",
+    "flags": "gamedll clientdll replicated cheat release",
+    "help": "Allows bots to be puppeteered by the player.  The player will do nothing while the bots perform the inputs",
+    "line": 760,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "buddha_ignore_bots",
+    "default": "false",
+    "flags": "gamedll notify cheat",
+    "help": "Bots always buddha 0",
+    "line": 778,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_aim_angle_attack",
+    "default": "0.9",
+    "flags": "gamedll replicated release",
+    "help": "Min Dot Product result from target that we will try to shoot from",
+    "line": 1282,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_aim_inaccuracy",
+    "default": "0",
+    "flags": "gamedll replicated release",
+    "help": "Max Angle for Inaccuracy",
+    "line": 1285,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_aim_inaccuracy_speed",
+    "default": "0.01",
+    "flags": "gamedll replicated release",
+    "help": "How fast the inaccuracy moves - mimic mouse movement correction",
+    "line": 1288,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_aim_vertical_offset",
+    "default": "0",
+    "flags": "gamedll replicated release",
+    "help": "How many vertical units to aim from world space center on players / troopers",
+    "line": 1291,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_disable_attacks",
+    "default": "false",
+    "flags": "gamedll replicated release",
+    "help": "<no description>",
+    "line": 1294,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_disable_gun_attacks",
+    "default": "0",
+    "flags": "gamedll replicated release",
+    "help": "<no description>",
+    "line": 1297,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_disable_movement",
+    "default": "false",
+    "flags": "gamedll replicated release",
+    "help": "<no description>",
+    "line": 1300,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_draw_debug",
+    "default": "false",
+    "flags": "developmentonly gamedll release",
+    "help": "Enable brain debug drawing",
+    "line": 1303,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_enemy_reaction_time",
+    "default": "0.75",
+    "flags": "gamedll replicated release",
+    "help": "Amount of time for a bot to react to a player",
+    "line": 1306,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_force_schedule",
+    "default": "-1",
+    "flags": "developmentonly gamedll",
+    "help": "(Test) Set to Force a Schedule",
+    "line": 1309,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_heavy_melee_distance",
+    "default": "300",
+    "flags": "gamedll replicated release",
+    "help": "<no description>",
+    "line": 1312,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_infrequent_tick_rate",
+    "default": "60",
+    "flags": "gamedll replicated release",
+    "help": "<no description>",
+    "line": 1315,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_melee_heavy_hold_time",
+    "default": "0.31",
+    "flags": "gamedll replicated release",
+    "help": "<no description>",
+    "line": 1318,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_melee_tick_frequency",
+    "default": "30",
+    "flags": "gamedll replicated release",
+    "help": "<no description>",
+    "line": 1321,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_move_goal_tolerance",
+    "default": "40",
+    "flags": "gamedll replicated release",
+    "help": "How close to goal to count as made it",
+    "line": 1324,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_move_max_fallback_path_length",
+    "default": "1750",
+    "flags": "gamedll replicated release",
+    "help": "If a bot fails its (fast) flowmap check, how far should we allow the nav system to look when generating a fallback path? Keep this value lower for performance reasons",
+    "line": 1327,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_override_calc_movement_task_target",
+    "default": "false",
+    "flags": "gamedll replicated release",
+    "help": "Override CalcMovementTaskTarget to pathfind directly to the desired location as opposed to an intermediate goal",
+    "line": 1330,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_parry_tick_frequency",
+    "default": "20",
+    "flags": "gamedll replicated release",
+    "help": "<no description>",
+    "line": 1333,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_brain_stop_shooting_los_time",
+    "default": "0.5",
+    "flags": "gamedll replicated release",
+    "help": "Amount of time for no Los to stop shooting at enemy",
+    "line": 1336,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_broadcast_updates",
+    "default": "false",
+    "flags": "developmentonly gamedll",
+    "help": "Bots will say updates in all talk",
+    "line": 1339,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_buddy",
+    "default": "\"\"",
+    "flags": "gamedll clientdll replicated release",
+    "help": "List of heroes to choose from that should follow a player around",
+    "line": 1342,
+    "type": "string",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_crouch",
+    "default": "false",
+    "flags": "gamedll replicated release",
+    "help": "Forces citadel bots to crouch",
+    "line": 1345,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_director_base_threat_distance",
+    "default": "3000",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "Distance from core we consider to be a threat",
+    "line": 1348,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_director_debug_spew",
+    "default": "false",
+    "flags": "developmentonly gamedll",
+    "help": "Enable for Bot Director log messages",
+    "line": 1351,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_director_destroy_all_tier2",
+    "default": "false",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "Should bots prioritize destroying all tier 2 bosses before pushing further",
+    "line": 1354,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_director_draw_creep_line",
+    "default": "false",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "Draw the Creep Lines",
+    "line": 1357,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_director_idol_care_distance",
+    "default": "4500",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "Max distance a player can be that may care about the idol",
+    "line": 1360,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_director_lane_min_duration",
+    "default": "10",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "Min amount of time a bot is forced to stay in lane for a required action",
+    "line": 1363,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_director_late_game_time_minutes",
+    "default": "18",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "Number of minutes past which bots should try to end the game",
+    "line": 1366,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_director_respawn_window",
+    "default": "10",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "Amount of Respawn time remaining for Hero to be considered in this lane",
+    "line": 1369,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_director_zipline_min",
+    "default": "0.1",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "Minimum % of Captured Zipline nodes we care about",
+    "line": 1372,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_director_zipline_stable",
+    "default": "0.4",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "How much to push out a lane before deprioritizing it",
+    "line": 1375,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_disconnect_takeover_enabled",
+    "default": "false",
+    "flags": "developmentonly gamedll clientdll replicated defensive",
+    "help": "<no description>",
+    "line": 1378,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_forward_back",
+    "default": "false",
+    "flags": "gamedll replicated release",
+    "help": "Forces citadel bots to move back and forth",
+    "line": 1381,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_hero_testing_pitch",
+    "default": "5",
+    "flags": "gamedll replicated release",
+    "help": "Aim Pitch in Hero Testing",
+    "line": 1384,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_jump",
+    "default": "false",
+    "flags": "gamedll replicated release",
+    "help": "Forces citadel bots to jump",
+    "line": 1387,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_match_host_locally",
+    "default": "false",
+    "flags": "clientdll release",
+    "help": "Host solo bot matches locally instead of using a valve hosted dedicated server",
+    "line": 1390,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "citadel_bot_match_host_locally_hide_console",
+    "default": "true",
+    "flags": "developmentonly clientdll",
+    "help": "Hide the console window of the local bot match server process - set this to false to see/interact with the console",
+    "line": 1393,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "citadel_bot_match_host_locally_listen_server",
+    "default": "false",
+    "flags": "clientdll release",
+    "help": "When hosting a solo bot match locally, run it on our own listen server rather than in a dedicated server child process",
+    "line": 1396,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "citadel_bot_match_on_dedicated_server",
+    "default": "true",
+    "flags": "developmentonly clientdll",
+    "help": "<no description>",
+    "line": 1399,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "citadel_bot_melee",
+    "default": "0",
+    "flags": "gamedll replicated release",
+    "help": "Forces citadel bots to melee continuously, 1: light, 2:Heavy",
+    "line": 1402,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_mimic_player_pitch",
+    "default": "true",
+    "flags": "gamedll replicated release",
+    "help": "User player's pitch in hero testing",
+    "line": 1405,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_net_worth_max_spawn_time",
+    "default": "10000",
+    "flags": "developmentonly gamedll defensive",
+    "help": "<no description>",
+    "line": 1408,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_override_spawn_time",
+    "default": "-1",
+    "flags": "developmentonly gamedll",
+    "help": "<no description>",
+    "line": 1411,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_parry",
+    "default": "false",
+    "flags": "gamedll replicated release",
+    "help": "Forces citadel bots to Parry continuously",
+    "line": 1414,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_passive_gold_enabled",
+    "default": "true",
+    "flags": "developmentonly gamedll",
+    "help": "<no description>",
+    "line": 1417,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_practice_opponent",
+    "default": "\"hero_gigawatt\"",
+    "flags": "gamedll replicated release",
+    "help": "<no description>",
+    "line": 1420,
+    "type": "string",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_practice_teammate",
+    "default": "\"hero_kelvin\"",
+    "flags": "gamedll replicated release",
+    "help": "<no description>",
+    "line": 1423,
+    "type": "string",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_record",
+    "default": "0",
+    "flags": "gamedll replicated release",
+    "help": "Causes bots to mimic your commands as well as record them to be replayed",
+    "line": 1426,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_record_loop",
+    "default": "false",
+    "flags": "gamedll replicated release",
+    "help": "Bot recording playback restarts from the recorded start each time it finishes",
+    "line": 1429,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_report_verbose",
+    "default": "false",
+    "flags": "developmentonly gamedll",
+    "help": "Bot Chat is Verbose (debug)",
+    "line": 1432,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_safety_distance_behind_ally_creeps",
+    "default": "5",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "Distance citadel bots want to stay behind ally creep wave (meters)",
+    "line": 1435,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_safety_distance_behind_enemy_creeps",
+    "default": "10",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "Distance citadel bots want to stay behind enemy creep wave (meters)",
+    "line": 1438,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_shoot",
+    "default": "0",
+    "flags": "gamedll replicated release",
+    "help": "Forces citadel bots to fire continuously. 1:scope shooting 2:unscope shooting.",
+    "line": 1441,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_shop",
+    "default": "0",
+    "flags": "gamedll replicated release",
+    "help": "Forces citadel bots to attempt shopping. 1 = random, 2 = recommended",
+    "line": 1444,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_takeover_ally_range",
+    "default": "30",
+    "flags": "gamedll replicated release",
+    "help": "How far from Allies that is acceptable",
+    "line": 1447,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_takeover_time",
+    "default": "30",
+    "flags": "gamedll replicated release",
+    "help": "Time for a disconnected player to be taken over by a bot",
+    "line": 1450,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_team_sensing_tick_interval",
+    "default": "100",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "How many ticks between the bot performing sensing",
+    "line": 1453,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_teamsense_homebase_range",
+    "default": "75",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "Distance(m) from Base center to be considered in base",
+    "line": 1456,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_teamsense_pushed_range",
+    "default": "20",
+    "flags": "developmentonly gamedll replicated defensive",
+    "help": "Distance(m) from Objective to consider it pushed to",
+    "line": 1459,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_test_disconnect",
+    "default": "false",
+    "flags": "developmentonly gamedll",
+    "help": "<no description>",
+    "line": 1462,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_test_mode",
+    "default": "false",
+    "flags": "gamedll replicated release",
+    "help": "Set citadel bots to be and in test mode (default idle)",
+    "line": 1465,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_use_ability",
+    "default": "0",
+    "flags": "gamedll replicated release",
+    "help": "Causes Bot to Constantly use Ability when its available",
+    "line": 1468,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_use_ability_rate",
+    "default": "5",
+    "flags": "gamedll replicated release",
+    "help": "Interval in seconds that the bot attempts to use an ability",
+    "line": 1471,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_use_ability_repeated",
+    "default": "true",
+    "flags": "gamedll replicated release",
+    "help": "Set if you want bot to repeat ability over and over",
+    "line": 1474,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_use_item_ability",
+    "default": "0",
+    "flags": "gamedll replicated release",
+    "help": "Causes Bot to Constantly use Ability when its available",
+    "line": 1477,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_zig_zag",
+    "default": "false",
+    "flags": "gamedll replicated release",
+    "help": "Forces citadel bots to zig-zag side to side",
+    "line": 1480,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_botmatch_tick_rate_override",
+    "default": "32",
+    "flags": "gamedll clientdll replicated release",
+    "help": "<no description>",
+    "line": 1483,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bots_go_mid",
+    "default": "false",
+    "flags": "developmentonly gamedll",
+    "help": "Force bots to path to the origin",
+    "line": 1486,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_calc_guided_bot_match_report_card",
+    "default": "true",
+    "flags": "developmentonly gamedll",
+    "help": "<no description>",
+    "line": 1600,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_default_bot_difficulty",
+    "default": "1",
+    "flags": "developmentonly gamedll replicated",
+    "help": "Time for a disconnected player to be taken over by a bot",
+    "line": 2353,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_draw_bot_enemy",
+    "default": "false",
+    "flags": "developmentonly gamedll",
+    "help": "Draw line to target enemy",
+    "line": 2452,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_draw_bot_follow_target",
+    "default": "false",
+    "flags": "developmentonly gamedll",
+    "help": "Draw bot follow target",
+    "line": 2455,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_draw_bot_full_path",
+    "default": "false",
+    "flags": "developmentonly gamedll",
+    "help": "Draw bot pathing",
+    "line": 2458,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_draw_bot_safety",
+    "default": "false",
+    "flags": "developmentonly gamedll",
+    "help": "Draw bot pathing goal / chosen enemy",
+    "line": 2461,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_fake_bots_as_pinging_player",
+    "default": "false",
+    "flags": "gamedll cheat",
+    "help": "<no description>",
+    "line": 2611,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_guided_bot_ap_boost",
+    "default": "10",
+    "flags": "developmentonly gamedll",
+    "help": "<no description>",
+    "line": 2770,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_guided_bot_match_countdown_time",
+    "default": "10",
+    "flags": "developmentonly gamedll",
+    "help": "<no description>",
+    "line": 2773,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_guided_bot_match_hint_time_mult",
+    "default": "0.25",
+    "flags": "clientdll release",
+    "help": "How much faster/slower to show hints in guided bot match mode",
+    "line": 2776,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "citadel_guided_bot_match_net_worth_boost",
+    "default": "20000",
+    "flags": "developmentonly gamedll",
+    "help": "<no description>",
+    "line": 2779,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_guided_bot_match_net_worth_target",
+    "default": "1000",
+    "flags": "developmentonly gamedll",
+    "help": "<no description>",
+    "line": 2782,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_guided_bot_match_report_card_time",
+    "default": "0",
+    "flags": "developmentonly gamedll",
+    "help": "<no description>",
+    "line": 2785,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_guided_bot_t1_boss_ignore_damage_threshold",
+    "default": "0",
+    "flags": "gamedll replicated release",
+    "help": "<no description>",
+    "line": 2788,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_hide_botbrawl_after_brawl_wins",
+    "default": "2",
+    "flags": "developmentonly clientdll",
+    "help": "<no description>",
+    "line": 2911,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "citadel_hide_botbrawl_after_normal_wins",
+    "default": "5",
+    "flags": "developmentonly clientdll",
+    "help": "<no description>",
+    "line": 2914,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "citadel_playtest_fake_coopbot_player_count",
+    "default": "-1",
+    "flags": "developmentonly clientdll",
+    "help": "<no description>",
+    "line": 4183,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "citadel_private_lobby_bot_difficulty",
+    "default": "0",
+    "flags": "clientdll archive release",
+    "help": "<no description>",
+    "line": 4339,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "citadel_show_playerintents_bothteams",
+    "default": "true",
+    "flags": "developmentonly clientdll",
+    "help": "<no description>",
+    "line": 4774,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "citadel_solo_bot_match",
+    "default": "false",
+    "flags": "gamedll clientdll replicated release",
+    "help": "<no description>",
+    "line": 4813,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_spawn_practice_bots",
+    "default": "false",
+    "flags": "gamedll release",
+    "help": "<no description>",
+    "line": 4837,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_spawn_practice_bots_count",
+    "default": "1",
+    "flags": "gamedll release",
+    "help": "<no description>",
+    "line": 4840,
+    "type": "int",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_ui_allow_feature_bot_test",
+    "default": "true",
+    "flags": "clientdll release",
+    "help": "When true, we can feature bot test matches",
+    "line": 5401,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "citadel_ui_spoof_active_match_bot_account",
+    "default": "0",
+    "flags": "developmentonly clientdll",
+    "help": "When set to non-zero, it will use this account as the account for bots to test UI on the active match",
+    "line": 5437,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "nav_gen_max_bottleneck_width",
+    "default": "128",
+    "flags": "gamedll cheat",
+    "help": "<no description>",
+    "line": 8878,
+    "type": "float",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "nav_gen_max_bottleneck_width_do_clip",
+    "default": "true",
+    "flags": "gamedll cheat",
+    "help": "<no description>",
+    "line": 8881,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "show_botmatch_warning",
+    "default": "false",
+    "flags": "developmentonly clientdll",
+    "help": "Force showing the botmatch warning during pause.",
+    "line": 12289,
+    "type": "unknown",
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "soundscape_update_include_bots",
+    "default": "false",
+    "flags": "developmentonly gamedll cheat",
+    "help": "Enable to calculate soundscape audio params for bots.",
+    "line": 13051,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "spec_replay_bot",
+    "default": "false",
+    "flags": "gamedll release",
+    "help": "Enable Spectator Hltv Replay when killed by bot",
+    "line": 13159,
+    "type": "bool",
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "sv_stressbots",
+    "default": "false",
+    "flags": "release",
+    "help": "If set to 1, the server calculates data and fills packets to bots. Used for perf testing.",
+    "line": 13987,
+    "type": "bool",
+    "isolatedBinaryContainsName": false
+  }
+]

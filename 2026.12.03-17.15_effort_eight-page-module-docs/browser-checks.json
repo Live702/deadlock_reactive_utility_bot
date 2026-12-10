@@ -1,0 +1,62 @@
+{
+  "pages": [
+    {
+      "page": "D01_00_README.md",
+      "headings": 7,
+      "diagrams": 0,
+      "navigation": "passed",
+      "recap_default_skip": "passed"
+    },
+    {
+      "page": "D02_how_our_code_reaches_the_game.md",
+      "headings": 8,
+      "diagrams": 1,
+      "navigation": "passed",
+      "recap_default_skip": "passed"
+    },
+    {
+      "page": "D03_perception_reactive_utility_and_meta.md",
+      "headings": 29,
+      "diagrams": 2,
+      "navigation": "passed",
+      "recap_default_skip": "passed"
+    },
+    {
+      "page": "D04_aim_controller.md",
+      "headings": 18,
+      "diagrams": 1,
+      "navigation": "passed",
+      "recap_default_skip": "passed"
+    },
+    {
+      "page": "D05_movement_controller.md",
+      "headings": 15,
+      "diagrams": 1,
+      "navigation": "passed",
+      "recap_default_skip": "passed"
+    },
+    {
+      "page": "D06_appendix_decompilation.md",
+      "headings": 11,
+      "diagrams": 1,
+      "navigation": "passed",
+      "recap_default_skip": "passed"
+    },
+    {
+      "page": "D07_appendix_valve_brain.md",
+      "headings": 12,
+      "diagrams": 1,
+      "navigation": "passed",
+      "recap_default_skip": "passed"
+    },
+    {
+      "page": "D08_appendix_reuse_philosophy.md",
+      "headings": 8,
+      "diagrams": 1,
+      "navigation": "passed",
+      "recap_default_skip": "passed"
+    }
+  ],
+  "cross_page_anchors_checked": 9,
+  "errors": []
+}

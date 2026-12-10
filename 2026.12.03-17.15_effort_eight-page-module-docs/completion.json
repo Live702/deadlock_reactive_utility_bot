@@ -1,0 +1,25 @@
+{
+  "status": "complete",
+  "fresh_url": "http://127.0.0.1:8023/",
+  "fresh_folder": "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15",
+  "reading_pages": [
+    "D01_00_README.md",
+    "D02_how_our_code_reaches_the_game.md",
+    "D03_perception_reactive_utility_and_meta.md",
+    "D04_aim_controller.md",
+    "D05_movement_controller.md",
+    "D06_appendix_decompilation.md",
+    "D07_appendix_valve_brain.md",
+    "D08_appendix_reuse_philosophy.md"
+  ],
+  "specifications": 2,
+  "local_links": 51,
+  "tables": 51,
+  "diagram_files": 8,
+  "native_browser_pages_checked": 8,
+  "viewer_checks": 7,
+  "source_revisions_checked": 38,
+  "recap_default_reading": "skipped",
+  "current_edition_url": "http://127.0.0.1:8021/",
+  "source_and_game_work": "No game runs or bot-code changes; viewer navigation supports a chapter doubling as contents."
+}

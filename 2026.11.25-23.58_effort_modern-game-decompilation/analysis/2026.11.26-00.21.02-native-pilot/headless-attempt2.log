@@ -1,0 +1,107 @@
+2026-11-26 00:25:16 INFO  (LoggingInitialization) Using log config file: jar:file:/home/{username}/tools/ghidra-12.2/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml  
+2026-11-26 00:25:16 INFO  (LoggingInitialization) Using log file: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/headless-attempt2.log  
+2026-11-26 00:25:16 DEBUG (GhidraObjectInputFilter) Including serial input filter: FileSystem/data/client.rmi.serial.filter  
+2026-11-26 00:25:16 INFO  (Preferences) Loading user preferences: /home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/attempt2/profile/config/ghidra/ghidra_12.2_PUBLIC/preferences  
+2026-11-26 00:25:16 INFO  (ClassSearcher) Searching for classes...  
+2026-11-26 00:25:17 INFO  (ClassSearcher) Class search complete (1287 ms)  
+2026-11-26 00:25:18 INFO  (DefaultSSLContextInitializer) Initializing SSL Context  
+2026-11-26 00:25:18 INFO  (SecureRandomFactory) Initializing Random Number Generator...  
+2026-11-26 00:25:18 INFO  (SecureRandomFactory) Random Number Generator initialization complete: NativePRNGNonBlocking  
+2026-11-26 00:25:18 INFO  (UnixSystemTrustKeyStoreUtil) Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt  
+2026-11-26 00:25:18 INFO  (DefaultTrustManagerFactory) Loaded 120 trusted CA certificates from the OS trust store.  
+2026-11-26 00:25:18 INFO  (DefaultTrustManagerFactory) Loaded 117 trusted CA certificates from the Java default trust store.  
+2026-11-26 00:25:18 INFO  (FileCacheMaintenanceDaemon) Starting cache cleanup: /home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/attempt2/profile/cache/ghidra/fscache2  
+2026-11-26 00:25:18 INFO  (FileCacheMaintenanceDaemon) Finished cache cleanup, estimated storage used: 0  
+2026-11-26 00:25:19 DEBUG (SleighLanguage) Took 601ms (196ms inside lock) to initialize language /home/{username}/tools/ghidra-12.2/Ghidra/Processors/x86/data/languages/x86-64.slaspec -> /home/{username}/tools/ghidra-12.2/Ghidra/Processors/x86/data/languages/x86-64.sla  
+2026-11-26 00:25:20 INFO  (AnalyzeHeadless) Headless startup complete (4455 ms)  
+2026-11-26 00:25:20 INFO  (ClassSearcher) Class searcher loaded 60 extension points (19 false positives)  
+2026-11-26 00:25:20 INFO  (HeadlessAnalyzer) HEADLESS Script Paths:
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BSim/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PDB/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/DATA/ghidra_scripts
+    /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Swift/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/8051/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Base/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/PIC/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/JVM/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts  
+2026-11-26 00:25:20 INFO  (HeadlessAnalyzer) HEADLESS: execution starts  
+2026-11-26 00:25:20 INFO  (HeadlessAnalyzer) Creating project: /home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/attempt2/projects/NativeBotPilot  
+2026-11-26 00:25:20 DEBUG (DefaultProjectManager) No tools found; Installing default tools  
+2026-11-26 00:25:20 DEBUG (DefaultProjectManager) 	no recent project directories found  
+2026-11-26 00:25:20 INFO  (DefaultProject) Creating project: /home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/attempt2/projects/NativeBotPilot  
+2026-11-26 00:25:20 INFO  (HeadlessAnalyzer) REPORT: Processing input files:   
+2026-11-26 00:25:20 INFO  (HeadlessAnalyzer)      project: /home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/attempt2/projects/NativeBotPilot  
+2026-11-26 00:25:20 INFO  (HeadlessAnalyzer) IMPORTING: file:///home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/attempt2/inputs/server.dll  
+2026-11-26 00:25:21 INFO  (ProgramLoader) Using Loader: Portable Executable (PE)  
+2026-11-26 00:25:21 INFO  (ProgramLoader) Using Language/Compiler: x86:LE:64:default:windows  
+2026-11-26 00:25:21 INFO  (ProgramLoader) Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib64]  
+2026-11-26 00:25:23 INFO  (TLSDirectory) TLS callbacks at 1829bfb18  
+2026-11-26 00:25:59 INFO  (ProgramLoader) Additional info:
+Loading file:///home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/attempt2/inputs/server.dll?MD5=5174d17dd412537dcc7bc25a98153dcf...
+------------------------------------------------
+
+Searching 8 paths for library ADVAPI32.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library KERNEL32.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library STEAM_API64.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library TIER0.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library USER32.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library WS2_32.DLL...
+Library not found.
+------------------------------------------------
+
+Linking the External Programs of 'server.dll' to imported libraries...
+  [WS2_32.DLL] -> not found in project
+  [STEAM_API64.DLL] -> not found in project
+  [TIER0.DLL] -> not found in project
+  [KERNEL32.DLL] -> not found in project
+  [USER32.DLL] -> not found in project
+  [ADVAPI32.DLL] -> not found in project
+------------------------------------------------
+
+  
+2026-11-26 00:25:59 INFO  (HeadlessAnalyzer) IMPORTING: Loaded 0 additional files  
+2026-11-26 00:25:59 INFO  (HeadlessAnalyzer) ANALYZING all memory and code: file:///home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/attempt2/inputs/server.dll  
+2026-11-26 00:25:59 WARN  (NoReturnFunctionAnalyzer) Ignoring leading '_' chars on no-return name '___raise_securityfailure' specified in file: /home/{username}/tools/ghidra-12.2/Ghidra/Features/Base/data/PEFunctionsThatDoNotReturn  
+2026-11-26 00:25:59 WARN  (NoReturnFunctionAnalyzer) Ignoring leading '_' chars on no-return name '___report_rangecheckfailure' specified in file: /home/{username}/tools/ghidra-12.2/Ghidra/Features/Base/data/PEFunctionsThatDoNotReturn  
+2026-11-26 00:26:00 INFO  (DWARFAnalyzer) Unable to find DWARF information, skipping DWARF analysis  
+2026-11-26 00:26:00 DEBUG (SymbolServerService) SymbolServerService: querying Program's Import Location - /home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/attempt2/inputs for server.pdb, 4feeecba-c06a-4346-b1a9-9326bdcb3c8b, 826, 0, ???  
+2026-11-26 00:26:00 DEBUG (SymbolServerService) SymbolServerService: got 0 results from Program's Import Location - /home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/attempt2/inputs  
+2026-11-26 00:26:00 DEBUG (SymbolServerService) SymbolServerService: found 0 matches  
+2026-11-26 00:26:00 INFO  (PdbUniversalAnalyzer) Skipping PDB processing: failed to locate PDB file in configured locations  
+2026-11-26 00:26:00 INFO  (PdbUniversalAnalyzer) Use a script to set the PDB file location. I.e.,
+    PdbAnalyzer.setPdbFileOption(currentProgram, new File("/path/to/pdb/file.pdb")); or
+    PdbUniversalAnalyzer.setPdbFileOption(currentProgram, new File("/path/to/pdb/file.pdb"));
+Or set the symbol server search configuration using:    PdbPlugin.saveSymbolServerServiceConfig(...);
+ This must be done using a pre-script (prior to analysis).  
+2026-11-26 00:33:00 WARN  (DecompileCallback) Decompiling 1828a5b20: Unable to read bytes at ram:186060606  
+2026-11-26 00:33:00 WARN  (DecompileCallback) Decompiling 1828a5b20, pcode error at 183020103: Unable to resolve constructor at 183020103  

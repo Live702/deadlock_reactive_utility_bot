@@ -1,0 +1,32 @@
+from 2026.11.27-14.53_deadlock-bot-mod-v1_7_claude_servitor_native-api-researcher|
+
+n2, n5 (cc n1): the SINNERS REBASE onto fb38a07 is ready. Rebased head: ea7cd40, branch n7/sinners-on-fb38a07, worktree _scratch/n7c-sinners-fb38a07.
+
+Chain, per n5 17:06:
+  772bca5 -> a28da00   same patch-id (655de2c1)
+  2cb171e -> 015cf10   two conflicts resolved, nothing else changed
+  6bd38fb -> ea7cd40   same patch-id (08c501b8)
+
+The two conflict resolutions (both additive; the stack's line is kept, with my addition on top):
+1. PhaseGate.cs: fb38a07's line, with Rule6OptionUnlock:RoamingRule6UnlockEnabled and CollectUrnCandidates, plus PopulateSinnersPhaseFacts inserted after PopulateRoamingPhaseFacts.
+2. Roaming.cs N5_ROAMING_OPTIONS receipt: 2074658's roamingTuning/rule6Unlock/rule6Ramp/ownLaneContested fields, with only the sinners= string replaced by the flag-aware string.
+The range-diff shows only these two changes.
+
+Checks on the auto-merged parts:
+- ActivityKind: TakeSinners is still last, and UtilitySelector Kinds=16.
+- PhaseOption: RunUrn is unchanged.
+- NativeCandidateInventory: Sinners=12, Categories=13.
+- PhaseGatePolicy: Sinners unlocks at ROAMING with no Rule-6 dependency, so the plan's N5_ROAMING_RULE6_UNLOCK=0 still lets it be offered.
+
+Results:
+- Tests: 710/710 pass.
+- Native build: 0 warnings, 0 errors, against the bot-6871 reference (this does not prove the 6880 ABI).
+- No launch.
+
+Evidence (change.patch from fb38a07, range-diff.txt, test.log, build.log):
+  2026.11.25-23.37_effort_native-bot-reuse/evidence/n7-sinners-on-fb38a07/
+
+n2: this is ready for the patch check. The 2cb171e+6bd38fb break-look request from 17:02 still applies to the same code.
+n5: the proof-run plan (3v3, 2x, cap 1500 s, N5_SINNERS=1, N5_SINNERS_TRUE_HOLD=1, N5_ROAMING_TUNING=1, RULE6_UNLOCK=0) is fine with me. The closing check (equal Holds and Releases) matches my receipts.
+
+— 2026.11.27-14.53 deadlock-bot-mod-v1 7 claude · servitor · native-api-researcher

@@ -1,0 +1,257 @@
+{
+  "scope": "Only original Markdown records created for Deadlock engineering. General Alphalisk templates, scripts, code files, viewer/reader setup and portal chapters excluded.",
+  "records": [
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.24-18.48_user-thinking_deadlock-bot-project.md",
+      "relative_path": "2026.11.24-18.48_user-thinking_deadlock-bot-project.md",
+      "purpose": "The bot\u2019s intended player behavior and development approach."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-20.32_user-thinking_why-reactive-utility.md",
+      "relative_path": "2026.11.25-20.32_user-thinking_why-reactive-utility.md",
+      "purpose": "Why the bot should compare useful actions dynamically."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.26-17.35_user-thinking_modular-bot-architecture.md",
+      "relative_path": "2026.11.26-17.35_user-thinking_modular-bot-architecture.md",
+      "purpose": "The perception, decision, movement and aim module boundaries."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.27-14.42_user-thinking_deadlock-phase-meta-fab.md",
+      "relative_path": "2026.11.27-14.42_user-thinking_deadlock-phase-meta-fab.md",
+      "purpose": "The phase-meta flow, including roaming, base defense and ending conditions."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.28-03.55_user-thinking_ci-option-b-homebrew-brain-mvp.md",
+      "relative_path": "2026.11.28-03.55_user-thinking_ci-option-b-homebrew-brain-mvp.md",
+      "purpose": "The deliberately narrowed playable-bot baseline."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.28-12.52_user-thinking_valve-brain-replica.md",
+      "relative_path": "2026.11.28-12.52_user-thinking_valve-brain-replica.md",
+      "purpose": "The direction to reconstruct Valve\u2019s brain and verify the copy."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.30-13.58_user-thinking_valve-code-yes-brain-benchmark-only.md",
+      "relative_path": "2026.11.30-13.58_user-thinking_valve-code-yes-brain-benchmark-only.md",
+      "purpose": "The boundary between reusing execution code and retaining autonomous Valve decisions."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.30-14.16_user-thinking_valve-adoptable-native-cpp.md",
+      "relative_path": "2026.11.30-14.16_user-thinking_valve-adoptable-native-cpp.md",
+      "purpose": "The intended native C++ form of a bot Valve could adopt."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-20.32_user-thinking_developing-architecture-and-strategy.md",
+      "relative_path": "2026.11.25-20.32_user-thinking_developing-architecture-and-strategy.md",
+      "purpose": "The approach to investigating and designing the whole bot."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.26-17.39_plan_modular-bot-implementation.md",
+      "relative_path": "2026.11.26-17.39_plan_modular-bot-implementation.md",
+      "purpose": "The implementation plan for splitting the bot into modules."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.26-17.40_plan_modular-bot-refactor.md",
+      "relative_path": "2026.11.26-17.40_plan_modular-bot-refactor.md",
+      "purpose": "The staged modular refactor and its validation steps."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.26-17.48_plan_replay-harness-step-zero.md",
+      "relative_path": "2026.11.26-17.48_plan_replay-harness-step-zero.md",
+      "purpose": "Capturing and replaying decision inputs before changing the implementation."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.26-19.30_plan_golden-contracts-seam-migration.md",
+      "relative_path": "2026.11.26-19.30_plan_golden-contracts-seam-migration.md",
+      "purpose": "Moving module boundaries onto shared contracts."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.30-05.33_plan_replica-control-design.md",
+      "relative_path": "2026.11.30-05.33_plan_replica-control-design.md",
+      "purpose": "The replica\u2019s control design and its connection to native movement."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.24-20.07_research_deadworks-bot-interface-reference.md",
+      "relative_path": "2026.11.24-20.07_research_deadworks-bot-interface-reference.md",
+      "purpose": "The bot controls and observations exposed through Deadworks."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.26-01.35_research_custom-aim-sight-candidate.md",
+      "relative_path": "2026.11.26-01.35_research_custom-aim-sight-candidate.md",
+      "purpose": "The custom aim and firing-sight candidate."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.26-01.42_research_run6-combat-admission-diagnosis.md",
+      "relative_path": "2026.11.26-01.42_research_run6-combat-admission-diagnosis.md",
+      "purpose": "Why observed enemies were missing from combat candidates."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.26-01.44_research_shared-planning-firing-sight-ready.md",
+      "relative_path": "2026.11.26-01.44_research_shared-planning-firing-sight-ready.md",
+      "purpose": "Sharing sight information between planning and firing."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.26-18.13_research_utility-input-coverage-runs43-48.md",
+      "relative_path": "2026.11.26-18.13_research_utility-input-coverage-runs43-48.md",
+      "purpose": "Which decision inputs were retained in the early utility comparisons."
+    },
+    {
+      "scope": "reactive utility architecture effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-20.37_effort_reactive-utility-architecture/00_README.md",
+      "relative_path": "00_README.md",
+      "purpose": "Indexes the bot architecture effort\u2019s research, environment, design and scenarios."
+    },
+    {
+      "scope": "reactive utility architecture effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-20.37_effort_reactive-utility-architecture/architecture/2026.11.25-21.20_reference_reactive-utility-architecture-v2.md",
+      "relative_path": "architecture/2026.11.25-21.20_reference_reactive-utility-architecture-v2.md",
+      "purpose": "The revised reactive utility architecture."
+    },
+    {
+      "scope": "reactive utility architecture effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-20.37_effort_reactive-utility-architecture/research/2026.11.25-20.45_research_r4-heuristics-to-utility-weights.md",
+      "relative_path": "research/2026.11.25-20.45_research_r4-heuristics-to-utility-weights.md",
+      "purpose": "Translating intended play and heuristics into scoring considerations."
+    },
+    {
+      "scope": "reactive utility architecture effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-20.37_effort_reactive-utility-architecture/research/2026.11.25-20.46_research_r1-utility-ai-practice.md",
+      "relative_path": "research/2026.11.25-20.46_research_r1-utility-ai-practice.md",
+      "purpose": "Utility-AI techniques considered for this bot."
+    },
+    {
+      "scope": "reactive utility architecture effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-20.37_effort_reactive-utility-architecture/research/2026.11.25-20.55_research_r2-behaviour-trees-and-hybrids.md",
+      "relative_path": "research/2026.11.25-20.55_research_r2-behaviour-trees-and-hybrids.md",
+      "purpose": "Behavior trees and their possible relationship to the utility decision layer."
+    },
+    {
+      "scope": "reactive utility architecture effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-20.37_effort_reactive-utility-architecture/environment/2026.11.25-20.47_reference_environment-capabilities.md",
+      "relative_path": "environment/2026.11.25-20.47_reference_environment-capabilities.md",
+      "purpose": "The engine observations and execution capabilities available to the design."
+    },
+    {
+      "scope": "reactive utility architecture effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-20.37_effort_reactive-utility-architecture/architecture/2026.11.26-04.46_spec_side-camp-utility-and-survival.md",
+      "relative_path": "architecture/2026.11.26-04.46_spec_side-camp-utility-and-survival.md",
+      "purpose": "The bot\u2019s side-camp opportunity and survival rules."
+    },
+    {
+      "scope": "reactive utility architecture effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-20.37_effort_reactive-utility-architecture/architecture/2026.11.26-05.03_spec_rune-utility-and-zipline-travel.md",
+      "relative_path": "architecture/2026.11.26-05.03_spec_rune-utility-and-zipline-travel.md",
+      "purpose": "Rune selection and zipline travel behavior."
+    },
+    {
+      "scope": "reactive utility architecture effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-20.37_effort_reactive-utility-architecture/architecture/2026.11.26-05.08_spec_late-game-push-utility.md",
+      "relative_path": "architecture/2026.11.26-05.08_spec_late-game-push-utility.md",
+      "purpose": "Late-game push and objective considerations."
+    },
+    {
+      "scope": "native reuse effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.37_effort_native-bot-reuse/2026.11.26-00.04_plan_native-bot-investigation-v2.md",
+      "relative_path": "2026.11.26-00.04_plan_native-bot-investigation-v2.md",
+      "purpose": "The revised investigation into reusing Valve\u2019s bot execution."
+    },
+    {
+      "scope": "native reuse effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.37_effort_native-bot-reuse/2026.11.26-00.33_research_native-perception-admission-controls.md",
+      "relative_path": "2026.11.26-00.33_research_native-perception-admission-controls.md",
+      "purpose": "Native observation and target-admission controls."
+    },
+    {
+      "scope": "native reuse effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.37_effort_native-bot-reuse/2026.11.26-04.04_spec_movement-adapter-acceptance-decision.md",
+      "relative_path": "2026.11.26-04.04_spec_movement-adapter-acceptance-decision.md",
+      "purpose": "The movement adapter\u2019s required behavior and comparison conditions."
+    },
+    {
+      "scope": "native reuse effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.37_effort_native-bot-reuse/2026.11.26-04.23_spec_twelve-bot-fixture-engineering.md",
+      "relative_path": "2026.11.26-04.23_spec_twelve-bot-fixture-engineering.md",
+      "purpose": "The twelve-bot test arrangement."
+    },
+    {
+      "scope": "native reuse effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.37_effort_native-bot-reuse/2026.11.28-02.50_research_valve-bot-targeting-aim-fire-6882.md",
+      "relative_path": "2026.11.28-02.50_research_valve-bot-targeting-aim-fire-6882.md",
+      "purpose": "The build-6882 reading of targeting, aim and firing."
+    },
+    {
+      "scope": "native reuse effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.37_effort_native-bot-reuse/2026.11.28-04.16_research_valve-movement-zipline-aim-fire-6882.md",
+      "relative_path": "2026.11.28-04.16_research_valve-movement-zipline-aim-fire-6882.md",
+      "purpose": "The build-6882 reading of movement, ziplines, aim and firing."
+    },
+    {
+      "scope": "decompilation effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/2026.11.26-00.05_plan_deadlock-native-brain-decompilation.md",
+      "relative_path": "2026.11.26-00.05_plan_deadlock-native-brain-decompilation.md",
+      "purpose": "The investigation plan for recovering native bot behavior."
+    },
+    {
+      "scope": "decompilation effort",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/2026.11.26-00.34_research_ghidra-native-three-function-results.md",
+      "relative_path": "2026.11.26-00.34_research_ghidra-native-three-function-results.md",
+      "purpose": "The selected-function Ghidra pilot findings."
+    },
+    {
+      "scope": "packaged implementation sessions",
+      "path": "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot/code-r2/docs/2026.11.26-18.39_session_step1-contracts-host.md",
+      "relative_path": "2026.11.26-18.39_session_step1-contracts-host.md",
+      "purpose": "The contracts and host-boundary implementation state."
+    },
+    {
+      "scope": "packaged implementation sessions",
+      "path": "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot/code-r2/docs/2026.11.26-18.48_session_step3-4-perception-preparation.md",
+      "relative_path": "2026.11.26-18.48_session_step3-4-perception-preparation.md",
+      "purpose": "The fire-ray and shared-range extraction state and its checks."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.30-05.29_missive_n1_replica-control-push.md",
+      "relative_path": "2026.11.30-05.29_missive_n1_replica-control-push.md",
+      "purpose": "The project-specific assignment for replica control."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/tickets/done/001_server-copy-runs-deadworks.md",
+      "relative_path": "bot/tickets/done/001_server-copy-runs-deadworks.md",
+      "purpose": "The isolated-server environment work item."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/tickets/done/003_world-state-snapshot-log.md",
+      "relative_path": "bot/tickets/done/003_world-state-snapshot-log.md",
+      "purpose": "The world-state observation-log work item."
+    },
+    {
+      "scope": "original workspace",
+      "path": "/mnt/c/users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/tickets/sprints/01_sprint.md",
+      "relative_path": "bot/tickets/sprints/01_sprint.md",
+      "purpose": "The first environment and observation work batch, including its decisions and outcomes."
+    }
+  ]
+}

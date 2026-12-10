@@ -1,0 +1,43 @@
+{
+  "schema": "deadlock-bot-build-references-v1",
+  "note": "References only. No game binaries are shipped. Every field is labelled OBSERVED (read from a file on the origin machine on the date given), DOCUMENTED (an upstream page says so; not executed here) or UNKNOWN.",
+  "game": { "steamAppIdClient": 1422450, "steamAppIdServer": 1422460, "productName": "citadel" },
+  "builds": {
+    "6883": {
+      "role": "isolated test server: every archived run (177, 180, 182) ran on this build",
+      "ClientVersion": 6883, "ServerVersion": 6883, "SourceRevision": 11282490,
+      "VersionDate": "Nov 28 2026", "VersionTime": "08:23:41",
+      "evidence": "OBSERVED: steam.inf recorded in bot-6883/prep/staging-receipt.json (origin tree), checked before and after the copy",
+      "steamBuildId": "UNKNOWN (not recorded in the receipt)",
+      "howObtained": "OBSERVED: robocopy of the Steam client install folder while Steam was at 6883 (38.0 GB, 3912 files, 367 s), then the Deadworks framework overlay copied over it",
+      "reacquireNow": "UNKNOWN. Steam only serves the current build by default; an old build needs the depot manifest id for 6883, which this project never recorded. Do not assume it can be re-downloaded."
+    },
+    "6890": {
+      "role": "live Steam build n1 named for the migration; NEVER stocked, NEVER run",
+      "ClientVersion": 6890, "ServerVersion": 6890, "VersionDate": "Nov 30 2026",
+      "steamBuildId": "27034617",
+      "evidence": "OBSERVED 2026-11-30 from the live steam.inf and appmanifest_1422450.acf on the origin machine",
+      "supersededBy": "OBSERVED 2026-12-01: the same live install now reads ClientVersion/ServerVersion 6891, SourceRevision 11287645, VersionDate Nov 30 2026 14:38:05, appmanifest buildid 27044539, StateFlags 6 (an update in progress or pending)",
+      "pluginStatus": "The plugin's version guard allows only 6882 and 6883. On any other build its native reads refuse. The 24 hard-coded struct offsets in src/Utility/ValveReplica/ValveNativeFields.cs were not re-derived for 6890 or 6891. TESTED: none. SUPPORTED: the guard's own source."
+    }
+  },
+  "framework": {
+    "name": "Deadworks", "version": "v0.6.5", "sourceCommit": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "releaseURL": "https://github.com/Deadworks-net/deadworks/releases/tag/v0.6.5",
+    "assetURL": "https://github.com/Deadworks-net/deadworks/releases/download/v0.6.5/deadworks-v0.6.5.zip",
+    "downloadSHA256": "22ec7f593c1d8fa52dfc76caf6f50f0acdbcf4eec260dcb0fd678380b4ae0722", "downloadBytes": 5488929,
+    "evidence": "OBSERVED: bot/dependencies.json on the origin machine; the digest is a locally measured download digest, not an upstream signature check.",
+    "overlayCaveat": "The archived runs used a Deadworks overlay carried forward from 6877 through 6880 and 6882 (deadworks.exe 2,793,984 bytes, dated 2026-11-27). That it equals the v0.6.5 release asset is NOT established. A friend building from the release zip gets v0.6.5, which may differ from what the runs used."
+  },
+  "tools": {
+    "windows": "Windows 10/11 x64 host (the server is a Windows deadworks.exe; the harness runs from WSL2 and calls Windows tools)",
+    "steam": "Steam client logged in to an account that owns Deadlock; Deadlock installed (app 1422450)",
+    "robocopy": "Windows built-in robocopy.exe (copies the install; read-only on the source)",
+    "python": "Python 3.10+ (origin machine: 3.14.4)",
+    "dotnet": "NET SDK 10 (Deadworks managed API targets net10.0; the plugin projects target net10.0)",
+    "git": "git",
+    "powershell": "Windows PowerShell (firewall rule for the isolated server, process checks)",
+    "wsl": "WSL2 with a Linux distribution (origin machine: Ubuntu-style, kernel 6.18 WSL2)",
+    "steamcmd": "optional: steamcmd.zip from Valve (DOCUMENTED public installer URL https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip; the origin machine has it under bot/tools/steamcmd; not needed for the robocopy route)"
+  }
+}

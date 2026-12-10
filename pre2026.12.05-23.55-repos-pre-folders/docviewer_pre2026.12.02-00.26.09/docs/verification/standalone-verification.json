@@ -1,0 +1,11 @@
+{
+  "stdlib_checks": 6,
+  "external_docs_cli": true,
+  "relocated_viewer": true,
+  "no_docs_bundle": true,
+  "missing_docs_explained": true,
+  "real_documentation": true,
+  "path_containment": true,
+  "windows_launcher_wsl_help": true,
+  "checked_at_utc": "2026-11-20T03:44:05.535026+00:00"
+}

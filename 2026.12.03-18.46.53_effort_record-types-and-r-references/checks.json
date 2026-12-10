@@ -1,0 +1,37 @@
+{
+  "highlighted_files": 10,
+  "references": [
+    "R1",
+    "R2",
+    "R3"
+  ],
+  "specification_contents": "unchanged",
+  "old_spec_urls": "redirect",
+  "browser": [
+    {
+      "page": "D00_00_README.md",
+      "heading": "D00_Contents",
+      "status": "passed"
+    },
+    {
+      "page": "D01_alphalisk_and_fab.md",
+      "heading": "D01_Alphalisk and FAB",
+      "status": "passed"
+    },
+    {
+      "page": "reference/R1_deadlock_bot_markdown_manifest.md",
+      "heading": "R1_Deadlock bot engineering records: full manifest",
+      "status": "passed"
+    },
+    {
+      "page": "reference/R2_FAB_1_1.md",
+      "heading": "R2_FAB 1.1",
+      "status": "passed"
+    },
+    {
+      "page": "reference/R3_Alphalisk_4_1.md",
+      "heading": "R3_CLAUDE.md",
+      "status": "passed"
+    }
+  ]
+}

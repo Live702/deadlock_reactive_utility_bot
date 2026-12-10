@@ -1,0 +1,34 @@
+{
+  "argv": [
+    "/home/{username}/tools/ghidra-12.2/support/analyzeHeadless",
+    "/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/projects",
+    "NativeBotBounded",
+    "-process",
+    "server.dll",
+    "-noanalysis",
+    "-max-cpu",
+    "2",
+    "-scriptPath",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts",
+    "-log",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/headless.log",
+    "-scriptlog",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts.log",
+    "-postScript",
+    "SeedGraphBodies.java",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/functions.tsv",
+    "-postScript",
+    "ExportGraph.java",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/functions.tsv",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/exports"
+  ],
+  "environment_overrides": {
+    "JAVA_HOME": "/home/{username}/tools/jdk-25",
+    "JAVA_TOOL_OPTIONS": "-Duser.home=\"/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile\" -Djava.io.tmpdir=\"/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/tmp\"",
+    "XDG_CACHE_HOME": "/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile/cache",
+    "XDG_CONFIG_HOME": "/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile/config",
+    "XDG_DATA_HOME": "/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile/data"
+  },
+  "project_copy_from": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot",
+  "analysis_mode": "bounded analyst-seeded graph; no whole-program analysis"
+}

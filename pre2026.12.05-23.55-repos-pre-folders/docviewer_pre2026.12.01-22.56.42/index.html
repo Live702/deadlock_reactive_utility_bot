@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>docviewer</title>
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<header id="top">
+  <strong>docviewer</strong>
+  <button id="pick" type="button">Open folder</button>
+  <label class="fallback">or pick files
+    <input id="files" type="file" webkitdirectory directory multiple>
+  </label>
+  <button id="sampleBtn" type="button" title="Loads sample/ when served over http">Load sample</button>
+  <input id="q" type="search" placeholder="Search names, headers, tags and text" autocomplete="off" disabled>
+  <span id="count"></span>
+</header>
+<main>
+  <nav id="side" aria-label="Documents"><p class="hint">Open a folder of Markdown files. Nothing is uploaded; files are read in this browser tab only.</p></nav>
+  <article id="page"></article>
+</main>
+<script src="viewer.js"></script>
+</body>
+</html>

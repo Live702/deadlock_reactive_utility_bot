@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D04_2026.12.02-00.25_helper_ch03b-homebrew-pathing-and-movement-run-history.md</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/_viewer/assets/viewer.css">
+<script defer="" src="/_viewer/assets/marked-12.0.2.min.js"></script>
+<script defer="" src="/_viewer/assets/viewer.js"></script>
+</head><body data-document-number="04"><nav><a href="/" data-document-number="00">D00_bot docs</a> / <a href="/D04_2026.12.02-00.25_helper_ch03b-homebrew-pathing-and-movement-run-history.md" data-document-number="04">D04_2026.12.02-00.25_helper_ch03b-homebrew-pathing-and-movement-run-history.md</a></nav><main id="m"><div id="g" aria-hidden="true"><span style="top: 31px; height: 23.25px;">1</span><span style="top: 76.875px; height: 23.25px;">2</span><span style="top: 100.125px; height: 23.25px;">3</span><span style="top: 123.375px; height: 23.25px;">4</span><span style="top: 146.625px; height: 23.25px;">5</span><span style="top: 193.125px; height: 23.25px;">6</span><span style="top: 216.375px; height: 23.25px;">7</span><span style="top: 239.625px; height: 23.25px;">8</span><span style="top: 289.538px; height: 20.925px;">11</span><span style="top: 312.788px; height: 20.925px;">12</span><span style="top: 336.038px; height: 20.925px;">13</span><span style="top: 359.288px; height: 20.925px;">14</span><span style="top: 382.538px; height: 20.925px;">15</span><span style="top: 449.844px; height: 46.5px;">19</span><span style="top: 516.438px; height: 23.25px;">21</span><span style="top: 624.438px; height: 23.25px;">23</span><span style="top: 755.688px; height: 23.25px;">25</span><span style="top: 867.359px; height: 34.875px;">27</span><span style="top: 920.906px; height: 23.25px;">29</span><span style="top: 1035.41px; height: 23.25px;">31</span><span style="top: 1092.91px; height: 23.25px;">33</span><span style="top: 1150.41px; height: 23.25px;">34</span><span style="top: 1231.16px; height: 23.25px;">35</span><span style="top: 1311.91px; height: 23.25px;">36</span><span style="top: 1392.66px; height: 23.25px;">37</span><span style="top: 1473.41px; height: 23.25px;">38</span><span style="top: 1554.16px; height: 23.25px;">39</span><span style="top: 1611.66px; height: 23.25px;">40</span><span style="top: 1692.41px; height: 23.25px;">41</span><span style="top: 1773.16px; height: 23.25px;">42</span><span style="top: 1853.91px; height: 23.25px;">43</span><span style="top: 1934.66px; height: 23.25px;">44</span><span style="top: 2024.91px; height: 23.25px;">46</span><span style="top: 2113.33px; height: 34.875px;">48</span><span style="top: 2173.38px; height: 23.25px;">50</span><span style="top: 2230.88px; height: 23.25px;">52</span><span style="top: 2358.12px; height: 23.25px;">53</span><span style="top: 2462.12px; height: 23.25px;">54</span><span style="top: 2589.38px; height: 23.25px;">55</span><span style="top: 2670.12px; height: 23.25px;">56</span><span style="top: 2750.88px; height: 23.25px;">57</span><span style="top: 2854.88px; height: 23.25px;">58</span><span style="top: 2958.88px; height: 23.25px;">59</span><span style="top: 3039.62px; height: 23.25px;">60</span><span style="top: 3120.38px; height: 23.25px;">61</span><span style="top: 3224.38px; height: 23.25px;">62</span><span style="top: 3328.38px; height: 23.25px;">63</span><span style="top: 3432.38px; height: 23.25px;">64</span><span style="top: 3489.88px; height: 23.25px;">65</span><span style="top: 3580.12px; height: 23.25px;">67</span><span style="top: 3691.8px; height: 34.875px;">69</span><span style="top: 3745.34px; height: 27.2025px;">71</span><span style="top: 3790.08px; height: 23.25px;">73</span><span style="top: 3881.33px; height: 23.25px;">75</span><span style="top: 3915.58px; height: 23.25px;">77</span><span style="top: 3949.83px; height: 23.25px;">78</span><span style="top: 3984.08px; height: 23.25px;">79</span><span style="top: 4018.33px; height: 23.25px;">80</span><span style="top: 4052.58px; height: 23.25px;">81</span><span style="top: 4086.83px; height: 23.25px;">82</span><span style="top: 4130.58px; height: 23.25px;">84</span><span style="top: 4217.88px; height: 27.2025px;">86</span><span style="top: 4262.61px; height: 23.25px;">88</span><span style="top: 4330.61px; height: 23.25px;">90</span><span style="top: 4388.11px; height: 23.25px;">92</span><span style="top: 4422.36px; height: 23.25px;">93</span><span style="top: 4456.61px; height: 23.25px;">94</span><span style="top: 4500.36px; height: 23.25px;">96</span><span style="top: 4612.03px; height: 34.875px;">98</span><span style="top: 4665.58px; height: 23.25px;">100</span><span style="top: 4756.83px; height: 23.25px;">102</span><span style="top: 4791.08px; height: 23.25px;">104</span><span style="top: 4871.83px; height: 23.25px;">105</span><span style="top: 4952.58px; height: 23.25px;">106</span><span style="top: 5033.33px; height: 23.25px;">107</span><span style="top: 5114.08px; height: 23.25px;">108</span><span style="top: 5218.08px; height: 23.25px;">109</span><span style="top: 5322.08px; height: 23.25px;">110</span><span style="top: 5426.08px; height: 23.25px;">111</span><span style="top: 5530.08px; height: 23.25px;">112</span><span style="top: 5643.58px; height: 23.25px;">114</span><span style="top: 5755.92px; height: 34.875px;">116</span><span style="top: 5809.47px; height: 23.25px;">118</span><span style="top: 5877.47px; height: 23.25px;">120</span><span style="top: 5911.72px; height: 23.25px;">122</span><span style="top: 5945.97px; height: 23.25px;">123</span><span style="top: 5980.22px; height: 23.25px;">124</span><span style="top: 6014.47px; height: 23.25px;">125</span><span style="top: 6048.72px; height: 23.25px;">126</span><span style="top: 6082.97px; height: 23.25px;">127</span><span style="top: 6126.72px; height: 23.25px;">129</span><span style="top: 6217.97px; height: 23.25px;">131</span><span style="top: 6252.22px; height: 23.25px;">133</span><span style="top: 6309.72px; height: 23.25px;">134</span><span style="top: 6367.22px; height: 23.25px;">135</span><span style="top: 6447.97px; height: 23.25px;">136</span><span style="top: 6506.81px; height: 23.25px;">137</span><span style="top: 6565.66px; height: 23.25px;">138</span><span style="top: 6600.58px; height: 23.25px;">139</span><span style="top: 6668.92px; height: 23.25px;">141</span><span style="top: 6781.27px; height: 34.875px;">143</span><span style="top: 6834.81px; height: 23.25px;">145</span><span style="top: 6858.06px; height: 23.25px;">146</span><span style="top: 6881.31px; height: 23.25px;">147</span></div><div aria-hidden="true"><p><strong>Interface:</strong> 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)<br><span></span><strong>Author:</strong> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1<br><span></span><strong>Created:</strong> 2026.12.02-00.25<br><span></span><strong>Updated:</strong> 2026.12.02-18.32<br><span></span><strong>Purpose:</strong> Collect the movement run configurations, significant observations and source lookup in readable reference tables.<br><span></span><strong>Audience:</strong> The receiving developer inspecting or extending the bot.<br><span></span><strong>PII Exposure:</strong> 0<br><span></span><strong>Machine Exposure:</strong> 1 (Author root path, required by the header interface)</p>
+</div><div aria-hidden="true"><pre><code class="language-tags"><span>RM.doc.kind: helper</span>
+<span>RM.lifecycle.stage: in-review</span>
+<span>RM.prov.author: Original movement implementers n5 and n6; comprehension revision by Codex for n3.</span>
+<span>RM.prov.grounding: run manifests and logs for runs 1 to 134 (read directly), the run register copied into this package, the run reports of the codex servitors for runs 7d, 11 and 12, the movement chapter in the copied system docs, USER's direction of 2026-11-26 16:58 on which team walks with our executor, and USER's ruling of 2026-12-01 23:10 relayed by n1</span>
+<span>RM.prov.supersedes: 2026.12.02-00.25_helper_ch03b-homebrew-pathing-and-movement-run-history.md</span></code></pre>
+</div><div><h1 id="movement-runs-and-evidence" data-document-number="04">D04_Movement runs and evidence</h1>
+</div><div><p>The movement work produced a useful lane-walking prototype and identified concrete failures in goal selection, input ownership and traversal. It did not produce a matched demonstration of custom movement reaching Valve's quality. This page collects the movement evidence behind <a href="D03_2026.12.02-00.25_helper_ch03a-homebrew-pathing-and-movement.md" data-document-number="03">D03_D03's explanation</a>; the <a href=".super/reference/D147_runs-and-learnings.md">project-wide runs and learnings</a> provides the wider chronology.</p>
+</div><div><p><strong>Path planning</strong> finds a route. A <strong>follower</strong> advances through points on that route. A <strong>movement executor</strong> turns the requested motion into the player command's forward/sideways values and buttons. <strong>Delegation</strong> means sending our destination to Valve's movement system. <strong>Oscillation</strong> means repeatedly switching actions or goals without useful progress. <strong>Holding</strong> means staying at a selected position; it is distinct from being stuck while trying to travel.</p>
+</div><div><p>The tables inherit observations from run manifests, the run register and movement reports. They were not recomputed for this revision. Build numbers identify different versions of Valve's game and are retained where they help locate the code or interpret a comparison. Distances and speeds use the game's world-coordinate units.</p>
+</div><div><h2 id="1-which-implementation-ran">1. Which implementation ran?</h2>
+</div><div><p>Amber is team 2; Sapphire is team 3. <strong>Native code</strong> means Valve's compiled game code; its <strong>scheduler</strong> advances sequences of bot tasks. <strong>AI switches</strong> are settings that enable or disable parts of bot behavior. A recorded "AI switches off" setting does not mean the whole native brain or its task runner was stopped.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Runs</th>
+<th>Game build</th>
+<th>Movement arrangement</th>
+<th>What the configuration can establish</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1–2</td>
+<td>Not identified here</td>
+<td>Initial test-harness checks</td>
+<td>The manifests record setup, but no outcome field</td>
+</tr>
+<tr>
+<td>5</td>
+<td>6868</td>
+<td>Custom movement on Amber, Valve movement on Sapphire; Valve aim</td>
+<td>An early hybrid: our goals/movement combined with existing aiming</td>
+</tr>
+<tr>
+<td>7, 7b, 7c, 7d</td>
+<td>6868</td>
+<td>Custom route search and follower, custom aim, AI switches off</td>
+<td>The independent-follower candidate; not proof that the whole native brain stopped</td>
+</tr>
+<tr>
+<td>8–12</td>
+<td>6868</td>
+<td>Custom movement on Amber, Valve movement on Sapphire; Valve aim and AI enabled</td>
+<td>Early measurements of holding, travel speed and unwanted inputs</td>
+</tr>
+<tr>
+<td>13a–40</td>
+<td>6868</td>
+<td>Our Amber goals delegated to Valve; Valve movement on Sapphire</td>
+<td>Goal policy and order delivery with native movement in both conditions</td>
+</tr>
+<tr>
+<td>43–48</td>
+<td>6871</td>
+<td>Utility comparison and input-recording studies; configurations differ</td>
+<td>Decision-recording coverage, not a controlled movement-quality result</td>
+</tr>
+<tr>
+<td>52–58</td>
+<td>6875</td>
+<td>Custom movement on Amber with Valve aim and AI enabled</td>
+<td>Holding, route and mantle-input diagnosis</td>
+</tr>
+<tr>
+<td>59–75, selected runs</td>
+<td>6875–6877</td>
+<td>Valve movement on both teams</td>
+<td>The fallback configuration used to reach game endings</td>
+</tr>
+<tr>
+<td>65, 67</td>
+<td>6875</td>
+<td>Custom movement on Amber; hold-input and hold-progress changes</td>
+<td>Narrow checks of hopping and repeated selection of the current position</td>
+</tr>
+<tr>
+<td>71, 74</td>
+<td>6875–6877</td>
+<td>Custom movement with a later delegation fallback</td>
+<td>Failure to find a path segment, then handoff to Valve when that happens</td>
+</tr>
+<tr>
+<td>107–134</td>
+<td>6882</td>
+<td>Later 6v6 integration; our final input, Valve paths through move orders, AI switches off</td>
+<td>Full-game progress with remaining native scheduler dependence</td>
+</tr>
+<tr>
+<td>162–183</td>
+<td>6883 for the final control build</td>
+<td>Replica-selected goals delegated to an active Valve brain</td>
+<td>A later control experiment, outside the custom-controller comparison</td>
+</tr>
+</tbody></table>
+</div><div><p>Earlier tests used smaller configurations. Run 7d, for example, reports six bot seats. The later target was <strong>6v6 Infernus, primary fire only, no purchases and no ability use</strong>; that target must not be projected backward onto every early experiment.</p>
+</div><div><h2 id="2-significant-tests-and-what-they-taught-us">2. Significant tests and what they taught us</h2>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Run or comparison</th>
+<th>Observed result</th>
+<th>Material learning or limitation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>5</td>
+<td>Ran for about nine minutes and exited cleanly. The run register records a user judgment that the combined bot looked lifelike.</td>
+<td>A promising early hybrid, but the judgment does not isolate movement quality and no comparable movement score is recorded.</td>
+</tr>
+<tr>
+<td>7d</td>
+<td>Across its six seats, bots stood still for roughly five to seven minutes of an eight-minute window. All six fired.</td>
+<td>The route/follower candidate was not practically mobile enough. Its causes included holding and input-delivery failures.</td>
+</tr>
+<tr>
+<td>11 versus 12</td>
+<td>Amber still spent about half or more of each eight-minute window stationary. Sapphire's Valve-controlled movement recorded no stationary time under the report's metric.</td>
+<td>Near-goal holding remained even after changes intended to make the bot leave unproductive positions.</td>
+</tr>
+<tr>
+<td>12, exit condition</td>
+<td>The new condition for leaving a held position never fired in the observed sample.</td>
+<td>The test does not establish whether that condition would fix the intended case.</td>
+</tr>
+<tr>
+<td>13a–40</td>
+<td>Orders went through Valve's movement.</td>
+<td>These runs tested our choice and delivery of goals, not the custom movement executor.</td>
+</tr>
+<tr>
+<td>43–48</td>
+<td>About 85,000 completed decisions were recorded, but none included all inputs needed to replay the decision.</td>
+<td>Final scores could be inspected; complete decision reproduction and tuning from those records remained limited.</td>
+</tr>
+<tr>
+<td>57 versus 65</td>
+<td>Recorded hold hops fell from 71 to none after a hold-only mantle-input block.</td>
+<td>A useful input-ownership finding. The builds differed in other ways too, so the comparison does not isolate the block as the sole cause.</td>
+</tr>
+<tr>
+<td>67</td>
+<td>Tested an exit from repeatedly selecting the position already held.</td>
+<td>Its quantitative outcome is not established by the evidence assembled here.</td>
+</tr>
+<tr>
+<td>71</td>
+<td>One lane stood still for about six minutes after no acceptable path segment was found.</td>
+<td>A failed route needs an explicit response; zero movement can otherwise persist.</td>
+</tr>
+<tr>
+<td>74</td>
+<td>Added fallback to Valve movement when our path segment was missing; exited cleanly.</td>
+<td>The configuration acquired a native-path dependency. A clean exit alone does not show the stall frequency improved.</td>
+</tr>
+<tr>
+<td>Selected runs 60–75</td>
+<td>Ten games ended normally with Valve movement on both teams.</td>
+<td>Existing movement supported progression through a match; these were not custom-controller wins.</td>
+</tr>
+<tr>
+<td>109, 125, 127, 130, 133</td>
+<td>Five later 6v6 games reached the game's normal ending.</td>
+<td>The combined integration could complete matches, while still using Valve paths and scheduler machinery.</td>
+</tr>
+<tr>
+<td>118</td>
+<td>About one fifth of bot time was recorded as stuck.</td>
+<td>Recovery quality varied substantially between versions.</td>
+</tr>
+<tr>
+<td>134</td>
+<td>The staged demonstration stopped with an error before game end.</td>
+<td>Its clocks disagree in the source records; see the duration note below.</td>
+</tr>
+</tbody></table>
+</div><div><p>The early speed comparisons and the later match completions answer different questions. The former expose movement weaknesses over short windows; the latter establish that a larger integration could reach an ending. Neither provides a controlled, end-to-end demonstration that the custom executor matched Valve's movement.</p>
+</div><div><h2 id="3-early-movement-measurements">3. Early movement measurements</h2>
+</div><div><h3 id="independent-follower-candidate-run-7d">Independent-follower candidate: run 7d</h3>
+</div><div><p>The report defines "stationary" as horizontal displacement within one world unit for at least three seconds during the same life. The observation window was eight minutes. These are report values, not a remeasurement.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Bot seat</th>
+<th align="right">Stationary time</th>
+<th align="right">Average speed, world units/second</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Amber 1</td>
+<td align="right">288 seconds</td>
+<td align="right">39</td>
+</tr>
+<tr>
+<td>Amber 4</td>
+<td align="right">308 seconds</td>
+<td align="right">30</td>
+</tr>
+<tr>
+<td>Amber 6</td>
+<td align="right">302 seconds</td>
+<td align="right">38</td>
+</tr>
+<tr>
+<td>Sapphire 1</td>
+<td align="right">303 seconds</td>
+<td align="right">30</td>
+</tr>
+<tr>
+<td>Sapphire 4</td>
+<td align="right">361 seconds</td>
+<td align="right">18</td>
+</tr>
+<tr>
+<td>Sapphire 6</td>
+<td align="right">418 seconds</td>
+<td align="right">Less than 1</td>
+</tr>
+</tbody></table>
+</div><div><p>Sapphire 6 traveled only about 330 world units in total. The frame-cost report also exceeded the team's allotted time for a simulation step: about 35 milliseconds against a roughly 16-millisecond allowance. That allowance was an engineering check, not the user's criterion for lifelike play.</p>
+</div><div><h3 id="custom-amber-movement-runs-11-and-12">Custom Amber movement: runs 11 and 12</h3>
+</div><div><p>Each observation window was eight minutes. Stationary time remained substantial even when the bot was near its current destination.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Amber seat</th>
+<th align="right">Stationary time, run 11</th>
+<th align="right">Stationary time, run 12</th>
+<th align="right">Average speed, run 11</th>
+<th align="right">Average speed, run 12</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td align="right">263 seconds</td>
+<td align="right">244 seconds</td>
+<td align="right">94 units/second</td>
+<td align="right">101 units/second</td>
+</tr>
+<tr>
+<td>4</td>
+<td align="right">252 seconds</td>
+<td align="right">247 seconds</td>
+<td align="right">104 units/second</td>
+<td align="right">97 units/second</td>
+</tr>
+<tr>
+<td>6</td>
+<td align="right">293 seconds</td>
+<td align="right">288 seconds</td>
+<td align="right">72 units/second</td>
+<td align="right">77 units/second</td>
+</tr>
+</tbody></table>
+</div><div><p>A separate pure-Valve reference, called "Native C" in the reports, recorded roughly 360–390 world units/second on two Amber seats. Different runs and seatings make that a sense of scale rather than a controlled speed comparison. The record contains no matched custom-versus-Valve result establishing equivalent movement quality.</p>
+</div><div><h2 id="4-holding-recovery-and-traversal">4. Holding, recovery and traversal</h2>
+</div><div><p><strong>Mantling</strong> is climbing over a ledge. A <strong>plinth</strong> is the raised platform around an enemy shrine. The task is complete only when the bot reaches and can use the destination; selecting a climb or sending movement input is an intermediate step.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Issue</th>
+<th>Evidence</th>
+<th>What remains unresolved</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Re-selecting the current position</td>
+<td>Most sampled stationary windows in run 8 were holds very close to a newly selected stand point.</td>
+<td>The decision could be unproductive even when the executor correctly held the goal.</td>
+</tr>
+<tr>
+<td>Direction input without travel</td>
+<td>Runs 7/7b recorded stationary bots; reports attributed this to missing direction keys on that path.</td>
+<td>Input values and actual displacement need separate checks.</td>
+</tr>
+<tr>
+<td>Jumping during a deliberate hold</td>
+<td>Run 57: 71 hold hops in 259 holds. Run 65 with hold-mantle blocking: none in 230 holds.</td>
+<td>Other changes prevent a single-variable causal conclusion.</td>
+</tr>
+<tr>
+<td>Repeated recovery actions</td>
+<td>Run 109 recorded about 890 recovery steps and 410 recoveries; run 133 about 500 steps and 260 recoveries.</td>
+<td>More recovery activity is not itself evidence of better route completion.</td>
+</tr>
+<tr>
+<td>Stuck time</td>
+<td>About 13 percent in run 107; roughly 2–4 percent in runs 109–132, with other changes in flight. Run 118 was worse, at about 20 percent.</td>
+<td>The improvement cannot be assigned to one recovery change from this comparison.</td>
+</tr>
+<tr>
+<td>Ziplines</td>
+<td>Two rides recorded in run 122 and two in 124; other reported tests generally recorded none.</td>
+<td>The custom boarding metric disagreed with the observed rides. Reliable boarding was not established.</td>
+</tr>
+<tr>
+<td>Shrine platforms</td>
+<td>One judged climb in run 127, none in run 130. Earlier run 109 selected platform approaches without reaching them.</td>
+<td>The climb features were not shown to resolve base entry consistently.</td>
+</tr>
+<tr>
+<td>Tower pressure</td>
+<td>Run 111 never named a tower in about 44,000 tower-trade decisions; run 116 recorded no applied hero damage on structures.</td>
+<td>Completed movement and a game ending did not establish useful hero pressure on objectives.</td>
+</tr>
+<tr>
+<td>Native fallback under disabled AI switches</td>
+<td>Native fallback movement appeared in about 3 percent of sampled run-107 states and about 13 percent in run 109.</td>
+<td>The native scheduler remained active, so these runs cannot establish complete brain independence.</td>
+</tr>
+</tbody></table>
+</div><div><p>A schedule is Valve's sequence of tasks for an activity. Sending <code>MoveTo</code> installs such a sequence; the native task runner builds and advances the path. The later integration used that route even though our code wrote the final player input. The <a href=".super/system-docs-r2/docs-r2/chapters/D24_00a_brain-off-movement.md" data-document-number="24">D24_movement mechanism record</a> explains the calls and the recorded fallback behavior.</p>
+</div><div><h2 id="5-full-game-results-and-source-lookup">5. Full-game results and source lookup</h2>
+</div><div><p>The five normal endings in the later integration occurred after approximately 18–25 minutes of game time. This is elapsed time in the simulated match, not the time on a wall clock.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Run</th>
+<th align="right">Ending game time</th>
+<th>Result in the inherited register</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>109</td>
+<td align="right">About 18½ minutes</td>
+<td>Normal game end</td>
+</tr>
+<tr>
+<td>125</td>
+<td align="right">About 22 minutes</td>
+<td>Normal game end</td>
+</tr>
+<tr>
+<td>127</td>
+<td align="right">About 21½ minutes</td>
+<td>Normal game end</td>
+</tr>
+<tr>
+<td>130</td>
+<td align="right">About 19½ minutes</td>
+<td>Normal game end</td>
+</tr>
+<tr>
+<td>133</td>
+<td align="right">About 25 minutes</td>
+<td>Normal game end</td>
+</tr>
+<tr>
+<td>134</td>
+<td align="right">About 15 minutes on the manifest's game clock</td>
+<td>Error; no game end</td>
+</tr>
+</tbody></table>
+</div><div><p>For run 134, the register records about 16 minutes while the manifest's game clock records about 15 minutes. The source does not reconcile their time bases. This discrepancy does not change the recorded outcome: the run stopped before a normal game ending.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Lookup</th>
+<th>Location or identifier</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Detailed inherited run entries</td>
+<td><a href=".super/D23_2026.12.01-18.24_helper_run-register-detail.md" data-document-number="23">D23_Run register</a></td>
+</tr>
+<tr>
+<td>Later control and reconstruction runs</td>
+<td><a href="D10_2026.12.01-18.24_helper_run-ledger.md" data-document-number="10">D10_Run ledger</a></td>
+</tr>
+<tr>
+<td>Movement calls, source paths and AI-switch observations</td>
+<td><a href=".super/system-docs-r2/docs-r2/chapters/D24_00a_brain-off-movement.md" data-document-number="24">D24_Movement mechanism record</a></td>
+</tr>
+<tr>
+<td>Hold-only mantle-input block</td>
+<td>Commit <code>c63d30a</code>, setting <code>N5_HOLD_MANTLE_BLOCK</code> in the supplied <code>bot/code-r2</code> history</td>
+</tr>
+<tr>
+<td>Custom follower and input composition</td>
+<td><code>FirstBot/FirstBot.cs</code>, <code>ComposeForFrame</code>; <code>FirstBot/GlobalNav.cs</code>; <code>FirstBot/ApprovedGroundMovement.cs</code></td>
+</tr>
+<tr>
+<td>Delegated goal delivery</td>
+<td><code>FirstBot/Decision/Motor/GoalDelegationAdapter.cs</code></td>
+</tr>
+<tr>
+<td>Custom recovery and traversal</td>
+<td><code>FirstBot/LeashingNativeController.OwnUnstick.cs</code>, <code>.OwnZipline.cs</code>, <code>.PlinthClimb.cs</code></td>
+</tr>
+</tbody></table>
+</div><div><p>Run labels and source settings should be checked before reproducing a test. Several historical configurations combined our goals with Valve movement, and settings named <code>ours</code> still used existing helpers. The <a href="D03_2026.12.02-00.25_helper_ch03a-homebrew-pathing-and-movement.md" data-document-number="03">D03_movement overview</a> explains those responsibilities; the global <a href=".super/reference/D147_runs-and-learnings.md">runs-and-learnings page</a> identifies useful starting points across the project.</p>
+</div><div><h2 id="navigation">Navigation</h2>
+</div><div><ol>
+<li><a href="D03_2026.12.02-00.25_helper_ch03a-homebrew-pathing-and-movement.md" data-document-number="03">D03_Previous: Our own movement</a></li>
+<li><a href="D00_00_README.md" data-document-number="00">D00_Contents</a></li>
+<li><a href="D05_2026.12.02-00.25_helper_ch05-homebrew-aim.md" data-document-number="05">D05_Next: Our own aim</a></li>
+</ol>
+</div></main><nav class="pn" aria-hidden="true"><a class="pv" href="/D03_2026.12.02-00.25_helper_ch03a-homebrew-pathing-and-movement.md" data-document-number="03">D03_← Our own pathing and movement, 3a: what we built, the attempts, and why they were set aside</a><a class="ct" href="/D00_00_README.md" data-document-number="00">D00_Contents</a><a class="nx" href="/D05_2026.12.02-00.25_helper_ch05-homebrew-aim.md" data-document-number="05">D05_Our own aim: how far it got and why it stalled →</a></nav>
+<script id="markdown-source" type="application/json">"**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)\n**Author:** /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1\n**Created:** 2026.12.02-00.25\n**Updated:** 2026.12.02-18.32\n**Purpose:** Collect the movement run configurations, significant observations and source lookup in readable reference tables.\n**Audience:** The receiving developer inspecting or extending the bot.\n**PII Exposure:** 0\n**Machine Exposure:** 1 (Author root path, required by the header interface)\n\n```tags\nRM.doc.kind: helper\nRM.lifecycle.stage: in-review\nRM.prov.author: Original movement implementers n5 and n6; comprehension revision by Codex for n3.\nRM.prov.grounding: run manifests and logs for runs 1 to 134 (read directly), the run register copied into this package, the run reports of the codex servitors for runs 7d, 11 and 12, the movement chapter in the copied system docs, USER's direction of 2026-11-26 16:58 on which team walks with our executor, and USER's ruling of 2026-12-01 23:10 relayed by n1\nRM.prov.supersedes: 2026.12.02-00.25_helper_ch03b-homebrew-pathing-and-movement-run-history.md\n```\n\n\n# Movement runs and evidence\n\nThe movement work produced a useful lane-walking prototype and identified concrete failures in goal selection, input ownership and traversal. It did not produce a matched demonstration of custom movement reaching Valve's quality. This page collects the movement evidence behind [D03's explanation](D03_2026.12.02-00.25_helper_ch03a-homebrew-pathing-and-movement.md); the [project-wide runs and learnings](.super/reference/D147_runs-and-learnings.md) provides the wider chronology.\n\n**Path planning** finds a route. A **follower** advances through points on that route. A **movement executor** turns the requested motion into the player command's forward/sideways values and buttons. **Delegation** means sending our destination to Valve's movement system. **Oscillation** means repeatedly switching actions or goals without useful progress. **Holding** means staying at a selected position; it is distinct from being stuck while trying to travel.\n\nThe tables inherit observations from run manifests, the run register and movement reports. They were not recomputed for this revision. Build numbers identify different versions of Valve's game and are retained where they help locate the code or interpret a comparison. Distances and speeds use the game's world-coordinate units.\n\n## 1. Which implementation ran?\n\nAmber is team 2; Sapphire is team 3. **Native code** means Valve's compiled game code; its **scheduler** advances sequences of bot tasks. **AI switches** are settings that enable or disable parts of bot behavior. A recorded \"AI switches off\" setting does not mean the whole native brain or its task runner was stopped.\n\n| Runs | Game build | Movement arrangement | What the configuration can establish |\n|---|---|---|---|\n| 1\u20132 | Not identified here | Initial test-harness checks | The manifests record setup, but no outcome field |\n| 5 | 6868 | Custom movement on Amber, Valve movement on Sapphire; Valve aim | An early hybrid: our goals/movement combined with existing aiming |\n| 7, 7b, 7c, 7d | 6868 | Custom route search and follower, custom aim, AI switches off | The independent-follower candidate; not proof that the whole native brain stopped |\n| 8\u201312 | 6868 | Custom movement on Amber, Valve movement on Sapphire; Valve aim and AI enabled | Early measurements of holding, travel speed and unwanted inputs |\n| 13a\u201340 | 6868 | Our Amber goals delegated to Valve; Valve movement on Sapphire | Goal policy and order delivery with native movement in both conditions |\n| 43\u201348 | 6871 | Utility comparison and input-recording studies; configurations differ | Decision-recording coverage, not a controlled movement-quality result |\n| 52\u201358 | 6875 | Custom movement on Amber with Valve aim and AI enabled | Holding, route and mantle-input diagnosis |\n| 59\u201375, selected runs | 6875\u20136877 | Valve movement on both teams | The fallback configuration used to reach game endings |\n| 65, 67 | 6875 | Custom movement on Amber; hold-input and hold-progress changes | Narrow checks of hopping and repeated selection of the current position |\n| 71, 74 | 6875\u20136877 | Custom movement with a later delegation fallback | Failure to find a path segment, then handoff to Valve when that happens |\n| 107\u2013134 | 6882 | Later 6v6 integration; our final input, Valve paths through move orders, AI switches off | Full-game progress with remaining native scheduler dependence |\n| 162\u2013183 | 6883 for the final control build | Replica-selected goals delegated to an active Valve brain | A later control experiment, outside the custom-controller comparison |\n\nEarlier tests used smaller configurations. Run 7d, for example, reports six bot seats. The later target was **6v6 Infernus, primary fire only, no purchases and no ability use**; that target must not be projected backward onto every early experiment.\n\n## 2. Significant tests and what they taught us\n\n| Run or comparison | Observed result | Material learning or limitation |\n|---|---|---|\n| 5 | Ran for about nine minutes and exited cleanly. The run register records a user judgment that the combined bot looked lifelike. | A promising early hybrid, but the judgment does not isolate movement quality and no comparable movement score is recorded. |\n| 7d | Across its six seats, bots stood still for roughly five to seven minutes of an eight-minute window. All six fired. | The route/follower candidate was not practically mobile enough. Its causes included holding and input-delivery failures. |\n| 11 versus 12 | Amber still spent about half or more of each eight-minute window stationary. Sapphire's Valve-controlled movement recorded no stationary time under the report's metric. | Near-goal holding remained even after changes intended to make the bot leave unproductive positions. |\n| 12, exit condition | The new condition for leaving a held position never fired in the observed sample. | The test does not establish whether that condition would fix the intended case. |\n| 13a\u201340 | Orders went through Valve's movement. | These runs tested our choice and delivery of goals, not the custom movement executor. |\n| 43\u201348 | About 85,000 completed decisions were recorded, but none included all inputs needed to replay the decision. | Final scores could be inspected; complete decision reproduction and tuning from those records remained limited. |\n| 57 versus 65 | Recorded hold hops fell from 71 to none after a hold-only mantle-input block. | A useful input-ownership finding. The builds differed in other ways too, so the comparison does not isolate the block as the sole cause. |\n| 67 | Tested an exit from repeatedly selecting the position already held. | Its quantitative outcome is not established by the evidence assembled here. |\n| 71 | One lane stood still for about six minutes after no acceptable path segment was found. | A failed route needs an explicit response; zero movement can otherwise persist. |\n| 74 | Added fallback to Valve movement when our path segment was missing; exited cleanly. | The configuration acquired a native-path dependency. A clean exit alone does not show the stall frequency improved. |\n| Selected runs 60\u201375 | Ten games ended normally with Valve movement on both teams. | Existing movement supported progression through a match; these were not custom-controller wins. |\n| 109, 125, 127, 130, 133 | Five later 6v6 games reached the game's normal ending. | The combined integration could complete matches, while still using Valve paths and scheduler machinery. |\n| 118 | About one fifth of bot time was recorded as stuck. | Recovery quality varied substantially between versions. |\n| 134 | The staged demonstration stopped with an error before game end. | Its clocks disagree in the source records; see the duration note below. |\n\nThe early speed comparisons and the later match completions answer different questions. The former expose movement weaknesses over short windows; the latter establish that a larger integration could reach an ending. Neither provides a controlled, end-to-end demonstration that the custom executor matched Valve's movement.\n\n## 3. Early movement measurements\n\n### Independent-follower candidate: run 7d\n\nThe report defines \"stationary\" as horizontal displacement within one world unit for at least three seconds during the same life. The observation window was eight minutes. These are report values, not a remeasurement.\n\n| Bot seat | Stationary time | Average speed, world units/second |\n|---|---:|---:|\n| Amber 1 | 288 seconds | 39 |\n| Amber 4 | 308 seconds | 30 |\n| Amber 6 | 302 seconds | 38 |\n| Sapphire 1 | 303 seconds | 30 |\n| Sapphire 4 | 361 seconds | 18 |\n| Sapphire 6 | 418 seconds | Less than 1 |\n\nSapphire 6 traveled only about 330 world units in total. The frame-cost report also exceeded the team's allotted time for a simulation step: about 35 milliseconds against a roughly 16-millisecond allowance. That allowance was an engineering check, not the user's criterion for lifelike play.\n\n### Custom Amber movement: runs 11 and 12\n\nEach observation window was eight minutes. Stationary time remained substantial even when the bot was near its current destination.\n\n| Amber seat | Stationary time, run 11 | Stationary time, run 12 | Average speed, run 11 | Average speed, run 12 |\n|---|---:|---:|---:|---:|\n| 1 | 263 seconds | 244 seconds | 94 units/second | 101 units/second |\n| 4 | 252 seconds | 247 seconds | 104 units/second | 97 units/second |\n| 6 | 293 seconds | 288 seconds | 72 units/second | 77 units/second |\n\nA separate pure-Valve reference, called \"Native C\" in the reports, recorded roughly 360\u2013390 world units/second on two Amber seats. Different runs and seatings make that a sense of scale rather than a controlled speed comparison. The record contains no matched custom-versus-Valve result establishing equivalent movement quality.\n\n## 4. Holding, recovery and traversal\n\n**Mantling** is climbing over a ledge. A **plinth** is the raised platform around an enemy shrine. The task is complete only when the bot reaches and can use the destination; selecting a climb or sending movement input is an intermediate step.\n\n| Issue | Evidence | What remains unresolved |\n|---|---|---|\n| Re-selecting the current position | Most sampled stationary windows in run 8 were holds very close to a newly selected stand point. | The decision could be unproductive even when the executor correctly held the goal. |\n| Direction input without travel | Runs 7/7b recorded stationary bots; reports attributed this to missing direction keys on that path. | Input values and actual displacement need separate checks. |\n| Jumping during a deliberate hold | Run 57: 71 hold hops in 259 holds. Run 65 with hold-mantle blocking: none in 230 holds. | Other changes prevent a single-variable causal conclusion. |\n| Repeated recovery actions | Run 109 recorded about 890 recovery steps and 410 recoveries; run 133 about 500 steps and 260 recoveries. | More recovery activity is not itself evidence of better route completion. |\n| Stuck time | About 13 percent in run 107; roughly 2\u20134 percent in runs 109\u2013132, with other changes in flight. Run 118 was worse, at about 20 percent. | The improvement cannot be assigned to one recovery change from this comparison. |\n| Ziplines | Two rides recorded in run 122 and two in 124; other reported tests generally recorded none. | The custom boarding metric disagreed with the observed rides. Reliable boarding was not established. |\n| Shrine platforms | One judged climb in run 127, none in run 130. Earlier run 109 selected platform approaches without reaching them. | The climb features were not shown to resolve base entry consistently. |\n| Tower pressure | Run 111 never named a tower in about 44,000 tower-trade decisions; run 116 recorded no applied hero damage on structures. | Completed movement and a game ending did not establish useful hero pressure on objectives. |\n| Native fallback under disabled AI switches | Native fallback movement appeared in about 3 percent of sampled run-107 states and about 13 percent in run 109. | The native scheduler remained active, so these runs cannot establish complete brain independence. |\n\nA schedule is Valve's sequence of tasks for an activity. Sending `MoveTo` installs such a sequence; the native task runner builds and advances the path. The later integration used that route even though our code wrote the final player input. The [movement mechanism record](.super/system-docs-r2/docs-r2/chapters/D24_00a_brain-off-movement.md) explains the calls and the recorded fallback behavior.\n\n## 5. Full-game results and source lookup\n\nThe five normal endings in the later integration occurred after approximately 18\u201325 minutes of game time. This is elapsed time in the simulated match, not the time on a wall clock.\n\n| Run | Ending game time | Result in the inherited register |\n|---|---:|---|\n| 109 | About 18\u00bd minutes | Normal game end |\n| 125 | About 22 minutes | Normal game end |\n| 127 | About 21\u00bd minutes | Normal game end |\n| 130 | About 19\u00bd minutes | Normal game end |\n| 133 | About 25 minutes | Normal game end |\n| 134 | About 15 minutes on the manifest's game clock | Error; no game end |\n\nFor run 134, the register records about 16 minutes while the manifest's game clock records about 15 minutes. The source does not reconcile their time bases. This discrepancy does not change the recorded outcome: the run stopped before a normal game ending.\n\n| Lookup | Location or identifier |\n|---|---|\n| Detailed inherited run entries | [Run register](.super/D23_2026.12.01-18.24_helper_run-register-detail.md) |\n| Later control and reconstruction runs | [Run ledger](D10_2026.12.01-18.24_helper_run-ledger.md) |\n| Movement calls, source paths and AI-switch observations | [Movement mechanism record](.super/system-docs-r2/docs-r2/chapters/D24_00a_brain-off-movement.md) |\n| Hold-only mantle-input block | Commit `c63d30a`, setting `N5_HOLD_MANTLE_BLOCK` in the supplied `bot/code-r2` history |\n| Custom follower and input composition | `FirstBot/FirstBot.cs`, `ComposeForFrame`; `FirstBot/GlobalNav.cs`; `FirstBot/ApprovedGroundMovement.cs` |\n| Delegated goal delivery | `FirstBot/Decision/Motor/GoalDelegationAdapter.cs` |\n| Custom recovery and traversal | `FirstBot/LeashingNativeController.OwnUnstick.cs`, `.OwnZipline.cs`, `.PlinthClimb.cs` |\n\nRun labels and source settings should be checked before reproducing a test. Several historical configurations combined our goals with Valve movement, and settings named `ours` still used existing helpers. The [movement overview](D03_2026.12.02-00.25_helper_ch03a-homebrew-pathing-and-movement.md) explains those responsibilities; the global [runs-and-learnings page](.super/reference/D147_runs-and-learnings.md) identifies useful starting points across the project.\n\n## Navigation\n\n1. [Previous: Our own movement](D03_2026.12.02-00.25_helper_ch03a-homebrew-pathing-and-movement.md)\n2. [Contents](D00_00_README.md)\n3. [Next: Our own aim](D05_2026.12.02-00.25_helper_ch05-homebrew-aim.md)"</script>
+</body></html>

@@ -1,0 +1,15 @@
+To n1, cc n2.
+
+from 2026.11.25-23.39_deadlock-bot-mod-v1_8_codex_servitor_native-decompiler|
+
+Tier2 static mapping delivered: 2026.11.25-23.40_effort_native-bot-study/tier2-decompilation/2026.11.25-23.50_research_native-brain-static-map-v2.md
+
+Reproducible evidence: recover_evidence.py (completed successfully), pe_static.py, pe-map.json, cvar-xrefs.json, difficulty-fields.json, selected full/chained disassembly and verification.json in the same directory. Final SHA256/size identical to the original isolated server.dll; no source binary writes, launches, downloads, firewall operations or live-install access.
+
+Final map: priority hooks into native selection via brain slot523 at RVA0x7ffdb0 ->0x7ff430; generic collector0xd35440 invokes this vfunc. Aim0x84c450 ->0x8036d0 consumes all requested inaccuracy fields and implements bounded deliberate-miss attempts. Gun0x830af0 applies reaction/LOS/dot gates and emits inputbit1. PhysicsSimulate0x831f50 calls wrapper0x822580, which reaches combat/aim/movement plus input serialization. Motor vtable and dispatch routines mapped. 19 brain cvars,69 nonzero difficulty fields recovered.
+
+Additional verified details: health scalar used by the last-hit threshold is entity+0x2d0; its m_iHealth descriptor independently agrees. Neither legacy last_hit_threshold nor last_hit_distance exists as a standalone NUL-delimited string in this DLL; long engage_* names do. Hashed/alternate aliases remain unproved. No supported ABI or mixed native/custom-input ownership claim is made. Known unresolved scoring branches and runtime questions are listed in the report.
+
+Small correction to first snapshot:44 inherited brain overrides plus3 added slots, not45 overrides; final report and verification.json carry the checked count. The first report remains preserved as the initial findings snapshot.
+
+Please adversarially review the evidence and runtime implications before promoting integration. Static task is complete at this scope; further high-level pseudocode, parser grammar or a decompiler download would be a follow-on scope decision. Existing tools sufficed for the requested map, so no download approval is needed.

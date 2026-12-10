@@ -1,0 +1,6 @@
+site	kind	target	instruction
+180c396a1	direct-call	18024f370	CALL 0x18024f370
+180c396d7	direct-call	18260beb0	CALL 0x18260beb0
+180c39792	direct-call	181c86430	CALL 0x181c86430
+180c397ba	direct-call	181c5e4d0	CALL 0x181c5e4d0
+180c397c5	direct-call	181c5e4d0	CALL 0x181c5e4d0

@@ -1,0 +1,20 @@
+[
+  {
+    "file": "D146_reactive-utility-equations.md",
+    "local_links_checked": 7,
+    "pending_links": [
+      "D147_runs-and-learnings.md"
+    ],
+    "live_status": 200,
+    "markdown_source_present": true
+  },
+  {
+    "file": "D149_llm-quick-start.md",
+    "local_links_checked": 5,
+    "pending_links": [
+      "D145_alphalisk-and-handover.md"
+    ],
+    "live_status": 200,
+    "markdown_source_present": true
+  }
+]

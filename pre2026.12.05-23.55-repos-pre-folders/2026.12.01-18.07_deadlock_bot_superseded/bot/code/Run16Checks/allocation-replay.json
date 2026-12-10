@@ -1,0 +1,173 @@
+{
+  "allocationAssertions": 4800,
+  "ownerExclusionAssertions": 8,
+  "baseline": "880f9ad",
+  "testedTicksPerRoster": 24,
+  "sixAndTwelveActorFirstTickSummary": {
+    "6": {
+      "leash-firing": {
+        "before": [
+          2
+        ],
+        "after": [
+          2
+        ]
+      },
+      "leash-plan": {
+        "before": [
+          2
+        ],
+        "after": [
+          2
+        ]
+      },
+      "lane-command": {
+        "before": [
+          2
+        ],
+        "after": [
+          2
+        ]
+      },
+      "soul-select": {
+        "before": [
+          2
+        ],
+        "after": [
+          2
+        ]
+      },
+      "combat-select": {
+        "before": [
+          2
+        ],
+        "after": [
+          2
+        ]
+      },
+      "front-farm-choice": {
+        "before": [
+          2
+        ],
+        "after": [
+          2
+        ]
+      },
+      "rune-plan": {
+        "before": [
+          1
+        ],
+        "after": [
+          1
+        ]
+      },
+      "combat-command": {
+        "before": [
+          1
+        ],
+        "after": [
+          1
+        ]
+      },
+      "soul-command": {
+        "before": [
+          1
+        ],
+        "after": [
+          1
+        ]
+      },
+      "engagement-score": {
+        "before": [
+          1
+        ],
+        "after": [
+          1
+        ]
+      }
+    },
+    "12": {
+      "leash-firing": {
+        "before": [
+          0
+        ],
+        "after": [
+          0
+        ]
+      },
+      "leash-plan": {
+        "before": [
+          1
+        ],
+        "after": [
+          1
+        ]
+      },
+      "lane-command": {
+        "before": [
+          1
+        ],
+        "after": [
+          1
+        ]
+      },
+      "soul-select": {
+        "before": [
+          1
+        ],
+        "after": [
+          1
+        ]
+      },
+      "combat-select": {
+        "before": [
+          1
+        ],
+        "after": [
+          1
+        ]
+      },
+      "front-farm-choice": {
+        "before": [
+          1
+        ],
+        "after": [
+          1
+        ]
+      },
+      "rune-plan": {
+        "before": [
+          1
+        ],
+        "after": [
+          1
+        ]
+      },
+      "combat-command": {
+        "before": [
+          1
+        ],
+        "after": [
+          1
+        ]
+      },
+      "soul-command": {
+        "before": [
+          1
+        ],
+        "after": [
+          1
+        ]
+      },
+      "engagement-score": {
+        "before": [
+          0
+        ],
+        "after": [
+          0
+        ]
+      }
+    }
+  },
+  "scope": "exact comparison against pinned880f9ad across24ticks at6/12actors; AI-on native refresh replaces mutually exclusive custom firing consumer"
+}

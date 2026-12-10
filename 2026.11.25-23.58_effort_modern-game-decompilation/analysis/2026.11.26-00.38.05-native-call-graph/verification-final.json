@@ -1,0 +1,1201 @@
+{
+  "source_sha256": "d45cffb92be550e2e11f75de93dc033df2c723c6870e911e076adec20b483940",
+  "functions": [
+    {
+      "rva": "0x831f50",
+      "label": "PhysicsSimulate",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 465,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/180831f50.asm",
+        "sha256": "dc340925a40e79d5b87137f077b36c9e8d9b4d033e69fc189f1290ecfce19f1b",
+        "n8_instructions_within_body": 465,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x822580",
+      "label": "InputOrchestration",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 152,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/aim-difficulty/180822580.asm",
+        "sha256": "8d65aa29e32d6a6eb4a1108efd4fd816a9e6372eee030a4eb0f7e1d07a88d119",
+        "n8_instructions_within_body": 152,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x82f4a0",
+      "label": "CombatDecision",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 311,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/aim-difficulty/18082f4a0.asm",
+        "sha256": "61c48d9c1ee7d0e51247b4ffdbc36017b247c2420d2fea2397127217e50cb5d7",
+        "n8_instructions_within_body": 311,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x84c450",
+      "label": "AimUpdate",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 516,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/aim-difficulty/18084c450.asm",
+        "sha256": "0185f8a27d95c42de5cb44500ed85f4fa45662b4d510136790a1a18679072807",
+        "n8_instructions_within_body": 516,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x8036d0",
+      "label": "DifficultyAimError",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 437,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/aim-difficulty/1808036d0.asm",
+        "sha256": "e65c7aa6fa7cf5eab8318bab750b9321deef522265fdfa71bff1db1d7b4d05fa",
+        "n8_instructions_within_body": 437,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x830af0",
+      "label": "GunGate",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 245,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/aim-difficulty/180830af0.asm",
+        "sha256": "5d0ab16270f2a95078b92f8f2c2baa667c6c6016163ee567a02f9d93a0d769f2",
+        "n8_instructions_within_body": 245,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x7e0080",
+      "label": "SerializeInput",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 350,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/1807e0080-full.asm",
+        "sha256": "6388971a3582665db20ea0199e6b532dfd6c277dc79abcf3f73836b769fa41d0",
+        "n8_instructions_within_body": 350,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x7e5720",
+      "label": "ResetScratch",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 152,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/1807e5720.asm",
+        "sha256": "d61db09f93c9fa592b86af2a6f6f734f3cd6fa52f4f09b2c3d0fb44ce6d47a4d",
+        "n8_instructions_within_body": 152,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x609830",
+      "label": "GatherConditions",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 279,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180609830.asm",
+        "sha256": "0f57f096d16db21611f8be86abea14f6eb61f474d60192f24b343886cea4861a",
+        "n8_instructions_within_body": 279,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x60a310",
+      "label": "InheritedSensesDispatch",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 3,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/18060a310-leaf.asm",
+        "sha256": "8c922181aec2a1f1b9c7ae39696519f8c69dbc32c260275c15594630fcd40932",
+        "n8_instructions_within_body": 3,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xd42b40",
+      "label": "PerformSensing",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 103,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180d42b40.asm",
+        "sha256": "77df2da2b57d6148e62cb8d67ceb717b3bd6e39910b28306fa3e22252012ebfc",
+        "n8_instructions_within_body": 103,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xd3d0b0",
+      "label": "CachedRadialQuery",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 345,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180d3d0b0.asm",
+        "sha256": "48669cadbea89f4ff1e82e631eba7a00a654b983d92c989122fdf12ecbdf711f",
+        "n8_instructions_within_body": 345,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xc45b60",
+      "label": "SpatialQuery",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 42,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180c45b60.asm",
+        "sha256": "196aad7341dd195c54013e1c607fce62210dbccf90f862e9e4d00520ce298adf",
+        "n8_instructions_within_body": 42,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xc39800",
+      "label": "LOSModeDispatch",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 63,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180c39800.asm",
+        "sha256": "bf03c20a8b110d6bffc51f846f2a1ccb94501387bf2f41fbb544d0f0ef7fd5e5",
+        "n8_instructions_within_body": 63,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xd3fa20",
+      "label": "NPCRecordRefreshDispatch",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 160,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180d3fa20.asm",
+        "sha256": "79bbc4856413b869663a7dd8d00f0378fd52875109f77e54300422c3f8f78e97",
+        "n8_instructions_within_body": 160,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xd4d920",
+      "label": "EnemyRecordRefresh",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 163,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180d4d920.asm",
+        "sha256": "1699785f1961712c9710764651cb65588d5797511201382e183c6b9037925525",
+        "n8_instructions_within_body": 163,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xd46120",
+      "label": "EnemyRecordCleanup",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 96,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180d46120.asm",
+        "sha256": "5e8d31d48e2ce6ab32bd5169a47d4fbbb679e6add2b8cd88a367916279d95f39",
+        "n8_instructions_within_body": 96,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x5e1970",
+      "label": "ChooseEnemy",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 593,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/1805e1970.asm",
+        "sha256": "f5aa447f02e848ee5de79c95d2a777814700e6488c4ce0e213fabc04b5b00c4e",
+        "n8_instructions_within_body": 593,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xd49fa0",
+      "label": "EnemyDecision",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 39,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180d49fa0.asm",
+        "sha256": "f680ca76d788d9852102333fb68cdc88ecac57b46adc830fd4a441d2842c978c",
+        "n8_instructions_within_body": 39,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xd2b430",
+      "label": "BestEnemy",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 106,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180d2b430.asm",
+        "sha256": "12196ee95b6a013ebc101965aa60fa98be0a0d4f8e1aab9d3b8ca9ca4193010d",
+        "n8_instructions_within_body": 106,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xd35440",
+      "label": "CandidateCollector",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 161,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/180d35440-full.asm",
+        "sha256": "2ac8014888ff16c9a998cb2b618da01323c9091e8a068fd5bfb06bf710bcb4ea",
+        "n8_instructions_within_body": 161,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x7ffdb0",
+      "label": "IntegerPriorityWrapper",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 101,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/1807ffdb0-full.asm",
+        "sha256": "cc2a16d7635a5cae5c7ee60053f9ebb0133cdff11e4970c4745779b8e80226da",
+        "n8_instructions_within_body": 101,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x7ff430",
+      "label": "TargetPriority",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 640,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/1807ff430-full.asm",
+        "sha256": "dc285e45616b0179ed90e3ec61ffe3907765824e2ac0d1705ef38b098bb65a13",
+        "n8_instructions_within_body": 640,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xd48580",
+      "label": "VisiblePreferenceSelector",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 44,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180d48580.asm",
+        "sha256": "0de01edea30a49f9d5ddfdf6cc34e7880f5641f929be3edc8440406f94c6bc43",
+        "n8_instructions_within_body": 44,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x6127e0",
+      "label": "SetEnemy",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 162,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/1806127e0.asm",
+        "sha256": "c25de9ff28cea9b59c476a5eae3b2a138964e5aa3badcd0c1f242598cc48ae85",
+        "n8_instructions_within_body": 162,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x62c4c0",
+      "label": "EnemyServicesSetter",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 197,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/aim-difficulty/18062c4c0.asm",
+        "sha256": "9b3e91b0cae64787b5d586d33b4869954d51a8f9626685958bac9a979c039096",
+        "n8_instructions_within_body": 197,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x5f2cd0",
+      "label": "GetNewSchedule",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 95,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/1805f2cd0.asm",
+        "sha256": "b09e148ef0233781c795cf004939cc1c5bb59e9e0a8e52487a832ae2a81ffe52",
+        "n8_instructions_within_body": 95,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x6edc90",
+      "label": "GetScheduleOfType",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 40,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/1806edc90.asm",
+        "sha256": "4d41384eda7ecdab0219b2bcbfff61132c08d7505272d6447951f1e82203f8df",
+        "n8_instructions_within_body": 40,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x6f6eb0",
+      "label": "SetSchedule",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 67,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/1806f6eb0.asm",
+        "sha256": "f3896ac5df68f4dbb4ce836e23102e0482d1dcf54e0c4457211642c7d914cb79",
+        "n8_instructions_within_body": 67,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x83f970",
+      "label": "BrainScheduleSelection",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 150,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/18083f970.asm",
+        "sha256": "af9e2271bd76d5d98fea5622dde1745946ab26fca4fffd8fa0d6353cccbd3306",
+        "n8_instructions_within_body": 150,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x80acb0",
+      "label": "BotScheduleDefinitions",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 588,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/18080acb0.asm",
+        "sha256": "da34230afb87c4aa037886f1fde9696c9090eadb1ebc9ab828c9cb1d33d7627d",
+        "n8_instructions_within_body": 588,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x7aabd0",
+      "label": "PathToEnemyTask",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 89,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/1807aabd0.asm",
+        "sha256": "4c7d673c633811416a60c32fe081e7c76b33149e697d27cea5c91f06188b5331",
+        "n8_instructions_within_body": 89,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x848cc0",
+      "label": "PathTaskHelper",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 97,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/180848cc0-full.asm",
+        "sha256": "7d9e161ef0887ecb209d5c77d6e5a6a383f10630bd62551c56c732284047e89a",
+        "n8_instructions_within_body": 97,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x82fa50",
+      "label": "MovementInput",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 368,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/aim-difficulty/18082fa50.asm",
+        "sha256": "5d9e3da0a3288590a72bbe35a114eb4f7c6b3eacf49576b981caed07605eb596",
+        "n8_instructions_within_body": 368,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x803e20",
+      "label": "AimTargetSource",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 103,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/180803e20-full.asm",
+        "sha256": "88eacde751dbe96248bf0327d0c8552d2f152ec487fe4dd2dcce583391e1619f",
+        "n8_instructions_within_body": 103,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x844540",
+      "label": "AimEnemyPredicate",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 90,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180844540.asm",
+        "sha256": "13db1e96489e8df3895fb940f763057adb1c0ca7c57262829c71191e83eb7b8a",
+        "n8_instructions_within_body": 90,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x7faa30",
+      "label": "OrbTargetSubstitution",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 336,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/1807faa30-full.asm",
+        "sha256": "6ccf66868c749265ef2bef3d0cad1620e3018b3050dc3ec1bd67c0af27360a39",
+        "n8_instructions_within_body": 336,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x804160",
+      "label": "EnemyChangeElapsed",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 47,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/aim-difficulty/180804160.asm",
+        "sha256": "67dd310a78296120b41223227c232682d3e00c8e8b2305996d2f44259b2df67d",
+        "n8_instructions_within_body": 47,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xc39e20",
+      "label": "GunVisibilityRoot",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 3,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": null
+    },
+    {
+      "rva": "0xc39910",
+      "label": "VisibilitySamples",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 302,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180c39910.asm",
+        "sha256": "69de836ccad2172a698856f36b9927dcbb28a294f4fd041992e98e197b317d0d",
+        "n8_instructions_within_body": 302,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xc39670",
+      "label": "VisibilityTrace",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 90,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/enemy-retention/180c39670.asm",
+        "sha256": "7a3e04770c59ddd7489ae8d237a673091efb7006569b3f82e4e8355dff468c1b",
+        "n8_instructions_within_body": 90,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x82ec80",
+      "label": "AbilityCandidate",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 461,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/18082ec80-full.asm",
+        "sha256": "2453259d9efe7417388df3fbde259e7bc9165f9375376afeb5aa00cff7649188",
+        "n8_instructions_within_body": 461,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x830430",
+      "label": "ParryGate",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 371,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/180830430-full.asm",
+        "sha256": "509cb2362666d0ba5070ca966d1deda523855a040e7ae832e99b5a5091ee7330",
+        "n8_instructions_within_body": 371,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x830110",
+      "label": "MeleeGate",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 177,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/180830110-full.asm",
+        "sha256": "cb97444f23b566d8305293aabd30b5f6966d6e42083bb0ac865a1110b6198480",
+        "n8_instructions_within_body": 177,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x830f10",
+      "label": "ReloadGate",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 169,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/180830f10-full.asm",
+        "sha256": "401fe34b9df5e7861c1b9447680ff332eec533670be7c193dbff1fe8e2722459",
+        "n8_instructions_within_body": 169,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x8311c0",
+      "label": "CombatMovementAction",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 121,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/1808311c0-full.asm",
+        "sha256": "29eae9601ca6c216100dd2c9c196d2bbabccfa02d30b07cda5beb93f845fcd93",
+        "n8_instructions_within_body": 121,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x5e0ce0",
+      "label": "NPCThinkVectorAndOwnerDispatch",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 152,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/1805e0ce0.asm",
+        "sha256": "6f1f6179002ab425b4ccf9a617b3b4bea428a095942be838f23aaa4cbcf06d85",
+        "n8_instructions_within_body": 152,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x609ff0",
+      "label": "PerformNPCThink",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 199,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/180609ff0.asm",
+        "sha256": "73cbe0c3a7ed3d6693adf672f87b1bb52912f986375efd0fea789e276cdaafec",
+        "n8_instructions_within_body": 199,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x611370",
+      "label": "NPCThinkGatherAndSchedule",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 115,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/180611370.asm",
+        "sha256": "7aef877d200255bdbf2246c0f993e2f28c08f41b9aeb86c72bea234d099b0293",
+        "n8_instructions_within_body": 115,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x7fc6e0",
+      "label": "BrainGatherConditionsOverride",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 107,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/1807fc6e0.asm",
+        "sha256": "d9c7edee0739453c28a0766eb1869e0e83533d86ece63b93713199092692a400",
+        "n8_instructions_within_body": 107,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0xd33610",
+      "label": "CitadelGatherConditions",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 228,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": null
+    },
+    {
+      "rva": "0x6f35a0",
+      "label": "MaintainSchedule",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 566,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/1806f35a0.asm",
+        "sha256": "c4c4f34309d733a6024c37f1fbc87f847d1814d896f2f4c7e898e38ab57bac04",
+        "n8_instructions_within_body": 566,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x6ee210",
+      "label": "StartTaskDispatch",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 131,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/1806ee210.asm",
+        "sha256": "cb4d09e848c2fa9e8fbd6f488435ce2963e99d35934c7adf0524ffe397bb531c",
+        "n8_instructions_within_body": 131,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x6ef5c0",
+      "label": "InstallNewSchedule",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 126,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/1806ef5c0.asm",
+        "sha256": "307c70926642218fc240524c043d5e4ec6ab67a518e56f4f2f2bf906a43b9d99",
+        "n8_instructions_within_body": 126,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x609cb0",
+      "label": "AlternateGatherConditions",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 44,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": null
+    },
+    {
+      "rva": "0x60bfe0",
+      "label": "InheritedSlot487",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 52,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/18060bfe0.asm",
+        "sha256": "0ba4607809a7a70695a220eda3506a594de4f94693e68c9254758b2c6ca13d6d",
+        "n8_instructions_within_body": 52,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x1d72c80",
+      "label": "UpdateLastKnownNav",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 399,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/181d72c80.asm",
+        "sha256": "8670c96236e5111ba9f71fb3bf6c566f8a2c934d1b0fd0c1f151db36b3124a65",
+        "n8_instructions_within_body": 399,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x60c190",
+      "label": "PostThinkFlagSetter",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 2,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/18060c190.asm",
+        "sha256": "a051593d814809281a3e7ff4d3f93f5ec6ce2384a4fd8529e12d55f7d0ce9df8",
+        "n8_instructions_within_body": 2,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x81a2b0",
+      "label": "PhysicsInputPathPredicate",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 104,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/18081a2b0-full.asm",
+        "sha256": "83e38ad3dee7f75d575f2440c9cc9bfff2de67f213c1d723aeb9742e72aea212",
+        "n8_instructions_within_body": 104,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x84f6a0",
+      "label": "BrainNPCThinkVirtual370",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 8,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": null
+    },
+    {
+      "rva": "0x6148f0",
+      "label": "ThinkScheduleSuppressionPredicate",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 2,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": null
+    },
+    {
+      "rva": "0x836df0",
+      "label": "PostGatherVirtual407",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 307,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/180836df0.asm",
+        "sha256": "4b6c46dc9d305eb64a97715721fbe74738b7a756525120e292373ae680df0b25",
+        "n8_instructions_within_body": 307,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x8040f0",
+      "label": "TaskCallbackMap",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 22,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/1808040f0.asm",
+        "sha256": "b3f9e87b461f083eb9ce79d32e732df953b9b6906c062e3ec6a7339c025c78e1",
+        "n8_instructions_within_body": 22,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x60a330",
+      "label": "TaskNameCallbackDispatcher",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 86,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": {
+        "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/callgraph/18060a330.asm",
+        "sha256": "7af2a7b6f53f735f07c62019b6cc6234572f1197f6e3a081f70ef427bde190e9",
+        "n8_instructions_within_body": 86,
+        "missing_n8_addresses": [],
+        "byte_mismatches": [],
+        "same_instruction_set": true
+      }
+    },
+    {
+      "rva": "0x7febc0",
+      "label": "PathEnemyGoalBuilder",
+      "export_directory": "exports-final",
+      "completed": true,
+      "decompiler_diagnostics": "",
+      "ghidra_instructions": 523,
+      "instruction_bytes_match_source": true,
+      "missing_body_bytes": 0,
+      "extra_body_bytes": 0,
+      "n8_comparison": null
+    }
+  ],
+  "decompiled_count": 65,
+  "exported_count": 65,
+  "callsite_count": 1084
+}

@@ -1,0 +1,1 @@
+2026.11.30-11.13 PAUSED by USER order (relayed by n1-opus, "all stop"). n7 stopped after mailing the run182 scorecard (177/180/182) and the frontDrop check result (no frontDrop field in 180/182). No waiters or crons running; no server or match started by me. Holding until USER releases.

@@ -1,0 +1,56 @@
+[
+  {
+    "source": "bot/logs/leash-2026.11.25-23.17.44-server.log",
+    "sourceSHA256": "bf6221918faf4ae7ad219be47922f124d931017e6832fc7ed06c84e44b0874a6",
+    "excerpt": [
+      {
+        "line": 3915,
+        "text": "[2026-11-25 23:18:07.344] [deadworks] [INF] [managed] N5_PROBE {\"kind\":\"ai-state\",\"time\":1.171875,\"data\":{\"previous\":false,\"requested\":false,\"result\":true,\"observed\":false,\"fixture\":\"six owned leashing bots\"}}"
+      },
+      {
+        "line": 3923,
+        "text": "[2026-11-25 23:18:07.365] [deadworks] [INF] [managed] N5_PROBE {\"kind\":\"leash-fixture-created\",\"time\":1.171875,\"data\":{\"handle\":3793455819,\"team\":2,\"intendedTeam\":2,\"lane\":1,\"Faction\":\"Hidden King / Amber\",\"persona\":\"leash-cautious\",\"personaResource\":\"MetaBot.Persona.leash-cautious\",\"hero\":\"Infernus\",\"assigned\":true,\"observedBotLane\":1,\"controllerLane\":1,\"ready\":false,\"nativeBirthPoint\":{\"x\":-1344,\"y\":-9984,\"z\":1230.73},\"spawn\":{\"x\":-1344,\"y\":-9983.81,\"z\":1220.1675},\"walkGoal\":{\"x\":-8167.92,\"y\":-2384.31,\"z\":259.25},\"mapSourceLine\":248948,\"setup\":\"initial native creation only; no relocation, health, currency, item or ability writes; shared input owner on both teams\"}}"
+      },
+      {
+        "line": 4019,
+        "text": "[2026-11-25 23:18:07.653] [deadworks] [INF] [managed] N5_PROBE {\"kind\":\"lane-assignment-ready\",\"time\":1.359375,\"data\":{\"handle\":3793455819,\"lane\":1,\"result\":true,\"observedBotLane\":1,\"controllerLane\":1}}"
+      },
+      {
+        "line": 4032,
+        "text": "[2026-11-25 23:18:07.885] [deadworks] [INF] [managed] N5_PROBE {\"kind\":\"lane-assignment-ready\",\"time\":1.390625,\"data\":{\"handle\":2384464590,\"lane\":4,\"result\":true,\"observedBotLane\":4,\"controllerLane\":4}}"
+      },
+      {
+        "line": 4043,
+        "text": "[2026-11-25 23:18:07.919] [deadworks] [INF] [managed] N5_PROBE {\"kind\":\"lane-assignment-ready\",\"time\":1.484375,\"data\":{\"handle\":3243084497,\"lane\":6,\"result\":true,\"observedBotLane\":6,\"controllerLane\":6}}"
+      }
+    ],
+    "scope": "historical instrumented log observation; source/build identity and context limit interpretation, not independently validated native combat"
+  },
+  {
+    "source": "bot/logs/run02-server.log",
+    "sourceSHA256": "6064dee2c08a8b29ade2a286ad7592c71e3bf582095ca62ea4afe667db025563",
+    "excerpt": [
+      {
+        "line": 3736,
+        "text": "[2026-11-24 21:12:53.605] [deadworks] [INF] [managed] N5_PROBE {\"kind\":\"added\",\"time\":1.203125,\"data\":{\"handle\":2598931150,\"mode\":\"brain\",\"start\":{\"x\":-3087.7708,\"y\":-3824,\"z\":67.24981},\"goal\":{\"x\":-3380.5396,\"y\":-4162.786,\"z\":67.24981}}}"
+      },
+      {
+        "line": 3774,
+        "text": "[2026-11-24 21:12:53.842] [deadworks] [INF] [managed] N5_PROBE {\"kind\":\"move-request\",\"time\":1.46875,\"data\":{\"handle\":2598931150,\"mode\":\"brain\"}}"
+      },
+      {
+        "line": 3824,
+        "text": "[2026-11-24 21:12:54.555] [deadworks] [INF] [managed] N5_PROBE {\"kind\":\"sample\",\"time\":2.203125,\"data\":{\"handle\":2598931150,\"mode\":\"brain\",\"position\":{\"x\":-3238.9375,\"y\":-3998.9688,\"z\":64.03125},\"distance\":216.55861,\"moved\":231.24837,\"Health\":830,\"commands\":48,\"applied\":47}}"
+      },
+      {
+        "line": 3891,
+        "text": "[2026-11-24 21:12:55.557] [deadworks] [INF] [managed] N5_PROBE {\"kind\":\"sample\",\"time\":3.203125,\"data\":{\"handle\":2598931150,\"mode\":\"brain\",\"position\":{\"x\":-3429.0312,\"y\":-4218.8125,\"z\":64.03125},\"distance\":74.16709,\"moved\":521.8678,\"Health\":830,\"commands\":112,\"applied\":75}}"
+      },
+      {
+        "line": 3958,
+        "text": "[2026-11-24 21:12:56.555] [deadworks] [INF] [managed] N5_PROBE {\"kind\":\"sample\",\"time\":4.203125,\"data\":{\"handle\":2598931150,\"mode\":\"brain\",\"position\":{\"x\":-3429.2812,\"y\":-4219.0938,\"z\":64.03125},\"distance\":74.54301,\"moved\":522.244,\"Health\":830,\"commands\":176,\"applied\":75}}"
+      }
+    ],
+    "scope": "historical instrumented log observation; source/build identity and context limit interpretation, not independently validated native combat"
+  }
+]

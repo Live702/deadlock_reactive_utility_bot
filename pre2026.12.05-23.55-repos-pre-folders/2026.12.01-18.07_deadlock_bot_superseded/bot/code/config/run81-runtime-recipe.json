@@ -1,0 +1,60 @@
+{
+  "schema": "n6-conditional-outcome-package-v1",
+  "run": 81,
+  "status": "PREPARED_BUILD_ONLY_NOT_LAUNCHED",
+  "launchAuthorized": false,
+  "base": "fa55c152fc54facb9d17a39d525ced5fe37aec5d",
+  "component": "609f8adb1435c5ded655c54af732bf5a4c732126",
+  "role": "post-landing",
+  "experiment": "m1-6v6",
+  "outcomeCapSeconds": 3000,
+  "durationSeconds": 3000,
+  "gate": {
+    "seconds": 3000
+  },
+  "frameEnvelope": {
+    "seconds": 3000
+  },
+  "hostTimescale": 2,
+  "watched": false,
+  "outcomeDemo": true,
+  "fixture": {
+    "actors": 12,
+    "teams": [
+      2,
+      3
+    ],
+    "lanes": [
+      1,
+      4,
+      6
+    ],
+    "perTeamLane": 2
+  },
+  "executors": {
+    "2": "valve",
+    "3": "valve"
+  },
+  "target": {
+    "preferredBuild": 6880,
+    "preferredArm": "config/run81-6880-additional-environment.json",
+    "condition": "n8 compatibility diff and n4 map confirmation clean per n2 10.10.20; n5 staged runtime/guards ready",
+    "fallbackBuild": 6877,
+    "fallbackArm": "config/run81-additional-environment.json",
+    "selectorOwner": "n2/n5; record actual selected build and matching TOWER_TRADE_GAME_BUILD",
+    "compatibilityClaim": "6880 NOT YET VERIFIED by this package; no launch on an assumed clean diff"
+  },
+  "runeBlacklist": {
+    "N5_PHASE_RUNE": "0",
+    "N5_RUNE_APPROACH": "0",
+    "N5_RUNE_COLLECTION_FIX": "0",
+    "N5_RUNE_PLATFORM_ACCESS": "0",
+    "N5_RUNE_TRUE_HOLD": "0"
+  },
+  "endingSupport": "1",
+  "retreatStructureSafe": "1",
+  "sourceDefaultEndingSupport": 0,
+  "zipline": "inherited run80 arm subject to existing n2/n5 stop rule",
+  "runtimeBinding": "existing n5 guarded runtime plan/no-rehash fixed-server-only swap; fresh paths/releases; no new launcher",
+  "first6880Observation": "existing run74 first60s checklist per n2 10.10.20, not a new n6 gate"
+}

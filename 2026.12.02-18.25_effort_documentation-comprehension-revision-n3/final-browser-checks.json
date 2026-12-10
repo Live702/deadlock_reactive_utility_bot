@@ -1,0 +1,222 @@
+[
+  {
+    "id": "D00",
+    "path": "D00_00_README.md",
+    "heading": "D00_Deadlock bot: developer handover",
+    "contents": false,
+    "gutter_first_line": 1,
+    "expected_first_line": 1,
+    "images": 0,
+    "metadata_closed": false
+  },
+  {
+    "id": "D01",
+    "path": "D01_2026-12-02-00-25_helper_ch01-goal-and-reactive-utility.md",
+    "heading": "D01_The goal: from the FAB meta to a reactive utility bot",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 2,
+    "metadata_closed": true
+  },
+  {
+    "id": "D02",
+    "path": "D02_2026-12-02-00-38_helper_ch02-what-the-utility-brain-did.md",
+    "heading": "D02_What the reactive utility brain achieved",
+    "contents": true,
+    "gutter_first_line": 18,
+    "expected_first_line": 18,
+    "images": 1,
+    "metadata_closed": true
+  },
+  {
+    "id": "D03",
+    "path": "D03_2026-12-02-00-25_helper_ch03a-homebrew-pathing-and-movement.md",
+    "heading": "D03_Our own movement: what worked, what remained weak",
+    "contents": true,
+    "gutter_first_line": 18,
+    "expected_first_line": 18,
+    "images": 1,
+    "metadata_closed": true
+  },
+  {
+    "id": "D04",
+    "path": "D04_2026-12-02-00-25_helper_ch03b-homebrew-pathing-and-movement-run-history.md",
+    "heading": "D04_Movement runs and evidence",
+    "contents": true,
+    "gutter_first_line": 19,
+    "expected_first_line": 19,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D05",
+    "path": "D05_2026-12-02-00-25_helper_ch05-homebrew-aim.md",
+    "heading": "D05_Our own aim: what it achieved and why Valve's aim is used",
+    "contents": true,
+    "gutter_first_line": 18,
+    "expected_first_line": 18,
+    "images": 1,
+    "metadata_closed": true
+  },
+  {
+    "id": "D06",
+    "path": "D06_2026-12-02-00-25_helper_ch06-why-valve-code.md",
+    "heading": "D06_Why reuse Valve's execution code?",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D07",
+    "path": "D07_2026-12-02-00-30_helper_ch06-exposed-api-layer.md",
+    "heading": "D07_How our code reaches the game",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 2,
+    "metadata_closed": true
+  },
+  {
+    "id": "D08",
+    "path": "D08_2026-12-02-00-25_helper_ch08-what-the-decompilation-gave-us.md",
+    "heading": "D08_What reverse engineering gave us",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 1,
+    "metadata_closed": true
+  },
+  {
+    "id": "D09",
+    "path": "D09_2026-12-01-18-24_helper_handover-state.md",
+    "heading": "D09_Handover state",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D10",
+    "path": "D10_2026-12-01-18-24_helper_run-ledger.md",
+    "heading": "D10_Run ledger",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D141",
+    "path": ".super/reference/D141_fab-reading-guide.md",
+    "heading": "D141_FAB: a reading guide",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D142",
+    "path": ".super/reference/D142_fab-1-1-spec.md",
+    "heading": "D142_FAB 1.1",
+    "contents": true,
+    "gutter_first_line": 21,
+    "expected_first_line": 21,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D143",
+    "path": ".super/reference/D143_documentation-tone-guide.md",
+    "heading": "D143_Technical documentation: comprehension, substance and evidence",
+    "contents": true,
+    "gutter_first_line": 18,
+    "expected_first_line": 18,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D150",
+    "path": ".super/reference/D150_prior-tone-guide.md",
+    "heading": "D150_Technical documentation tone guide",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D144",
+    "path": ".super/reference/D144_diagrams.md",
+    "heading": "D144_Diagrams: decisions, execution and evidence",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 6,
+    "metadata_closed": true
+  },
+  {
+    "id": "D145",
+    "path": ".super/reference/D145_alphalisk-and-handover.md",
+    "heading": "D145_Alphalisk and the handover's organization",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D146",
+    "path": ".super/reference/D146_reactive-utility-equations.md",
+    "heading": "D146_How utility scores become bot decisions",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D147",
+    "path": ".super/reference/D147_runs-and-learnings.md",
+    "heading": "D147_Runs and learnings",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D148",
+    "path": ".super/reference/D148_aim-evidence.md",
+    "heading": "D148_Aim evidence reference",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D149",
+    "path": ".super/reference/D149_llm-quick-start.md",
+    "heading": "D149_Coding-assistant quick start",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 0,
+    "metadata_closed": true
+  },
+  {
+    "id": "D151",
+    "path": ".super/reference/D151_reading-with-other-project-reader.md",
+    "heading": "D151_Reading the documentation with {other-project} Reader",
+    "contents": true,
+    "gutter_first_line": 17,
+    "expected_first_line": 17,
+    "images": 0,
+    "metadata_closed": true
+  }
+]

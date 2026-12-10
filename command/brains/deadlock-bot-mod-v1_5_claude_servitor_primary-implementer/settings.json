@@ -1,0 +1,8 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "matcher": "startup|clear|compact",
+        "hooks": [ { "type": "command", "command": "bash command/scripts/brains-sessionstart.sh" } ] }
+    ]
+  }
+}

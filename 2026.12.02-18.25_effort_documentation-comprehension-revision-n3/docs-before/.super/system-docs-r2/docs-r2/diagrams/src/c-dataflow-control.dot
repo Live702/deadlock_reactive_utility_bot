@@ -1,0 +1,41 @@
+digraph df_control {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, label="Data flow in the run-183 configuration (N5_REPLICA_CONTROL=1, native aim on, team 2 on the Delegation executor, team 3 unowned Valve bots).\nEllipses = our processes, cylinders = in-memory stores, red boxes = Valve native, blue = Deadworks API, grey = evidence files.", labelloc=t, nodesep=0.3, ranksep=0.55];
+  node [fontname="Helvetica", fontsize=9, style=filled];
+  edge [fontname="Helvetica", fontsize=8, arrowhead=vee];
+
+  GAME [shape=box, label="Game state\n(entities, pawns, troopers,\nstructures, navmesh)", fillcolor="#fde2e2"];
+  BRAIN [shape=box, label="Valve bot brain (team 2 and 3)\nschedule, task, navigator goal,\nenemy, memory; runs every think", fillcolor="#fde2e2"];
+  USERCMD [shape=box, label="Bot usercmd\n(axes, view, buttons)\nwritten by Valve", fillcolor="#fde2e2"];
+  DW [shape=box, label="Deadworks API\nentity wrappers, Schema.*,\nTrace, Nav, Bots, ConVar", fillcolor="#dbe8fb"];
+
+  OBS [shape=ellipse, label="NativeBrainObserver.Observe\n(per owned or reference bot, per frame)", fillcolor="#c9eac9"];
+  THINK [shape=ellipse, label="ValveHostedThink.Think\n(replica ladder, director, stand point)", fillcolor="#dbe8fb"];
+  SEL [shape=ellipse, label="ReplicaControl.Select\n(ValveScheduler.Tick + ValveControlPlan)", fillcolor="#ffe3b3"];
+  ENEMY [shape=ellipse, label="ReplicaControl.StepEnemy\n(ReplicaEnemyState)", fillcolor="#ffe3b3"];
+  PLAN [shape=ellipse, label="LeashingNativeController.Plan\n(persona utility, ~5 Hz per actor)\noutput overridden for team 2", fillcolor="#ffe3b3"];
+  APPLY [shape=ellipse, label="ApplyNativeAim\n(per actor, per game frame)", fillcolor="#ffe3b3"];
+  DELEG [shape=ellipse, label="ApplyDelegatedMovement\n(GoalDelegationAdapter.Update)", fillcolor="#ffe3b3"];
+  CMDHOOK [shape=ellipse, label="ApplyNativeInput\n(OnProcessUsercmds)\nobserve only", fillcolor="#ffe3b3"];
+
+  ORD [shape=cylinder, label="ReplicaControl.State\nOrder, Scheduler, Enemy,\nArrived/Refused, tallies", fillcolor="#fff4d6"];
+  ACT [shape=cylinder, label="LeashingNativeController.Actor\nScene, Belief, Options,\nPort.Command, Delegation", fillcolor="#fff4d6"];
+  PREV [shape=cylinder, label="observer t-1 stores\n_cPrev, _retentionPrev,\n_listsPrev", fillcolor="#fff4d6"];
+  LOGS [shape=folder, label="evidence files\ndiagnostics.log (N5_* rows)\nleash-trace.jsonl, frame-costs,\nsnapshots, perception-audit", fillcolor="#eeeeee"];
+
+  GAME -> DW; BRAIN -> DW [label="schedule, task,\nenemy (bindings)"];
+  BRAIN -> OBS [label="raw fields via\nMarshal.Read* offsets", color="#b03030", fontcolor="#b03030"];
+  DW -> OBS [label="pawn, troopers,\nheroes, traces"];
+  OBS -> PREV; PREV -> OBS;
+  OBS -> THINK [label="ValveShadowObservation\nValveHostInputs"]; THINK -> SEL [label="shadow facts,\nhosted goal"];
+  OBS -> ENEMY [label="census + own LOS"]; ENEMY -> ORD;
+  SEL -> ORD [label="ValveControlOrder"]; OBS -> ORD [label="Tally"];
+  DW -> PLAN [label="PolicyPerception.Capture"]; PLAN -> ACT;
+  ACT -> APPLY [label="Port.Command (persona)"]; ORD -> APPLY [label="TryOrder: Move goal,\nHold/Yield, enemy"];
+  APPLY -> BRAIN [label="SetEnemy (only when replica\nenemy differs from Valve's)", style=bold];
+  APPLY -> DELEG [label="LeashCommand rewritten by\nReplicaControl.Command"];
+  DELEG -> BRAIN [label="MoveTo(goal) / Stop()", style=bold];
+  DELEG -> ORD [label="NoteArrived / NoteRefused"];
+  BRAIN -> USERCMD [label="Valve writes axes,\nview, Attack, abilities"];
+  USERCMD -> CMDHOOK [label="read only"]; CMDHOOK -> BRAIN [label="SetEnemy again\n(command phase)", style=bold];
+  OBS -> LOGS; SEL -> LOGS; PLAN -> LOGS; DELEG -> LOGS; CMDHOOK -> LOGS;
+}

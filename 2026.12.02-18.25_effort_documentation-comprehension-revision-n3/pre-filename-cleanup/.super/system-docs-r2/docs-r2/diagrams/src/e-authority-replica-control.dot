@@ -1,0 +1,28 @@
+// Authority diagram, mode 4: REPLICA_CONTROL (N5_REPLICA_CONTROL=1 with N5_VALVE_REPLICA=1, N7_VALVE_PICK_LOS=1,
+// N5_LEASHING_SLICE=1, N5_LEASH_NATIVE_AIM=1). Team 2 on Delegation, team 3 native reference. Runs 168-183 (seated).
+// Source: FirstBot/ReplicaControl.cs:4-9,255-273; FirstBot/LeashingNativeController.NativeAim.cs:66-73,116-118;
+// FirstBot/LeashingNativeController.Delegation.cs:17-106.
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.3, ranksep=0.8, labelloc=t,
+         label="Mode 4: REPLICA_CONTROL. The replica picks schedule, goal and enemy for team 2; Valve's brain keeps pathing, view, aim, fire, casts and buys."];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a5568"];
+  subgraph cluster_ours { label="Our plugin (team 2 only)"; style="rounded,dashed"; color="#718096";
+    rep  [label="Replica scheduler + ladder\n(ValveScheduler, ValveControlPlan)\n-> Move | Hold | Yield"];
+    ren  [label="ReplicaEnemyState\n(own LOS probe, own memory)"];
+    del  [label="Delegation executor\n(GoalDelegationAdapter)"];
+    off  [label="Disabled under CONTROL:\npersona emergencies, utility cancels,\nour buys (REPLICA_DISABLE_BUY),\nour abilities (REPLICA_DISABLE_ABILITIES)", fillcolor="#eeeeee"];
+  }
+  subgraph cluster_valve { label="Valve native bot (AI ON for all 12 bots)"; style="rounded,filled"; fillcolor="#fff7e6"; color="#b7791f";
+    nav  [label="Navigator / movement executor\n(path, axes, jump, traversal)", fillcolor="#fde8c8"];
+    vs   [label="Valve schedule ladder\n(runs on Hold / Yield,\nand ends FORCED_GO)", fillcolor="#fde8c8"];
+    aim  [label="View, aim, fire, reload", fillcolor="#fde8c8"];
+    nat  [label="Ability casts, item purchases\n(not stopped by REPLICA_DISABLE_*)", fillcolor="#fde8c8"];
+    t3   [label="Team 3: unowned native bots\n(Valve reference)", fillcolor="#fde8c8"];
+  }
+  rep -> del [label="Move: goal point"];
+  rep -> vs  [label="Hold / Yield: no request\n(release to Valve)", style=dashed];
+  del -> nav [label="brain.MoveTo(goal)"];
+  ren -> aim [label="brain.SetEnemy(pick)\nnull -> Valve picks"];
+  vs -> nav;
+}

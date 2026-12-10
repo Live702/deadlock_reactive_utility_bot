@@ -1,0 +1,4 @@
+site	kind	target	instruction
+1807aa988	direct-call	1805f9270	CALL 0x1805f9270
+1807aa9d2	direct-call	180615e90	CALL 0x180615e90
+1807aa9e7	outgoing-jump	180614100	JMP 0x180614100

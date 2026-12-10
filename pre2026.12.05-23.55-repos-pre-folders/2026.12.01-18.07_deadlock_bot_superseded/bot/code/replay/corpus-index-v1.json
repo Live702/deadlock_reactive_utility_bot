@@ -1,0 +1,2258 @@
+{
+  "schema": "native-bot-corpus-v1",
+  "runs": {
+    "43": {
+      "prefix": "bakeoff-a36-6871-retry-2026.11.26-16.18.48",
+      "sourceCommit": "615372da55a403ebb0676d55a68e5b82d7ce6457",
+      "pluginSHA256": "f0097ef66947852ea7c74d425a9473760558151e32df6d899d88fa7c1939ce2a",
+      "hostSHA256": "0e3e2e23756c19e476561935f8ebd30f8c8651c7396b042a553b3592c165809d",
+      "gameBuild": 6871,
+      "files": [
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-dns-allowed-names.json",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-evidence-completions.jsonl",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-evidence-completions.jsonl.diagnostics.log",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-frame-costs.jsonl",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-guard-immediately-before-launch-output.log",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-guard-immediately-before-launch.json",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-guard-output.log",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-guard.json",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-leash-trace.jsonl",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-live-after.json",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-live-before.json",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-manifest.json",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-native-effective-environment.json",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-native-plan.json",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-perception-audit.jsonl",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-server.log",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-sme/observations.jsonl",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-snapshots.jsonl",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-socket-list.json",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-sockets.jsonl",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-steam.inf",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-timing-receipts.jsonl",
+        "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-valve-prefix-response.json"
+      ],
+      "effectiveN5": {
+        "N5_028_TROOPER": "0",
+        "N5_COLLISION_DIAGNOSTIC": "1",
+        "N5_DELEGATION_HOLD_EXPERIMENT": "0",
+        "N5_EVIDENCE_COMPLETIONS_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-a36-6871-retry-2026.11.26-16.18.48-evidence-completions.jsonl",
+        "N5_FRAME_COST_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-a36-6871-retry-2026.11.26-16.18.48-frame-costs.jsonl",
+        "N5_GUARDIAN_NAV_PROBE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-a36-6871-retry-2026.11.26-16.18.48-guardian-nav-probe.jsonl",
+        "N5_LANE_AUTOSTART": "1",
+        "N5_LANE_DIAGNOSTIC_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-a36-6871-retry-2026.11.26-16.18.48-lane-diagnostic.jsonl",
+        "N5_LANE_EVENT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-a36-6871-retry-2026.11.26-16.18.48-lane-events.jsonl",
+        "N5_LEASHING_SLICE": "1",
+        "N5_LEASH_NATIVE_AIM": "1",
+        "N5_LEASH_RUN_ID": "bakeoff-a36-6871-retry-2026.11.26-16.18.48",
+        "N5_LEASH_TEAM2_EXECUTOR": "delegation",
+        "N5_LEASH_TEAM3_EXECUTOR": "valve",
+        "N5_LEASH_TRACE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-a36-6871-retry-2026.11.26-16.18.48-leash-trace.jsonl",
+        "N5_LEASH_TWELVE": "0",
+        "N5_POLICY_AUDIT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-a36-6871-retry-2026.11.26-16.18.48-perception-audit.jsonl",
+        "N5_PROBE_AUTOSTART": "1",
+        "N5_PROBE_LONG_ROUTE": "0",
+        "N5_PROTO": "0",
+        "N5_RETREAT_LEG_SNAP": "0",
+        "N5_RUN_SECONDS": "480",
+        "N5_SNAPSHOT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-a36-6871-retry-2026.11.26-16.18.48-snapshots.jsonl",
+        "N5_TRADE_EXPOSURE_DISCOUNT": "0",
+        "N5_TWELVE_BIRTHS_APPROVED": "0",
+        "N5_TWELVE_VALIDATE_ONLY": "0"
+      },
+      "profiles": [
+        {
+          "path": "config/personas/leash-aggressive.json",
+          "sha256": "d14c823b2530c91b8cd25d076638bfb6e80e4e5c28d1a9966515e5ba48c2885c"
+        },
+        {
+          "path": "config/personas/leash-cautious.json",
+          "sha256": "8280102d2f71ecd4aa3956485e2809e37c3a8213b2d5872391d5f277ceab950b"
+        }
+      ],
+      "fixture": {
+        "actors": 6,
+        "hero": "Infernus",
+        "teams": [
+          2,
+          3
+        ],
+        "lanes": [
+          1,
+          4,
+          6
+        ],
+        "source": "FirstBot/Decision/Fixtures/LeashingFixture.cs",
+        "spawn": "USER-approved lane placement; base exit deferred",
+        "executors": {
+          "2": "delegation",
+          "3": "valve"
+        }
+      },
+      "configSHA256": {
+        "config/approved-ground-fixture.json": "106ce33c4ea13eb69d7de54261cf917d24682fd5f757e1b0b83259ca434bc3d3",
+        "config/classifier-acceptance-pins.json": "cf7eefb602979bc5f642d201ad9d95682cfeb4c1527e8fb145c18291c113e0a3",
+        "config/classifier-ground-reference-v3.json": "1574d1cbda9d9d5a1ef7d3a4dbc810ee22a25180571713f9045833433e6270e5",
+        "config/classifier-ground-reference.json": "fd1126092ddbcc89974b3358e7224f00c262413434b552eede3ae4eeba752222",
+        "config/decision-trace-schema-v1.json": "dade99e5f0edeca2c6a4b09e2b8f102e4103dfd9e8e8844fbbbaf40831f48c5c",
+        "config/hero-engagement-weights.json": "62b5940b609d13c565ee690c2cead4a90d7567503167cf3dbac868623c9af507",
+        "config/lane-movement-proposal.json": "d6a74aec1f0dd1e488056f17e9e295f544a101ed7dd4157fea6eeb61cbb76b5c",
+        "config/lane-selected.json": "7a64327c9cf26b34922427358cc6936393638e471e0a0e9b8e644697651b0193",
+        "config/lane-trajectories.json": "7586ab74988ab1c2c9a5f19d75bb63409b0b8cd38a1bac37ddbf424772a9ca7e",
+        "config/native-prices.json": "df07d7eb810cb2666070b1121f8db19f6515269b68f6a4ea6a0354fb82db5d2a",
+        "config/personas/leash-aggressive.json": "d14c823b2530c91b8cd25d076638bfb6e80e4e5c28d1a9966515e5ba48c2885c",
+        "config/personas/leash-cautious.json": "8280102d2f71ecd4aa3956485e2809e37c3a8213b2d5872391d5f277ceab950b",
+        "config/run8-observation-envelopes.json": "a9b46c20b9a9a1964887dfc513df9f0770d37843257def26a098a93beb5d9c37",
+        "config/travel-reference-inputs.json": "4ca6fa2bd6ceddd29fced08d661c001960bc81a28b1447f805a93de820fa68c4"
+      },
+      "runtimeIdentity": "as-recorded-in-manifest-and-native-plan",
+      "sourceArchive": "pins/run43/source.tar",
+      "sourceTree": "5c927bce1f55950738510ba8111e719a0195ce69",
+      "exactPlugin": {
+        "status": "PINNED",
+        "path": "pins/run43/FirstBot.dll"
+      }
+    },
+    "44": {
+      "prefix": "bakeoff-b41-6871-2026.11.26-16.19.36",
+      "sourceCommit": "ec55d3c7084e0069e520de485cf68775bc93a1c7",
+      "pluginSHA256": "2d235cb254c5c19c61d8ff7565c070cdf35136ec08c0138b637718d286915ed4",
+      "hostSHA256": "0e3e2e23756c19e476561935f8ebd30f8c8651c7396b042a553b3592c165809d",
+      "gameBuild": 6871,
+      "files": [
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-dns-allowed-names.json",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-evidence-completions.jsonl",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-evidence-completions.jsonl.diagnostics.log",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-frame-costs.jsonl",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-guard-immediately-before-launch-output.log",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-guard-immediately-before-launch.json",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-guard-output.log",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-guard.json",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-leash-trace.jsonl",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-live-after.json",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-live-before.json",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-manifest.json",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-native-effective-environment.json",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-native-plan.json",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-perception-audit.jsonl",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-server.log",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-sme/observations.jsonl",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-snapshots.jsonl",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-socket-list.json",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-sockets.jsonl",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-steam.inf",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-timing-receipts.jsonl",
+        "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-valve-prefix-response.json"
+      ],
+      "effectiveN5": {
+        "N5_028_TROOPER": "0",
+        "N5_COLLISION_DIAGNOSTIC": "1",
+        "N5_DELEGATION_HOLD_EXPERIMENT": "0",
+        "N5_EVIDENCE_COMPLETIONS_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-b41-6871-2026.11.26-16.19.36-evidence-completions.jsonl",
+        "N5_FRAME_COST_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-b41-6871-2026.11.26-16.19.36-frame-costs.jsonl",
+        "N5_GUARDIAN_NAV_PROBE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-b41-6871-2026.11.26-16.19.36-guardian-nav-probe.jsonl",
+        "N5_LANE_AUTOSTART": "1",
+        "N5_LANE_DIAGNOSTIC_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-b41-6871-2026.11.26-16.19.36-lane-diagnostic.jsonl",
+        "N5_LANE_EVENT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-b41-6871-2026.11.26-16.19.36-lane-events.jsonl",
+        "N5_LEASHING_SLICE": "1",
+        "N5_LEASH_NATIVE_AIM": "1",
+        "N5_LEASH_RUN_ID": "bakeoff-b41-6871-2026.11.26-16.19.36",
+        "N5_LEASH_TEAM2_EXECUTOR": "delegation",
+        "N5_LEASH_TEAM3_EXECUTOR": "valve",
+        "N5_LEASH_TRACE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-b41-6871-2026.11.26-16.19.36-leash-trace.jsonl",
+        "N5_LEASH_TWELVE": "0",
+        "N5_POLICY_AUDIT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-b41-6871-2026.11.26-16.19.36-perception-audit.jsonl",
+        "N5_PROBE_AUTOSTART": "1",
+        "N5_PROBE_LONG_ROUTE": "0",
+        "N5_PROTO": "0",
+        "N5_RETREAT_LEG_SNAP": "1",
+        "N5_RUN_SECONDS": "480",
+        "N5_SNAPSHOT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-b41-6871-2026.11.26-16.19.36-snapshots.jsonl",
+        "N5_TRADE_EXPOSURE_DISCOUNT": "0",
+        "N5_TWELVE_BIRTHS_APPROVED": "0",
+        "N5_TWELVE_VALIDATE_ONLY": "0"
+      },
+      "profiles": [
+        {
+          "path": "config/personas/leash-aggressive.json",
+          "sha256": "d14c823b2530c91b8cd25d076638bfb6e80e4e5c28d1a9966515e5ba48c2885c"
+        },
+        {
+          "path": "config/personas/leash-cautious.json",
+          "sha256": "8280102d2f71ecd4aa3956485e2809e37c3a8213b2d5872391d5f277ceab950b"
+        }
+      ],
+      "fixture": {
+        "actors": 6,
+        "hero": "Infernus",
+        "teams": [
+          2,
+          3
+        ],
+        "lanes": [
+          1,
+          4,
+          6
+        ],
+        "source": "FirstBot/Decision/Fixtures/LeashingFixture.cs",
+        "spawn": "USER-approved lane placement; base exit deferred",
+        "executors": {
+          "2": "delegation",
+          "3": "valve"
+        }
+      },
+      "configSHA256": {
+        "config/approved-ground-fixture.json": "106ce33c4ea13eb69d7de54261cf917d24682fd5f757e1b0b83259ca434bc3d3",
+        "config/classifier-acceptance-pins.json": "cf7eefb602979bc5f642d201ad9d95682cfeb4c1527e8fb145c18291c113e0a3",
+        "config/classifier-ground-reference-v3.json": "1574d1cbda9d9d5a1ef7d3a4dbc810ee22a25180571713f9045833433e6270e5",
+        "config/classifier-ground-reference.json": "fd1126092ddbcc89974b3358e7224f00c262413434b552eede3ae4eeba752222",
+        "config/decision-trace-schema-v1.json": "dade99e5f0edeca2c6a4b09e2b8f102e4103dfd9e8e8844fbbbaf40831f48c5c",
+        "config/hero-engagement-weights.json": "62b5940b609d13c565ee690c2cead4a90d7567503167cf3dbac868623c9af507",
+        "config/lane-movement-proposal.json": "d6a74aec1f0dd1e488056f17e9e295f544a101ed7dd4157fea6eeb61cbb76b5c",
+        "config/lane-selected.json": "7a64327c9cf26b34922427358cc6936393638e471e0a0e9b8e644697651b0193",
+        "config/lane-trajectories.json": "7586ab74988ab1c2c9a5f19d75bb63409b0b8cd38a1bac37ddbf424772a9ca7e",
+        "config/native-prices.json": "df07d7eb810cb2666070b1121f8db19f6515269b68f6a4ea6a0354fb82db5d2a",
+        "config/personas/leash-aggressive.json": "d14c823b2530c91b8cd25d076638bfb6e80e4e5c28d1a9966515e5ba48c2885c",
+        "config/personas/leash-cautious.json": "8280102d2f71ecd4aa3956485e2809e37c3a8213b2d5872391d5f277ceab950b",
+        "config/run8-observation-envelopes.json": "a9b46c20b9a9a1964887dfc513df9f0770d37843257def26a098a93beb5d9c37",
+        "config/travel-reference-inputs.json": "4ca6fa2bd6ceddd29fced08d661c001960bc81a28b1447f805a93de820fa68c4"
+      },
+      "runtimeIdentity": "as-recorded-in-manifest-and-native-plan",
+      "sourceArchive": "pins/run44/source.tar",
+      "sourceTree": "0e64de911d7a9f6dce9f2add923134cf1200c364",
+      "exactPlugin": {
+        "status": "PINNED",
+        "path": "pins/run44/FirstBot.dll"
+      }
+    },
+    "45": {
+      "prefix": "bakeoff-c42-6871-2026.11.26-16.19.36",
+      "sourceCommit": "891a4300fb03241b5187695ff144a208d0c992d0",
+      "pluginSHA256": "6ffe44e971371549ec6fc973acae0e310f0851ddd6295376068c47685b564cf3",
+      "hostSHA256": "0e3e2e23756c19e476561935f8ebd30f8c8651c7396b042a553b3592c165809d",
+      "gameBuild": 6871,
+      "files": [
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-dns-allowed-names.json",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-evidence-completions.jsonl",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-evidence-completions.jsonl.diagnostics.log",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-frame-costs.jsonl",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-guard-immediately-before-launch-output.log",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-guard-immediately-before-launch.json",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-guard-output.log",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-guard.json",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-leash-trace.jsonl",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-live-after.json",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-live-before.json",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-manifest.json",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-native-effective-environment.json",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-native-plan.json",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-perception-audit.jsonl",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-server.log",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-sme/observations.jsonl",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-snapshots.jsonl",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-socket-list.json",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-sockets.jsonl",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-steam.inf",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-timing-receipts.jsonl",
+        "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-valve-prefix-response.json"
+      ],
+      "effectiveN5": {
+        "N5_028_TROOPER": "0",
+        "N5_COLLISION_DIAGNOSTIC": "1",
+        "N5_DELEGATION_HOLD_EXPERIMENT": "0",
+        "N5_EVIDENCE_COMPLETIONS_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-c42-6871-2026.11.26-16.19.36-evidence-completions.jsonl",
+        "N5_FRAME_COST_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-c42-6871-2026.11.26-16.19.36-frame-costs.jsonl",
+        "N5_GUARDIAN_NAV_PROBE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-c42-6871-2026.11.26-16.19.36-guardian-nav-probe.jsonl",
+        "N5_LANE_AUTOSTART": "1",
+        "N5_LANE_DIAGNOSTIC_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-c42-6871-2026.11.26-16.19.36-lane-diagnostic.jsonl",
+        "N5_LANE_EVENT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-c42-6871-2026.11.26-16.19.36-lane-events.jsonl",
+        "N5_LEASHING_SLICE": "1",
+        "N5_LEASH_NATIVE_AIM": "1",
+        "N5_LEASH_RUN_ID": "bakeoff-c42-6871-2026.11.26-16.19.36",
+        "N5_LEASH_TEAM2_EXECUTOR": "delegation",
+        "N5_LEASH_TEAM3_EXECUTOR": "valve",
+        "N5_LEASH_TRACE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-c42-6871-2026.11.26-16.19.36-leash-trace.jsonl",
+        "N5_LEASH_TWELVE": "0",
+        "N5_POLICY_AUDIT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-c42-6871-2026.11.26-16.19.36-perception-audit.jsonl",
+        "N5_PROBE_AUTOSTART": "1",
+        "N5_PROBE_LONG_ROUTE": "0",
+        "N5_PROTO": "0",
+        "N5_RETREAT_LEG_SNAP": "0",
+        "N5_RUN_SECONDS": "480",
+        "N5_SNAPSHOT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-c42-6871-2026.11.26-16.19.36-snapshots.jsonl",
+        "N5_TRADE_EXPOSURE_DISCOUNT": "1",
+        "N5_TWELVE_BIRTHS_APPROVED": "0",
+        "N5_TWELVE_VALIDATE_ONLY": "0"
+      },
+      "profiles": [
+        {
+          "path": "config/personas/leash-aggressive.json",
+          "sha256": "d14c823b2530c91b8cd25d076638bfb6e80e4e5c28d1a9966515e5ba48c2885c"
+        },
+        {
+          "path": "config/personas/leash-cautious.json",
+          "sha256": "8280102d2f71ecd4aa3956485e2809e37c3a8213b2d5872391d5f277ceab950b"
+        }
+      ],
+      "fixture": {
+        "actors": 6,
+        "hero": "Infernus",
+        "teams": [
+          2,
+          3
+        ],
+        "lanes": [
+          1,
+          4,
+          6
+        ],
+        "source": "FirstBot/Decision/Fixtures/LeashingFixture.cs",
+        "spawn": "USER-approved lane placement; base exit deferred",
+        "executors": {
+          "2": "delegation",
+          "3": "valve"
+        }
+      },
+      "configSHA256": {
+        "config/approved-ground-fixture.json": "106ce33c4ea13eb69d7de54261cf917d24682fd5f757e1b0b83259ca434bc3d3",
+        "config/classifier-acceptance-pins.json": "cf7eefb602979bc5f642d201ad9d95682cfeb4c1527e8fb145c18291c113e0a3",
+        "config/classifier-ground-reference-v3.json": "1574d1cbda9d9d5a1ef7d3a4dbc810ee22a25180571713f9045833433e6270e5",
+        "config/classifier-ground-reference.json": "fd1126092ddbcc89974b3358e7224f00c262413434b552eede3ae4eeba752222",
+        "config/decision-trace-schema-v1.json": "dade99e5f0edeca2c6a4b09e2b8f102e4103dfd9e8e8844fbbbaf40831f48c5c",
+        "config/hero-engagement-weights.json": "62b5940b609d13c565ee690c2cead4a90d7567503167cf3dbac868623c9af507",
+        "config/lane-movement-proposal.json": "d6a74aec1f0dd1e488056f17e9e295f544a101ed7dd4157fea6eeb61cbb76b5c",
+        "config/lane-selected.json": "7a64327c9cf26b34922427358cc6936393638e471e0a0e9b8e644697651b0193",
+        "config/lane-trajectories.json": "7586ab74988ab1c2c9a5f19d75bb63409b0b8cd38a1bac37ddbf424772a9ca7e",
+        "config/native-prices.json": "df07d7eb810cb2666070b1121f8db19f6515269b68f6a4ea6a0354fb82db5d2a",
+        "config/personas/leash-aggressive.json": "d14c823b2530c91b8cd25d076638bfb6e80e4e5c28d1a9966515e5ba48c2885c",
+        "config/personas/leash-cautious.json": "8280102d2f71ecd4aa3956485e2809e37c3a8213b2d5872391d5f277ceab950b",
+        "config/run8-observation-envelopes.json": "a9b46c20b9a9a1964887dfc513df9f0770d37843257def26a098a93beb5d9c37",
+        "config/travel-reference-inputs.json": "4ca6fa2bd6ceddd29fced08d661c001960bc81a28b1447f805a93de820fa68c4"
+      },
+      "runtimeIdentity": "as-recorded-in-manifest-and-native-plan",
+      "sourceArchive": "pins/run45/source.tar",
+      "sourceTree": "812dd791c3e170b5b9a5896853fbefb07270c6d4",
+      "exactPlugin": {
+        "status": "PINNED",
+        "path": "pins/run45/FirstBot.dll"
+      }
+    },
+    "46": {
+      "prefix": "bakeoff-e-tower-wave-6871-2026.11.26-16.47.03",
+      "sourceCommit": "d4a8a6a1433ddc611520e1c22cd25c9c1f0aafed",
+      "pluginSHA256": "b6de0b338d05d403b97888078f9c7ab975a00797c383d7847a2a008bb0529dca",
+      "hostSHA256": "0e3e2e23756c19e476561935f8ebd30f8c8651c7396b042a553b3592c165809d",
+      "gameBuild": 6871,
+      "files": [
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-bakeoff-report-v1.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-dns-allowed-names.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-evidence-completions.jsonl",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-evidence-completions.jsonl.diagnostics.log",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-frame-costs.jsonl",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guard-immediately-before-launch-output.log",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guard-immediately-before-launch.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guard-output.log",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guard.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-hero-damage-v1.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-jank-final-v1.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-leash-trace.jsonl",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-live-after.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-live-before.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-manifest.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-native-effective-environment.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-native-plan.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-perception-audit.jsonl",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-server.log",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-sme/observations.jsonl",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-snapshots.jsonl",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-socket-list.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-sockets.jsonl",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-steam.inf",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-target-mix-v1.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-timing-receipts.jsonl",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-tower-wave-guardian-vs-native-c.json",
+        "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-valve-prefix-response.json"
+      ],
+      "effectiveN5": {
+        "N5_028_TROOPER": "0",
+        "N5_COLLISION_DIAGNOSTIC": "1",
+        "N5_DELEGATION_HOLD_EXPERIMENT": "0",
+        "N5_EVIDENCE_COMPLETIONS_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-evidence-completions.jsonl",
+        "N5_FRAME_COST_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-frame-costs.jsonl",
+        "N5_GUARDIAN_NAV_PROBE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guardian-nav-probe.jsonl",
+        "N5_LANE_AUTOSTART": "1",
+        "N5_LANE_DIAGNOSTIC_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-lane-diagnostic.jsonl",
+        "N5_LANE_EVENT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-lane-events.jsonl",
+        "N5_LEASHING_SLICE": "1",
+        "N5_LEASH_NATIVE_AIM": "1",
+        "N5_LEASH_RUN_ID": "bakeoff-e-tower-wave-6871-2026.11.26-16.47.03",
+        "N5_LEASH_TEAM2_EXECUTOR": "delegation",
+        "N5_LEASH_TEAM3_EXECUTOR": "valve",
+        "N5_LEASH_TRACE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-leash-trace.jsonl",
+        "N5_LEASH_TWELVE": "0",
+        "N5_POLICY_AUDIT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-perception-audit.jsonl",
+        "N5_PROBE_AUTOSTART": "1",
+        "N5_PROBE_LONG_ROUTE": "0",
+        "N5_PROTO": "0",
+        "N5_RETREAT_LEG_SNAP": "0",
+        "N5_RUN_SECONDS": "480",
+        "N5_SNAPSHOT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-snapshots.jsonl",
+        "N5_TOWER_WAVE_PRESSURE": "1",
+        "N5_TRADE_EXPOSURE_DISCOUNT": "0",
+        "N5_TWELVE_BIRTHS_APPROVED": "0",
+        "N5_TWELVE_VALIDATE_ONLY": "0"
+      },
+      "profiles": [
+        {
+          "path": "config/personas/leash-aggressive.json",
+          "sha256": "d14c823b2530c91b8cd25d076638bfb6e80e4e5c28d1a9966515e5ba48c2885c"
+        },
+        {
+          "path": "config/personas/leash-cautious.json",
+          "sha256": "8280102d2f71ecd4aa3956485e2809e37c3a8213b2d5872391d5f277ceab950b"
+        }
+      ],
+      "fixture": {
+        "actors": 6,
+        "hero": "Infernus",
+        "teams": [
+          2,
+          3
+        ],
+        "lanes": [
+          1,
+          4,
+          6
+        ],
+        "source": "FirstBot/Decision/Fixtures/LeashingFixture.cs",
+        "spawn": "USER-approved lane placement; base exit deferred",
+        "executors": {
+          "2": "delegation",
+          "3": "valve"
+        }
+      },
+      "configSHA256": {
+        "config/approved-ground-fixture.json": "106ce33c4ea13eb69d7de54261cf917d24682fd5f757e1b0b83259ca434bc3d3",
+        "config/classifier-acceptance-pins.json": "cf7eefb602979bc5f642d201ad9d95682cfeb4c1527e8fb145c18291c113e0a3",
+        "config/classifier-ground-reference-v3.json": "1574d1cbda9d9d5a1ef7d3a4dbc810ee22a25180571713f9045833433e6270e5",
+        "config/classifier-ground-reference.json": "fd1126092ddbcc89974b3358e7224f00c262413434b552eede3ae4eeba752222",
+        "config/decision-trace-schema-v1.json": "dade99e5f0edeca2c6a4b09e2b8f102e4103dfd9e8e8844fbbbaf40831f48c5c",
+        "config/hero-engagement-weights.json": "62b5940b609d13c565ee690c2cead4a90d7567503167cf3dbac868623c9af507",
+        "config/lane-movement-proposal.json": "d6a74aec1f0dd1e488056f17e9e295f544a101ed7dd4157fea6eeb61cbb76b5c",
+        "config/lane-selected.json": "7a64327c9cf26b34922427358cc6936393638e471e0a0e9b8e644697651b0193",
+        "config/lane-trajectories.json": "7586ab74988ab1c2c9a5f19d75bb63409b0b8cd38a1bac37ddbf424772a9ca7e",
+        "config/native-prices.json": "df07d7eb810cb2666070b1121f8db19f6515269b68f6a4ea6a0354fb82db5d2a",
+        "config/personas/leash-aggressive.json": "d14c823b2530c91b8cd25d076638bfb6e80e4e5c28d1a9966515e5ba48c2885c",
+        "config/personas/leash-cautious.json": "8280102d2f71ecd4aa3956485e2809e37c3a8213b2d5872391d5f277ceab950b",
+        "config/run8-observation-envelopes.json": "a9b46c20b9a9a1964887dfc513df9f0770d37843257def26a098a93beb5d9c37",
+        "config/travel-reference-inputs.json": "4ca6fa2bd6ceddd29fced08d661c001960bc81a28b1447f805a93de820fa68c4"
+      },
+      "runtimeIdentity": "as-recorded-in-manifest-and-native-plan",
+      "sourceArchive": "pins/run46/source.tar",
+      "sourceTree": "cd1abd149c731c7a67b4a09c1081a321b4119583",
+      "exactPlugin": {
+        "status": "PINNED",
+        "path": "pins/run46/FirstBot.dll"
+      }
+    },
+    "47": {
+      "prefix": "run47-6871-2026.11.26-17.03.31",
+      "sourceCommit": "824f8acac01f904244e1225344e3c6595f6689ca",
+      "pluginSHA256": "ea5ff88fc095c458e3dc0f97590ec95df56e585fd7b82bc7d52ca75331e7182f",
+      "hostSHA256": "0e3e2e23756c19e476561935f8ebd30f8c8651c7396b042a553b3592c165809d",
+      "gameBuild": 6871,
+      "files": [
+        "raw/run47/run47-6871-2026.11.26-17.03.31-dns-allowed-names.json",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-evidence-completions.jsonl",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-frame-costs.jsonl",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-guard-immediately-before-launch-output.log",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-guard-immediately-before-launch.json",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-guard-output.log",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-guard.json",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-leash-trace.jsonl",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-live-after.json",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-live-before.json",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-manifest.json",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-native-effective-environment.json",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-native-plan.json",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-perception-audit.jsonl",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-server.log",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-sme/observations.jsonl",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-snapshots.jsonl",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-socket-list.json",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-sockets.jsonl",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-steam.inf",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-timing-receipts.jsonl",
+        "raw/run47/run47-6871-2026.11.26-17.03.31-valve-prefix-response.json"
+      ],
+      "effectiveN5": {
+        "N5_028_TROOPER": "0",
+        "N5_COLLISION_DIAGNOSTIC": "1",
+        "N5_DELEGATION_HOLD_EXPERIMENT": "0",
+        "N5_EVIDENCE_COMPLETIONS_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run47-6871-2026.11.26-17.03.31-evidence-completions.jsonl",
+        "N5_FRAME_COST_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run47-6871-2026.11.26-17.03.31-frame-costs.jsonl",
+        "N5_GUARDIAN_NAV_PROBE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run47-6871-2026.11.26-17.03.31-guardian-nav-probe.jsonl",
+        "N5_LANE_AUTOSTART": "1",
+        "N5_LANE_DIAGNOSTIC_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run47-6871-2026.11.26-17.03.31-lane-diagnostic.jsonl",
+        "N5_LANE_EVENT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run47-6871-2026.11.26-17.03.31-lane-events.jsonl",
+        "N5_LEASHING_SLICE": "1",
+        "N5_LEASH_NATIVE_AIM": "1",
+        "N5_LEASH_RUN_ID": "run47-6871-2026.11.26-17.03.31",
+        "N5_LEASH_TEAM2_EXECUTOR": "ours",
+        "N5_LEASH_TEAM3_EXECUTOR": "valve",
+        "N5_LEASH_TRACE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run47-6871-2026.11.26-17.03.31-leash-trace.jsonl",
+        "N5_LEASH_TWELVE": "0",
+        "N5_POLICY_AUDIT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run47-6871-2026.11.26-17.03.31-perception-audit.jsonl",
+        "N5_PROBE_AUTOSTART": "1",
+        "N5_PROBE_LONG_ROUTE": "0",
+        "N5_PROTO": "0",
+        "N5_RETREAT_LEG_SNAP": "0",
+        "N5_RUN_SECONDS": "480",
+        "N5_SNAPSHOT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run47-6871-2026.11.26-17.03.31-snapshots.jsonl",
+        "N5_TOWER_WAVE_PRESSURE": "0",
+        "N5_TRADE_EXPOSURE_DISCOUNT": "0",
+        "N5_TWELVE_BIRTHS_APPROVED": "0",
+        "N5_TWELVE_VALIDATE_ONLY": "0"
+      },
+      "profiles": [
+        {
+          "path": "config/personas/leash-aggressive.json",
+          "sha256": "c53b816aaec59d2febafdac1a2c4a3785acd846122fd2c6a3cdc6cb947621cd5"
+        },
+        {
+          "path": "config/personas/leash-cautious.json",
+          "sha256": "f144a32e8f08d5e34941d13040775c4ea9fd00676949a08b1159848ab5e068f6"
+        }
+      ],
+      "fixture": {
+        "actors": 6,
+        "hero": "Infernus",
+        "teams": [
+          2,
+          3
+        ],
+        "lanes": [
+          1,
+          4,
+          6
+        ],
+        "source": "FirstBot/Decision/Fixtures/LeashingFixture.cs",
+        "spawn": "USER-approved lane placement; base exit deferred",
+        "executors": {
+          "2": "ours",
+          "3": "valve"
+        }
+      },
+      "configSHA256": {
+        "config/approved-ground-fixture.json": "106ce33c4ea13eb69d7de54261cf917d24682fd5f757e1b0b83259ca434bc3d3",
+        "config/classifier-acceptance-pins.json": "cf7eefb602979bc5f642d201ad9d95682cfeb4c1527e8fb145c18291c113e0a3",
+        "config/classifier-ground-reference-v3.json": "1574d1cbda9d9d5a1ef7d3a4dbc810ee22a25180571713f9045833433e6270e5",
+        "config/classifier-ground-reference.json": "fd1126092ddbcc89974b3358e7224f00c262413434b552eede3ae4eeba752222",
+        "config/decision-trace-schema-v1.json": "f96ba3309bbed411ae6b17af4f4c6ce47e2a5bbb4608f34e1ed9898ca80bb4ef",
+        "config/hero-engagement-weights.json": "62b5940b609d13c565ee690c2cead4a90d7567503167cf3dbac868623c9af507",
+        "config/lane-movement-proposal.json": "d6a74aec1f0dd1e488056f17e9e295f544a101ed7dd4157fea6eeb61cbb76b5c",
+        "config/lane-selected.json": "7a64327c9cf26b34922427358cc6936393638e471e0a0e9b8e644697651b0193",
+        "config/lane-trajectories.json": "7586ab74988ab1c2c9a5f19d75bb63409b0b8cd38a1bac37ddbf424772a9ca7e",
+        "config/native-prices.json": "df07d7eb810cb2666070b1121f8db19f6515269b68f6a4ea6a0354fb82db5d2a",
+        "config/personas/leash-aggressive.json": "c53b816aaec59d2febafdac1a2c4a3785acd846122fd2c6a3cdc6cb947621cd5",
+        "config/personas/leash-cautious.json": "f144a32e8f08d5e34941d13040775c4ea9fd00676949a08b1159848ab5e068f6",
+        "config/travel-reference-inputs.json": "4ca6fa2bd6ceddd29fced08d661c001960bc81a28b1447f805a93de820fa68c4"
+      },
+      "runtimeIdentity": "as-recorded-in-manifest-and-native-plan",
+      "sourceArchive": "pins/run47/source.tar",
+      "sourceTree": "1d0d707d8bc7e375ceb2ed8e96c125ff9ba1949c",
+      "exactPlugin": {
+        "status": "PINNED",
+        "path": "pins/run47/FirstBot.dll"
+      }
+    },
+    "48": {
+      "prefix": "run48-6871-2026.11.26-17.13.01",
+      "sourceCommit": "60e202b4b50530f11f8c5b5b2752ce10ac657417",
+      "pluginSHA256": "054aacecff0861d5215901c3b18e190ade3678449b11aabadaf585952ee5557f",
+      "hostSHA256": "0e3e2e23756c19e476561935f8ebd30f8c8651c7396b042a553b3592c165809d",
+      "gameBuild": 6871,
+      "files": [
+        "raw/run48/run48-6871-2026.11.26-17.13.01-bakeoff-report-v1.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-dns-allowed-names.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-evidence-completions.jsonl",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-evidence-completions.jsonl.diagnostics.log",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-frame-costs.jsonl",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-guard-immediately-before-launch-output.log",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-guard-immediately-before-launch.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-guard-output.log",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-guard.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-hero-damage-v1.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-jank-final-v1.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-leash-trace.jsonl",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-live-after.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-live-before.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-manifest.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-native-effective-environment.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-native-plan.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-perception-audit.jsonl",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-ready-persona-name-proof.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-server.log",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-sme/observations.jsonl",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-snapshots.jsonl",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-socket-list.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-sockets.jsonl",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-steam.inf",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-target-mix-v1.json",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-timing-receipts.jsonl",
+        "raw/run48/run48-6871-2026.11.26-17.13.01-valve-prefix-response.json"
+      ],
+      "effectiveN5": {
+        "N5_028_TROOPER": "0",
+        "N5_COLLISION_DIAGNOSTIC": "1",
+        "N5_DELEGATION_HOLD_EXPERIMENT": "0",
+        "N5_EVIDENCE_COMPLETIONS_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run48-6871-2026.11.26-17.13.01-evidence-completions.jsonl",
+        "N5_FRAME_COST_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run48-6871-2026.11.26-17.13.01-frame-costs.jsonl",
+        "N5_GUARDIAN_NAV_PROBE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run48-6871-2026.11.26-17.13.01-guardian-nav-probe.jsonl",
+        "N5_LANE_AUTOSTART": "1",
+        "N5_LANE_DIAGNOSTIC_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run48-6871-2026.11.26-17.13.01-lane-diagnostic.jsonl",
+        "N5_LANE_EVENT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run48-6871-2026.11.26-17.13.01-lane-events.jsonl",
+        "N5_LEASHING_SLICE": "1",
+        "N5_LEASH_NATIVE_AIM": "1",
+        "N5_LEASH_RUN_ID": "run48-6871-2026.11.26-17.13.01",
+        "N5_LEASH_TEAM2_EXECUTOR": "ours",
+        "N5_LEASH_TEAM2_PERSONA": "leash-aggressive",
+        "N5_LEASH_TEAM3_EXECUTOR": "valve",
+        "N5_LEASH_TEAM3_PERSONA": "leash-cautious",
+        "N5_LEASH_TRACE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run48-6871-2026.11.26-17.13.01-leash-trace.jsonl",
+        "N5_LEASH_TWELVE": "0",
+        "N5_POLICY_AUDIT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run48-6871-2026.11.26-17.13.01-perception-audit.jsonl",
+        "N5_PROBE_AUTOSTART": "1",
+        "N5_PROBE_LONG_ROUTE": "0",
+        "N5_PROTO": "0",
+        "N5_RETREAT_LEG_SNAP": "0",
+        "N5_RUN_SECONDS": "480",
+        "N5_SNAPSHOT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6871\\logs\\run48-6871-2026.11.26-17.13.01-snapshots.jsonl",
+        "N5_TOWER_WAVE_PRESSURE": "0",
+        "N5_TRADE_EXPOSURE_DISCOUNT": "0",
+        "N5_TWELVE_BIRTHS_APPROVED": "0",
+        "N5_TWELVE_VALIDATE_ONLY": "0"
+      },
+      "profiles": [
+        {
+          "path": "config/personas/leash-aggressive.json",
+          "sha256": "d14c823b2530c91b8cd25d076638bfb6e80e4e5c28d1a9966515e5ba48c2885c"
+        },
+        {
+          "path": "config/personas/leash-cautious.json",
+          "sha256": "8280102d2f71ecd4aa3956485e2809e37c3a8213b2d5872391d5f277ceab950b"
+        }
+      ],
+      "fixture": {
+        "actors": 6,
+        "hero": "Infernus",
+        "teams": [
+          2,
+          3
+        ],
+        "lanes": [
+          1,
+          4,
+          6
+        ],
+        "source": "FirstBot/Decision/Fixtures/LeashingFixture.cs",
+        "spawn": "USER-approved lane placement; base exit deferred",
+        "executors": {
+          "2": "ours",
+          "3": "valve"
+        }
+      },
+      "configSHA256": {
+        "config/approved-ground-fixture.json": "106ce33c4ea13eb69d7de54261cf917d24682fd5f757e1b0b83259ca434bc3d3",
+        "config/classifier-acceptance-pins.json": "cf7eefb602979bc5f642d201ad9d95682cfeb4c1527e8fb145c18291c113e0a3",
+        "config/classifier-ground-reference-v3.json": "1574d1cbda9d9d5a1ef7d3a4dbc810ee22a25180571713f9045833433e6270e5",
+        "config/classifier-ground-reference.json": "fd1126092ddbcc89974b3358e7224f00c262413434b552eede3ae4eeba752222",
+        "config/decision-trace-schema-v1.json": "dade99e5f0edeca2c6a4b09e2b8f102e4103dfd9e8e8844fbbbaf40831f48c5c",
+        "config/hero-engagement-weights.json": "62b5940b609d13c565ee690c2cead4a90d7567503167cf3dbac868623c9af507",
+        "config/lane-movement-proposal.json": "d6a74aec1f0dd1e488056f17e9e295f544a101ed7dd4157fea6eeb61cbb76b5c",
+        "config/lane-selected.json": "7a64327c9cf26b34922427358cc6936393638e471e0a0e9b8e644697651b0193",
+        "config/lane-trajectories.json": "7586ab74988ab1c2c9a5f19d75bb63409b0b8cd38a1bac37ddbf424772a9ca7e",
+        "config/native-prices.json": "df07d7eb810cb2666070b1121f8db19f6515269b68f6a4ea6a0354fb82db5d2a",
+        "config/personas/leash-aggressive.json": "d14c823b2530c91b8cd25d076638bfb6e80e4e5c28d1a9966515e5ba48c2885c",
+        "config/personas/leash-cautious.json": "8280102d2f71ecd4aa3956485e2809e37c3a8213b2d5872391d5f277ceab950b",
+        "config/run8-observation-envelopes.json": "a9b46c20b9a9a1964887dfc513df9f0770d37843257def26a098a93beb5d9c37",
+        "config/travel-reference-inputs.json": "4ca6fa2bd6ceddd29fced08d661c001960bc81a28b1447f805a93de820fa68c4"
+      },
+      "runtimeIdentity": "as-recorded-in-manifest-and-native-plan",
+      "sourceArchive": "pins/run48/source.tar",
+      "sourceTree": "c072602591d3589902c94b45950b8763d35ddcd5",
+      "exactPlugin": {
+        "status": "PINNED",
+        "path": "pins/run48/FirstBot.dll"
+      }
+    }
+  },
+  "files": {
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-dns-allowed-names.json": {
+      "bytes": 151,
+      "sha256": "8b946f405d93908e0d4a6815a5a2d5f543ac2141581f56cf7cfb907f9beb30a8",
+      "sourceMtimeNs": 1795738733477766200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-dns-allowed-names.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-evidence-completions.jsonl": {
+      "bytes": 189225524,
+      "sha256": "1ff09bf6963b850f14c94910e0532b6410fb1496c5021069d6451bac16cc9bfa",
+      "sourceMtimeNs": 1795739231807227100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-evidence-completions.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-evidence-completions.jsonl.diagnostics.log": {
+      "bytes": 107490063,
+      "sha256": "e11125613608371b9fae1989e653ccb3b0ea2e4fdf063b0540cf720409c10f87",
+      "sourceMtimeNs": 1795739231790667800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-evidence-completions.jsonl.diagnostics.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-frame-costs.jsonl": {
+      "bytes": 241336084,
+      "sha256": "2a768a9bbab66872994466f95c1bcf8e88a30048295b1f6db530156591f4433f",
+      "sourceMtimeNs": 1795739231750299500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-frame-costs.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-guard-immediately-before-launch-output.log": {
+      "bytes": 62,
+      "sha256": "a7da0344d0ac38c4babd87176938d4880fd9123633eed9b6ad683f4a325d2bda",
+      "sourceMtimeNs": 1795738742185831000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-guard-immediately-before-launch-output.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-guard-immediately-before-launch.json": {
+      "bytes": 1486,
+      "sha256": "0e67cb2e2e81dfd89a8d4ec54a1cd807ec215a8204abda8f7f5ab0eaca3889c9",
+      "sourceMtimeNs": 1795738742143158900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-guard-immediately-before-launch.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-guard-output.log": {
+      "bytes": 62,
+      "sha256": "a7da0344d0ac38c4babd87176938d4880fd9123633eed9b6ad683f4a325d2bda",
+      "sourceMtimeNs": 1795738732838371000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-guard-output.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-guard.json": {
+      "bytes": 1486,
+      "sha256": "0465f8bce79323f584290717e490cb3a128f26847a46d686d293ab4e3317b9d1",
+      "sourceMtimeNs": 1795738732793347800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-guard.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-leash-trace.jsonl": {
+      "bytes": 160832359,
+      "sha256": "be9439032b833d3c08ca5dbd70cd429cc6ac83f42bb836f739dbcc867766861e",
+      "sourceMtimeNs": 1795739231792674800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-leash-trace.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-live-after.json": {
+      "bytes": 885,
+      "sha256": "cc05046273c6d5c79dd6a9728210a208598b5728b11cafb6580d30d998fd5d6b",
+      "sourceMtimeNs": 1795739238377658300,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-live-after.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-live-before.json": {
+      "bytes": 885,
+      "sha256": "cc05046273c6d5c79dd6a9728210a208598b5728b11cafb6580d30d998fd5d6b",
+      "sourceMtimeNs": 1795738733317372300,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-live-before.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-manifest.json": {
+      "bytes": 53100,
+      "sha256": "e23c90cd8dc3b6ec6af3cd4de46b98aca71e124132e351f726acce4bc9d33657",
+      "sourceMtimeNs": 1795739238396905100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-manifest.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-native-effective-environment.json": {
+      "bytes": 3537,
+      "sha256": "85d3af2102f97047bdb25acf9af3921d5f36dd7946d8dfcc2c23d1c15147e2ad",
+      "sourceMtimeNs": 1795738742805844400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-native-effective-environment.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-native-plan.json": {
+      "bytes": 3807,
+      "sha256": "74f09751c2a260f87d42cbec8639eb4162477065c86453f7342d189140a5d729",
+      "sourceMtimeNs": 1795738742243289800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-native-plan.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-perception-audit.jsonl": {
+      "bytes": 4671342,
+      "sha256": "7c2de02a020ae85319328f32c856c2ff200482b890e07b9723b06a69f65acbbf",
+      "sourceMtimeNs": 1795739231752300600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-perception-audit.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-server.log": {
+      "bytes": 2552100,
+      "sha256": "c223d0f674286d0aee56463ec6e85560db4a5318c47fc77aebff57a1cb8e5a20",
+      "sourceMtimeNs": 1795739232620552900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-server.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-sme/observations.jsonl": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMtimeNs": 1795738730575130900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-sme/observations.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-snapshots.jsonl": {
+      "bytes": 13508121,
+      "sha256": "d15d37de45ab1aaf552cdc1d6e94e516c7a5a8501b5d7dc012c3574507e608ef",
+      "sourceMtimeNs": 1795739231629402000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-snapshots.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-socket-list.json": {
+      "bytes": 365730,
+      "sha256": "9a7ace2620228bddde5bb87915081e58567382ad7bbc89f704aaaf9367e907da",
+      "sourceMtimeNs": 1795739238390382000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-socket-list.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-sockets.jsonl": {
+      "bytes": 289817,
+      "sha256": "87fed8a9cd9976878789a1a1c622054819726b4ef7de28f02fce9e7e7ccc883b",
+      "sourceMtimeNs": 1795739233886115100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-sockets.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-steam.inf": {
+      "bytes": 185,
+      "sha256": "5164b5e08833e3f828562210e4848e696262599360f39d12d623594535df0678",
+      "sourceMtimeNs": 1795738733325885600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-steam.inf",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-timing-receipts.jsonl": {
+      "bytes": 241,
+      "sha256": "3963ec0517a539fb642e2cd654dc5b8a7d7409b46a0f6b85dce61d20ad44d19f",
+      "sourceMtimeNs": 1795738756253214200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-timing-receipts.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run43/bakeoff-a36-6871-retry-2026.11.26-16.18.48-valve-prefix-response.json": {
+      "bytes": 9392,
+      "sha256": "e6964bb8d56263568d404e2bf3298d6f9b67d5a6078fb8423dd7f414704529ea",
+      "sourceMtimeNs": 1795738739998100500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-a36-6871-retry-2026.11.26-16.18.48-valve-prefix-response.json",
+      "role": "recorded-evidence"
+    },
+    "pins/run43/source.tar": {
+      "sha256": "1e7cfc6d08015c6ef577fb45560f8df0ffb36ea803071905def3bbc21e07323d",
+      "bytes": 2478080,
+      "role": "pinned-source-and-embedded-config"
+    },
+    "pins/run43/FirstBot.dll": {
+      "bytes": 2390016,
+      "sha256": "f0097ef66947852ea7c74d425a9473760558151e32df6d899d88fa7c1939ce2a",
+      "sourceMtimeNs": 1795729058490479070,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-dns-allowed-names.json": {
+      "bytes": 151,
+      "sha256": "8b946f405d93908e0d4a6815a5a2d5f543ac2141581f56cf7cfb907f9beb30a8",
+      "sourceMtimeNs": 1795739246546578000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-dns-allowed-names.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-evidence-completions.jsonl": {
+      "bytes": 200346856,
+      "sha256": "3b43bd3e3da8e9f9a85b7784cdf5e93ec66d9c3c24c292d2173ee4bed0c7eecf",
+      "sourceMtimeNs": 1795739749975141800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-evidence-completions.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-evidence-completions.jsonl.diagnostics.log": {
+      "bytes": 115821751,
+      "sha256": "21cd0f2e9505869ee9065ed0bb626219768561330a1a59ea8d4f57dd996b41ac",
+      "sourceMtimeNs": 1795739749953295600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-evidence-completions.jsonl.diagnostics.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-frame-costs.jsonl": {
+      "bytes": 214670283,
+      "sha256": "f509eaf2b436693d3c05a90eeefead8cada785c71f01aa5c56e49ae3c0676554",
+      "sourceMtimeNs": 1795739749957516200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-frame-costs.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-guard-immediately-before-launch-output.log": {
+      "bytes": 62,
+      "sha256": "a7da0344d0ac38c4babd87176938d4880fd9123633eed9b6ad683f4a325d2bda",
+      "sourceMtimeNs": 1795739258160061500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-guard-immediately-before-launch-output.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-guard-immediately-before-launch.json": {
+      "bytes": 1783,
+      "sha256": "dbc4d44626733cd3cb18128133fcad961cf7e5f887abe6635a56b1c72e57f4d3",
+      "sourceMtimeNs": 1795739258099662100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-guard-immediately-before-launch.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-guard-output.log": {
+      "bytes": 62,
+      "sha256": "a7da0344d0ac38c4babd87176938d4880fd9123633eed9b6ad683f4a325d2bda",
+      "sourceMtimeNs": 1795739245665576100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-guard-output.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-guard.json": {
+      "bytes": 1783,
+      "sha256": "a92fee503b45904260afb768486732955bd3e3cc21e22179644952f7e5892c2a",
+      "sourceMtimeNs": 1795739245609391100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-guard.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-leash-trace.jsonl": {
+      "bytes": 161971559,
+      "sha256": "c2131bd98ffde2d4b1dbb16eeebbe7299d2b4b070e434dc88439da04e6bfcb88",
+      "sourceMtimeNs": 1795739749955519200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-leash-trace.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-live-after.json": {
+      "bytes": 885,
+      "sha256": "cc05046273c6d5c79dd6a9728210a208598b5728b11cafb6580d30d998fd5d6b",
+      "sourceMtimeNs": 1795739758056804300,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-live-after.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-live-before.json": {
+      "bytes": 885,
+      "sha256": "cc05046273c6d5c79dd6a9728210a208598b5728b11cafb6580d30d998fd5d6b",
+      "sourceMtimeNs": 1795739246409736200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-live-before.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-manifest.json": {
+      "bytes": 58176,
+      "sha256": "14a5c3472b688aa951c4055b443a40e9eed1b85ae8db8b9f4766fe7ba7a0fcf8",
+      "sourceMtimeNs": 1795739758072590500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-manifest.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-native-effective-environment.json": {
+      "bytes": 3483,
+      "sha256": "9ece98ada8e30a8f2d5f16628adc8e49c1f461b45be10b66ff89d2f30d1faf3c",
+      "sourceMtimeNs": 1795739258985986300,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-native-effective-environment.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-native-plan.json": {
+      "bytes": 3753,
+      "sha256": "845bdfa0eb4143d5a8845893737296bca98c2973643bde15ac41b6b9053a4fb6",
+      "sourceMtimeNs": 1795739258228268400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-native-plan.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-perception-audit.jsonl": {
+      "bytes": 4645846,
+      "sha256": "0298375db449c78065e89a46a215131d19dd283cd864cc45c6c24a272e859650",
+      "sourceMtimeNs": 1795739749960516100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-perception-audit.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-server.log": {
+      "bytes": 2562492,
+      "sha256": "1319f1e3cdc14dbf083a20dddd3b142193aa39f00acc5fabc8024c1e27882492",
+      "sourceMtimeNs": 1795739750990218800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-server.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-sme/observations.jsonl": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMtimeNs": 1795739242538324400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-sme/observations.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-snapshots.jsonl": {
+      "bytes": 13392909,
+      "sha256": "1b587c78e09d74e39d2c7a654278b316c0d26167ff8dd9190422648e5463d315",
+      "sourceMtimeNs": 1795739749731625700,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-snapshots.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-socket-list.json": {
+      "bytes": 399600,
+      "sha256": "cd183d84603d01db99f8e81d10c1b0b368dd05248d1a15e818962ac11befc568",
+      "sourceMtimeNs": 1795739758066592100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-socket-list.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-sockets.jsonl": {
+      "bytes": 315054,
+      "sha256": "d653d1b6b37c6c3c4bfdb7bef83b2918f8c6bce95e09ae813050f6bcd0941340",
+      "sourceMtimeNs": 1795739753329723400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-sockets.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-steam.inf": {
+      "bytes": 185,
+      "sha256": "5164b5e08833e3f828562210e4848e696262599360f39d12d623594535df0678",
+      "sourceMtimeNs": 1795739246419385000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-steam.inf",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-timing-receipts.jsonl": {
+      "bytes": 241,
+      "sha256": "532d34c75032150565126aca6a3e91ed3374022b0cb44841ea88666494bbec5e",
+      "sourceMtimeNs": 1795739267322603900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-timing-receipts.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run44/bakeoff-b41-6871-2026.11.26-16.19.36-valve-prefix-response.json": {
+      "bytes": 9392,
+      "sha256": "e97ee1617f00869a7adaa3db901e742465a545fd95c943530a2255f4a9ffdd82",
+      "sourceMtimeNs": 1795739255213916600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-b41-6871-2026.11.26-16.19.36-valve-prefix-response.json",
+      "role": "recorded-evidence"
+    },
+    "pins/run44/source.tar": {
+      "sha256": "ac8b67277bad1c2650fff5295c675e16fe5e599d586593bbd6f659043654b81c",
+      "bytes": 2508800,
+      "role": "pinned-source-and-embedded-config"
+    },
+    "pins/run44/FirstBot.dll": {
+      "bytes": 2407936,
+      "sha256": "2d235cb254c5c19c61d8ff7565c070cdf35136ec08c0138b637718d286915ed4",
+      "sourceMtimeNs": 1795737754567621124,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-dns-allowed-names.json": {
+      "bytes": 151,
+      "sha256": "8b946f405d93908e0d4a6815a5a2d5f543ac2141581f56cf7cfb907f9beb30a8",
+      "sourceMtimeNs": 1795739765080365100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-dns-allowed-names.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-evidence-completions.jsonl": {
+      "bytes": 192710079,
+      "sha256": "5a2b15065be6c03112a83c235ec50010a404aa02187c09b0d5f0f2a0fa62bae6",
+      "sourceMtimeNs": 1795740266718639500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-evidence-completions.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-evidence-completions.jsonl.diagnostics.log": {
+      "bytes": 110264028,
+      "sha256": "4d3eb645dfae36a13e942667809dfba467323565f30d7585eb79e8451d89461d",
+      "sourceMtimeNs": 1795740266696098000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-evidence-completions.jsonl.diagnostics.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-frame-costs.jsonl": {
+      "bytes": 214144704,
+      "sha256": "a3dbe7e7588429ce762872b0aaddd685da1db840adfbe0b46b660de282b67938",
+      "sourceMtimeNs": 1795740266700097600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-frame-costs.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-guard-immediately-before-launch-output.log": {
+      "bytes": 62,
+      "sha256": "a7da0344d0ac38c4babd87176938d4880fd9123633eed9b6ad683f4a325d2bda",
+      "sourceMtimeNs": 1795739776374086000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-guard-immediately-before-launch-output.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-guard-immediately-before-launch.json": {
+      "bytes": 1783,
+      "sha256": "d0ed9ec5672307758a1d40d4c48336b8df6756a753d9882cd59d22eece0a2931",
+      "sourceMtimeNs": 1795739776319030400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-guard-immediately-before-launch.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-guard-output.log": {
+      "bytes": 62,
+      "sha256": "a7da0344d0ac38c4babd87176938d4880fd9123633eed9b6ad683f4a325d2bda",
+      "sourceMtimeNs": 1795739764204993400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-guard-output.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-guard.json": {
+      "bytes": 1783,
+      "sha256": "d82ed5a457a9f210b29ee69c82beb6b70cc28d469d532cdc1a28cbd987b38b96",
+      "sourceMtimeNs": 1795739764146667200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-guard.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-leash-trace.jsonl": {
+      "bytes": 158688718,
+      "sha256": "36902befd241e77ea318b62cb895573a1c8af0e5945cee2830086cf8da963c13",
+      "sourceMtimeNs": 1795740266698097800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-leash-trace.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-live-after.json": {
+      "bytes": 885,
+      "sha256": "cc05046273c6d5c79dd6a9728210a208598b5728b11cafb6580d30d998fd5d6b",
+      "sourceMtimeNs": 1795740273226865400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-live-after.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-live-before.json": {
+      "bytes": 885,
+      "sha256": "cc05046273c6d5c79dd6a9728210a208598b5728b11cafb6580d30d998fd5d6b",
+      "sourceMtimeNs": 1795739764906725900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-live-before.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-manifest.json": {
+      "bytes": 53550,
+      "sha256": "88367e42c97a570c0f5710cdbc77859f2765e5391a35520aa7a8ff544fb37790",
+      "sourceMtimeNs": 1795740273243603300,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-manifest.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-native-effective-environment.json": {
+      "bytes": 3483,
+      "sha256": "01816a5045c1db24b51290b0b29bc3f7fb5d19079ba8b5a32a1d4dc12ae678c1",
+      "sourceMtimeNs": 1795739777140697800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-native-effective-environment.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-native-plan.json": {
+      "bytes": 3753,
+      "sha256": "e2e04ce2af08374d8b65cf3e43980f80761f1515f5e26dc106cf110bc32129ad",
+      "sourceMtimeNs": 1795739776447561600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-native-plan.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-perception-audit.jsonl": {
+      "bytes": 4599339,
+      "sha256": "956221ebc013a62df186f2e171f5e29e4353a65d65660278c884f43b5a945579",
+      "sourceMtimeNs": 1795740266702605300,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-perception-audit.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-server.log": {
+      "bytes": 2660837,
+      "sha256": "d1445be454d82623b96f049dc8a6dd50ea0e1aeb16e519ec58c9c6efea379a09",
+      "sourceMtimeNs": 1795740267644058800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-server.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-sme/observations.jsonl": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMtimeNs": 1795739761321633200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-sme/observations.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-snapshots.jsonl": {
+      "bytes": 13180033,
+      "sha256": "f1082d23d4b26ac765947d6ff5a499d45e2ac06f62fbbe078cef3b6e889397b9",
+      "sourceMtimeNs": 1795740266500965300,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-snapshots.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-socket-list.json": {
+      "bytes": 368606,
+      "sha256": "172387ea0050a1f5475a7966dd23cab7263dbb0d007fecb75f3bf4ad74329410",
+      "sourceMtimeNs": 1795740273237078100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-socket-list.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-sockets.jsonl": {
+      "bytes": 292280,
+      "sha256": "066d9d7d3fc823b7f4711c4962473c81fc88e4e0ca4108b47a6b505d25625524",
+      "sourceMtimeNs": 1795740268851598600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-sockets.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-steam.inf": {
+      "bytes": 185,
+      "sha256": "5164b5e08833e3f828562210e4848e696262599360f39d12d623594535df0678",
+      "sourceMtimeNs": 1795739764917790500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-steam.inf",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-timing-receipts.jsonl": {
+      "bytes": 241,
+      "sha256": "30346548b9c3bf7bb0cd6b889047b6c4dbea08b1082b3ba3708a1d7792b2ae67",
+      "sourceMtimeNs": 1795739784360348500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-timing-receipts.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run45/bakeoff-c42-6871-2026.11.26-16.19.36-valve-prefix-response.json": {
+      "bytes": 9392,
+      "sha256": "f435773dc745939998f85f02a982238e82fa77ff27560e341d3f3cc16f4d82d6",
+      "sourceMtimeNs": 1795739773569244600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-c42-6871-2026.11.26-16.19.36-valve-prefix-response.json",
+      "role": "recorded-evidence"
+    },
+    "pins/run45/source.tar": {
+      "sha256": "25429a241f70cb86ffd8eda4e8297246a5d025c7aef28065de49223192c82038",
+      "bytes": 2498560,
+      "role": "pinned-source-and-embedded-config"
+    },
+    "pins/run45/FirstBot.dll": {
+      "bytes": 2390528,
+      "sha256": "6ffe44e971371549ec6fc973acae0e310f0851ddd6295376068c47685b564cf3",
+      "sourceMtimeNs": 1795737476157052412,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-bakeoff-report-v1.json": {
+      "bytes": 20256,
+      "sha256": "53d4799167c781fcb1fa95ac1da4d477632eca80d4523946a18f747fe8c8dcd2",
+      "sourceMtimeNs": 1795741102047181900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-bakeoff-report-v1.json",
+      "role": "annotation-or-environment"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-dns-allowed-names.json": {
+      "bytes": 151,
+      "sha256": "8b946f405d93908e0d4a6815a5a2d5f543ac2141581f56cf7cfb907f9beb30a8",
+      "sourceMtimeNs": 1795740488910408400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-dns-allowed-names.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-evidence-completions.jsonl": {
+      "bytes": 197185921,
+      "sha256": "caf7c704a818a7b7a5a0cf5ec7e09855074d2619854c3f17a5417b9b9e3b31f6",
+      "sourceMtimeNs": 1795740991410418200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-evidence-completions.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-evidence-completions.jsonl.diagnostics.log": {
+      "bytes": 111287488,
+      "sha256": "a899e00e26c38403d945986816bc5f8aaeee27529613d0d9e532d2f08bbd754a",
+      "sourceMtimeNs": 1795740991391752700,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-evidence-completions.jsonl.diagnostics.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-frame-costs.jsonl": {
+      "bytes": 250993086,
+      "sha256": "8d5fb0c49ba9ecf395d225e3363f948cd29c5a8e8bc5bce3d2ece79bf69740c6",
+      "sourceMtimeNs": 1795740991317606800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-frame-costs.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guard-immediately-before-launch-output.log": {
+      "bytes": 62,
+      "sha256": "a7da0344d0ac38c4babd87176938d4880fd9123633eed9b6ad683f4a325d2bda",
+      "sourceMtimeNs": 1795740500069769600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guard-immediately-before-launch-output.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guard-immediately-before-launch.json": {
+      "bytes": 1783,
+      "sha256": "9d04563c2a291a8f14b21ca162fd3eca202d666b0f41d0c5fdb1fde6f1c6c1ed",
+      "sourceMtimeNs": 1795740500014491600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guard-immediately-before-launch.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guard-output.log": {
+      "bytes": 62,
+      "sha256": "a7da0344d0ac38c4babd87176938d4880fd9123633eed9b6ad683f4a325d2bda",
+      "sourceMtimeNs": 1795740488065926000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guard-output.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guard.json": {
+      "bytes": 1783,
+      "sha256": "0a8e3c59d5a42737267d6165e1e1419c5e9d3bb70466644e91fea6cdcd758341",
+      "sourceMtimeNs": 1795740488004705000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-guard.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-hero-damage-v1.json": {
+      "bytes": 2584,
+      "sha256": "d4daba8dbddd0be3ab66b20bbb694b2b46610a73d49463bda230bab61dad0a24",
+      "sourceMtimeNs": 1795741047447945400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-hero-damage-v1.json",
+      "role": "annotation-or-environment"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-jank-final-v1.json": {
+      "bytes": 4203648,
+      "sha256": "6229cd105f26d0b3041ab42e6d5a3bacd2234c50081ed2100d73e9df86b269d1",
+      "sourceMtimeNs": 1795741036302776400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-jank-final-v1.json",
+      "role": "annotation-or-environment"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-leash-trace.jsonl": {
+      "bytes": 160943588,
+      "sha256": "b025ba1f5125dc0acc10d24d4d7752aae2f01062d75e44e4cde1e9bf86788e17",
+      "sourceMtimeNs": 1795740991393752700,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-leash-trace.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-live-after.json": {
+      "bytes": 885,
+      "sha256": "cc05046273c6d5c79dd6a9728210a208598b5728b11cafb6580d30d998fd5d6b",
+      "sourceMtimeNs": 1795740998294113600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-live-after.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-live-before.json": {
+      "bytes": 885,
+      "sha256": "cc05046273c6d5c79dd6a9728210a208598b5728b11cafb6580d30d998fd5d6b",
+      "sourceMtimeNs": 1795740488749399400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-live-before.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-manifest.json": {
+      "bytes": 53634,
+      "sha256": "4d4a1a86fa547280681a2d1aab5845d19b315dca0285c222f468047e91c4e290",
+      "sourceMtimeNs": 1795740998310206400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-manifest.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-native-effective-environment.json": {
+      "bytes": 3635,
+      "sha256": "e0243e931d750bc3ce4d5a5aa241a331ba794b7feca4b3d563940e5a1a6a313a",
+      "sourceMtimeNs": 1795740500882010000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-native-effective-environment.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-native-plan.json": {
+      "bytes": 3892,
+      "sha256": "579d0f69537795d4780bb4954fdadce1bd23b69c1ad131036166604ea8e4321d",
+      "sourceMtimeNs": 1795740500149568500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-native-plan.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-perception-audit.jsonl": {
+      "bytes": 4671365,
+      "sha256": "b242604d2fc5d818ec1811556b6e357e48ebd45d896beb4e466be69d01d7a2ae",
+      "sourceMtimeNs": 1795740991319609500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-perception-audit.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-server.log": {
+      "bytes": 2542587,
+      "sha256": "f2ead06499c3a49533571eb26c19c584438a0c7ae03076f7f115605ddfd0db8d",
+      "sourceMtimeNs": 1795740992299965900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-server.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-sme/observations.jsonl": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMtimeNs": 1795740485106243800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-sme/observations.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-snapshots.jsonl": {
+      "bytes": 13520722,
+      "sha256": "45d037bfb619f3089645b8e7bf8c308e11fd3404688effc7bdf1281abbdd763a",
+      "sourceMtimeNs": 1795740991202916800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-snapshots.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-socket-list.json": {
+      "bytes": 374633,
+      "sha256": "c701b0578b3dad61f3eab4df8fc197eaf26224b20be5700d2a542caac6e8cc35",
+      "sourceMtimeNs": 1795740998303631600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-socket-list.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-sockets.jsonl": {
+      "bytes": 297141,
+      "sha256": "9db0575ae6b2ef0d7aafc1d6ba1b69cc639144492da52f6c23910b0c7af75a4e",
+      "sourceMtimeNs": 1795740993941135200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-sockets.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-steam.inf": {
+      "bytes": 185,
+      "sha256": "5164b5e08833e3f828562210e4848e696262599360f39d12d623594535df0678",
+      "sourceMtimeNs": 1795740488760446800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-steam.inf",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-target-mix-v1.json": {
+      "bytes": 1242,
+      "sha256": "6b18f51819747300175c53bd5c3872e350d32cbd62647a3096a654790c9512a0",
+      "sourceMtimeNs": 1795741064196753200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-target-mix-v1.json",
+      "role": "annotation-or-environment"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-timing-receipts.jsonl": {
+      "bytes": 241,
+      "sha256": "19eb9ce2e684a165f8af707f03f0d06f0b3875f91f719572ba9ec779fe33e735",
+      "sourceMtimeNs": 1795740508332124600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-timing-receipts.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-tower-wave-guardian-vs-native-c.json": {
+      "bytes": 2648,
+      "sha256": "279afcb067d4b9b231cc43c73906290ed15cf95d08c03b751055a548f5caea75",
+      "sourceMtimeNs": 1795741006868188900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-tower-wave-guardian-vs-native-c.json",
+      "role": "annotation-or-environment"
+    },
+    "raw/run46/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-valve-prefix-response.json": {
+      "bytes": 9392,
+      "sha256": "28c7be5299dd6979bcf12d848e5917782db4a9ec56fe46f4b1226efaced41ecc",
+      "sourceMtimeNs": 1795740497215011800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-valve-prefix-response.json",
+      "role": "recorded-evidence"
+    },
+    "pins/run46/source.tar": {
+      "sha256": "add5a1be893edbaa1ba715c512d951580ac3654520a13be5263a3fc0d192760b",
+      "bytes": 2498560,
+      "role": "pinned-source-and-embedded-config"
+    },
+    "pins/run46/FirstBot.dll": {
+      "bytes": 2401792,
+      "sha256": "b6de0b338d05d403b97888078f9c7ab975a00797c383d7847a2a008bb0529dca",
+      "sourceMtimeNs": 1795739877702344348,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-dns-allowed-names.json": {
+      "bytes": 151,
+      "sha256": "8b946f405d93908e0d4a6815a5a2d5f543ac2141581f56cf7cfb907f9beb30a8",
+      "sourceMtimeNs": 1795741473057015200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-dns-allowed-names.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-evidence-completions.jsonl": {
+      "bytes": 5967911,
+      "sha256": "9f8b6aa01f29c42535765887ec7910c9f9cd354d772e6f7c905a108be32d8423",
+      "sourceMtimeNs": 1795741999598966500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-evidence-completions.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-frame-costs.jsonl": {
+      "bytes": 263517538,
+      "sha256": "f8bc90ef82668faa406bc1157c557959188be6b5e0d85410742b9cbd60703b4e",
+      "sourceMtimeNs": 1795741999582924900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-frame-costs.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-guard-immediately-before-launch-output.log": {
+      "bytes": 62,
+      "sha256": "a7da0344d0ac38c4babd87176938d4880fd9123633eed9b6ad683f4a325d2bda",
+      "sourceMtimeNs": 1795741482285283200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-guard-immediately-before-launch-output.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-guard-immediately-before-launch.json": {
+      "bytes": 1783,
+      "sha256": "3aff48f940e0df038c80abae6af8b14215a0b9719de2fe051af8c256f49e9ddf",
+      "sourceMtimeNs": 1795741482228301000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-guard-immediately-before-launch.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-guard-output.log": {
+      "bytes": 62,
+      "sha256": "a7da0344d0ac38c4babd87176938d4880fd9123633eed9b6ad683f4a325d2bda",
+      "sourceMtimeNs": 1795741472442188700,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-guard-output.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-guard.json": {
+      "bytes": 1783,
+      "sha256": "3479405730de9631170d38525416002dec008dc2bd204900fa03a61639f6f2c9",
+      "sourceMtimeNs": 1795741472397071000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-guard.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-leash-trace.jsonl": {
+      "bytes": 103253047,
+      "sha256": "baaed194a74e74b107f40a7225ea567469a7662586ab435ddb7aaf1e22c7a093",
+      "sourceMtimeNs": 1795741999573895200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-leash-trace.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-live-after.json": {
+      "bytes": 885,
+      "sha256": "cc05046273c6d5c79dd6a9728210a208598b5728b11cafb6580d30d998fd5d6b",
+      "sourceMtimeNs": 1795742005484384200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-live-after.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-live-before.json": {
+      "bytes": 885,
+      "sha256": "cc05046273c6d5c79dd6a9728210a208598b5728b11cafb6580d30d998fd5d6b",
+      "sourceMtimeNs": 1795741472929808200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-live-before.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-manifest.json": {
+      "bytes": 52270,
+      "sha256": "a5e3ddbcf9dea1bec7af0e9b1569e631ad5aceecf38be58b3fa89f758696f2f8",
+      "sourceMtimeNs": 1795742005500905400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-manifest.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-native-effective-environment.json": {
+      "bytes": 3494,
+      "sha256": "a043b4481427aa31a73a9709848521c0514e2bc15807f62edda259fafa06a6b3",
+      "sourceMtimeNs": 1795741482970508300,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-native-effective-environment.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-native-plan.json": {
+      "bytes": 3751,
+      "sha256": "55f9c4bbeffe40a9274e225705a54e8241f1fc8b31cde5b3232dc610543df26b",
+      "sourceMtimeNs": 1795741482354960700,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-native-plan.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-perception-audit.jsonl": {
+      "bytes": 4354887,
+      "sha256": "28035f967c1cbcb0e0590a36c88c83506982efe0829064f25189a563b2920b45",
+      "sourceMtimeNs": 1795741999584931200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-perception-audit.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-server.log": {
+      "bytes": 270077578,
+      "sha256": "3786e9be64fe7268497423604c7cbac95425ff4f0347a210c4cef9e2d2f65d5c",
+      "sourceMtimeNs": 1795742000495171300,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-server.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-sme/observations.jsonl": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMtimeNs": 1795741469261742200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-sme/observations.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-snapshots.jsonl": {
+      "bytes": 13896394,
+      "sha256": "bd14b20ec2dfffdcc38903112d3d7271d2b21d22019f9135245eaf12c3c19bb8",
+      "sourceMtimeNs": 1795741999360435400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-snapshots.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-socket-list.json": {
+      "bytes": 402519,
+      "sha256": "5c010c53ba86c0f0184f6ef0c28b7ca6eebbf6ef53a3a2991ff064e6d878b17a",
+      "sourceMtimeNs": 1795742005494899700,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-socket-list.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-sockets.jsonl": {
+      "bytes": 319220,
+      "sha256": "44f592525bb0281fed8671e3d431de643545fcdc3b2227f7596d0f32a20d0708",
+      "sourceMtimeNs": 1795742001210768600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-sockets.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-steam.inf": {
+      "bytes": 185,
+      "sha256": "5164b5e08833e3f828562210e4848e696262599360f39d12d623594535df0678",
+      "sourceMtimeNs": 1795741472937870500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-steam.inf",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-timing-receipts.jsonl": {
+      "bytes": 253256,
+      "sha256": "50e9d2299dcb3846c300307bfb07718f399996f8a598939e3eefaa5da111a5e9",
+      "sourceMtimeNs": 1795741999609529400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-timing-receipts.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run47/run47-6871-2026.11.26-17.03.31-valve-prefix-response.json": {
+      "bytes": 9392,
+      "sha256": "1cc1018936fa2c42e4c95a6b77ac1dca314e669c30ae2060237e6543707dfd7d",
+      "sourceMtimeNs": 1795741479910127200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run47-6871-2026.11.26-17.03.31-valve-prefix-response.json",
+      "role": "recorded-evidence"
+    },
+    "pins/run47/source.tar": {
+      "sha256": "7f2ab2fb5aca2b9996afafe89900b4488430b44a3fac7176d0277eadee7b2af7",
+      "bytes": 2027520,
+      "role": "pinned-source-and-embedded-config"
+    },
+    "pins/run47/FirstBot.dll": {
+      "bytes": 2143232,
+      "sha256": "ea5ff88fc095c458e3dc0f97590ec95df56e585fd7b82bc7d52ca75331e7182f",
+      "sourceMtimeNs": 1795741218094346255,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-bakeoff-report-v1.json": {
+      "bytes": 19125,
+      "sha256": "e0426b1c84c075b121978f4f6d3c2325ddc1ce48f266ef2547dba97c8ba1cfba",
+      "sourceMtimeNs": 1795742658592295900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-bakeoff-report-v1.json",
+      "role": "annotation-or-environment"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-dns-allowed-names.json": {
+      "bytes": 151,
+      "sha256": "8b946f405d93908e0d4a6815a5a2d5f543ac2141581f56cf7cfb907f9beb30a8",
+      "sourceMtimeNs": 1795742049749286600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-dns-allowed-names.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-evidence-completions.jsonl": {
+      "bytes": 171985061,
+      "sha256": "fcc0a0f7d3701e100110d4ded57763acfe334ba7a0302d5083a7c0390da25520",
+      "sourceMtimeNs": 1795742550527508400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-evidence-completions.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-evidence-completions.jsonl.diagnostics.log": {
+      "bytes": 96966646,
+      "sha256": "e8ec9b9ceb7cd25c71ad9f13a0862f7a3e8698ef614e16ecb28f22c4fab7bca5",
+      "sourceMtimeNs": 1795742550509978200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-evidence-completions.jsonl.diagnostics.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-frame-costs.jsonl": {
+      "bytes": 265911670,
+      "sha256": "3db486491465bae06a8e385c53acc60125f5e583ad9b7c731424ada6b6d903f4",
+      "sourceMtimeNs": 1795742550456077000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-frame-costs.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-guard-immediately-before-launch-output.log": {
+      "bytes": 62,
+      "sha256": "a7da0344d0ac38c4babd87176938d4880fd9123633eed9b6ad683f4a325d2bda",
+      "sourceMtimeNs": 1795742060411141000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-guard-immediately-before-launch-output.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-guard-immediately-before-launch.json": {
+      "bytes": 1783,
+      "sha256": "351affb9847554bcc09bde7bce33e4d952833d7c1c742e5da503ddcf57fdbfba",
+      "sourceMtimeNs": 1795742060359502000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-guard-immediately-before-launch.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-guard-output.log": {
+      "bytes": 62,
+      "sha256": "a7da0344d0ac38c4babd87176938d4880fd9123633eed9b6ad683f4a325d2bda",
+      "sourceMtimeNs": 1795742048967786800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-guard-output.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-guard.json": {
+      "bytes": 1783,
+      "sha256": "2900c1819663eb6f2787da43f3064345419ef8dec52e0288046542f100aa28c3",
+      "sourceMtimeNs": 1795742048919094100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-guard.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-hero-damage-v1.json": {
+      "bytes": 2523,
+      "sha256": "60de406c73ea3eb743769ed0ef5b39d27209e30a33ea6a32783caa5c7565c691",
+      "sourceMtimeNs": 1795742607156044100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-hero-damage-v1.json",
+      "role": "annotation-or-environment"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-jank-final-v1.json": {
+      "bytes": 3616196,
+      "sha256": "f291965f5062632668c55202eb3ab265c1261567f581c12a2f98daf981856fb3",
+      "sourceMtimeNs": 1795742596647944900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-jank-final-v1.json",
+      "role": "annotation-or-environment"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-leash-trace.jsonl": {
+      "bytes": 159830254,
+      "sha256": "42a2ae5c7121b63566c01caab4ce2d4d8cd84ff35cfd0894f0ca25f04208585d",
+      "sourceMtimeNs": 1795742550512977700,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-leash-trace.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-live-after.json": {
+      "bytes": 885,
+      "sha256": "cc05046273c6d5c79dd6a9728210a208598b5728b11cafb6580d30d998fd5d6b",
+      "sourceMtimeNs": 1795742556802219500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-live-after.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-live-before.json": {
+      "bytes": 885,
+      "sha256": "cc05046273c6d5c79dd6a9728210a208598b5728b11cafb6580d30d998fd5d6b",
+      "sourceMtimeNs": 1795742049615803600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-live-before.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-manifest.json": {
+      "bytes": 52787,
+      "sha256": "bbd8ad16c6cfcd414007677ee4a233b2257ca0cce42318732483744c24e34c01",
+      "sourceMtimeNs": 1795742556820787400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-manifest.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-native-effective-environment.json": {
+      "bytes": 3664,
+      "sha256": "d47df23d554812cf2c850ab1ff4f80b0e2dcd99a257e49875297bb4d0240a682",
+      "sourceMtimeNs": 1795742061177565900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-native-effective-environment.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-native-plan.json": {
+      "bytes": 3895,
+      "sha256": "2b3055c6b44cac984aa41e3bd6bf1114e1fbe402177cb38fab8ea454caf1adfe",
+      "sourceMtimeNs": 1795742060482042300,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-native-plan.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-perception-audit.jsonl": {
+      "bytes": 4641572,
+      "sha256": "b05d32e2b8a38e2f1c4b30368bf2866e1e47f6d04b1a3dd7f92420f8702fbfd8",
+      "sourceMtimeNs": 1795742550459077600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-perception-audit.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-ready-persona-name-proof.json": {
+      "bytes": 4919,
+      "sha256": "35489a010952681a9585f92b29692fd43195b04ce21ff62bdbd8da350560792e",
+      "sourceMtimeNs": 1795742103277037300,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-ready-persona-name-proof.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-server.log": {
+      "bytes": 3470924,
+      "sha256": "fdf555510b888eb89846e2b10115b2bc3a39ed57d9de19d90d9cb27c887bf2be",
+      "sourceMtimeNs": 1795742551297946800,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-server.log",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-sme/observations.jsonl": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMtimeNs": 1795742046081029200,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-sme/observations.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-snapshots.jsonl": {
+      "bytes": 13379805,
+      "sha256": "2980bda4980b598198e3136fcc29675c47f065db13443fe003a513702e647b76",
+      "sourceMtimeNs": 1795742550344261400,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-snapshots.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-socket-list.json": {
+      "bytes": 377278,
+      "sha256": "bad2f4dced1955a93630c9681fd627e98b014953955dd2a38f7c430177bddbbf",
+      "sourceMtimeNs": 1795742556813284000,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-socket-list.json",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-sockets.jsonl": {
+      "bytes": 299203,
+      "sha256": "96988f4b3fb372838974704b1fe4aca1d8f599b68f4ecae3355cd4b9a534e683",
+      "sourceMtimeNs": 1795742552655152900,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-sockets.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-steam.inf": {
+      "bytes": 185,
+      "sha256": "5164b5e08833e3f828562210e4848e696262599360f39d12d623594535df0678",
+      "sourceMtimeNs": 1795742049624476600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-steam.inf",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-target-mix-v1.json": {
+      "bytes": 1222,
+      "sha256": "75f24583f203ff05d4aae966f47517d17d48dc04d7069986d0b37f72c9db595b",
+      "sourceMtimeNs": 1795742623510366600,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-target-mix-v1.json",
+      "role": "annotation-or-environment"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-timing-receipts.jsonl": {
+      "bytes": 240,
+      "sha256": "f2592cdfa6a36e1495b83948eb1badc6ebca8e006c255b19defc38249997db66",
+      "sourceMtimeNs": 1795742068190468300,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-timing-receipts.jsonl",
+      "role": "recorded-evidence"
+    },
+    "raw/run48/run48-6871-2026.11.26-17.13.01-valve-prefix-response.json": {
+      "bytes": 9392,
+      "sha256": "b7c0f9f193413e51964bc3daa9d25dbbb0f421d4143f9581bc9e1cf32e38eea0",
+      "sourceMtimeNs": 1795742057752917100,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true,
+      "source": "bot-6871/logs/run48-6871-2026.11.26-17.13.01-valve-prefix-response.json",
+      "role": "recorded-evidence"
+    },
+    "pins/run48/source.tar": {
+      "sha256": "7b65cbd56722fef0e227519f597332c7d3f0af3b73a8dcad23f181b0959eca9f",
+      "bytes": 2508800,
+      "role": "pinned-source-and-embedded-config"
+    },
+    "pins/run48/FirstBot.dll": {
+      "bytes": 2397696,
+      "sha256": "054aacecff0861d5215901c3b18e190ade3678449b11aabadaf585952ee5557f",
+      "sourceMtimeNs": 1795741907444742450,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true
+    },
+    "pins/decoder.py": {
+      "bytes": 7149,
+      "sha256": "aeae8818fb7eb7ceb1af214c35b1bce3ad128ec2f236bd7b4484d21401c5e3c3",
+      "sourceMtimeNs": 1795747154733191615,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true
+    },
+    "pins/coverage-reference.md": {
+      "bytes": 13824,
+      "sha256": "14e7ce19a4c778fd38690a80f2c4f0733f9d0d592331765e5a8ee293a2a2169c",
+      "sourceMtimeNs": 1795745620455943500,
+      "copyVerified": true,
+      "sourceRehashed": true,
+      "readOnlyRequested": true
+    }
+  },
+  "originalsModified": false,
+  "historicalCompleteBoundaryCoverage": "UNCOVERED"
+}

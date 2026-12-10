@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D145_alphalisk-and-handover.md</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/_viewer/assets/viewer.css">
+<script defer="" src="/_viewer/assets/marked-12.0.2.min.js"></script>
+<script defer="" src="/_viewer/assets/viewer.js"></script>
+</head><body data-document-number="145"><nav><a href="/" data-document-number="00">D00_bot docs</a> / <a href="/.super/">.super</a> / <a href="/.super/reference/">reference</a> / <a href="/.super/reference/D145_alphalisk-and-handover.md" data-document-number="145">D145_alphalisk-and-handover.md</a></nav><main id="m"><div id="g" aria-hidden="true"><span style="top: 31px; height: 23.25px;">1</span><span style="top: 76.875px; height: 23.25px;">2</span><span style="top: 100.125px; height: 23.25px;">3</span><span style="top: 123.375px; height: 23.25px;">4</span><span style="top: 146.625px; height: 23.25px;">5</span><span style="top: 193.125px; height: 23.25px;">6</span><span style="top: 216.375px; height: 23.25px;">7</span><span style="top: 239.625px; height: 23.25px;">8</span><span style="top: 289.538px; height: 20.925px;">11</span><span style="top: 312.788px; height: 20.925px;">12</span><span style="top: 336.038px; height: 20.925px;">13</span><span style="top: 359.288px; height: 20.925px;">14</span><span style="top: 426.594px; height: 46.5px;">17</span><span style="top: 539.688px; height: 23.25px;">19</span><span style="top: 647.688px; height: 23.25px;">21</span><span style="top: 736.109px; height: 34.875px;">23</span><span style="top: 789.656px; height: 23.25px;">25</span><span style="top: 944.156px; height: 23.25px;">27</span><span style="top: 993.444px; height: 20.925px;">30</span><span style="top: 1016.69px; height: 20.925px;">31</span><span style="top: 1039.94px; height: 20.925px;">32</span><span style="top: 1063.19px; height: 20.925px;">33</span><span style="top: 1086.44px; height: 20.925px;">34</span><span style="top: 1109.69px; height: 20.925px;">35</span><span style="top: 1132.94px; height: 20.925px;">36</span><span style="top: 1180.16px; height: 23.25px;">39</span><span style="top: 1291.83px; height: 34.875px;">41</span><span style="top: 1351.88px; height: 23.25px;">43</span><span style="top: 1386.12px; height: 23.25px;">45</span><span style="top: 1466.88px; height: 23.25px;">46</span><span style="top: 1547.62px; height: 23.25px;">47</span><span style="top: 1651.62px; height: 23.25px;">48</span><span style="top: 1732.38px; height: 23.25px;">49</span><span style="top: 1789.88px; height: 23.25px;">50</span><span style="top: 1893.88px; height: 23.25px;">51</span><span style="top: 1974.62px; height: 23.25px;">52</span><span style="top: 2055.38px; height: 23.25px;">53</span><span style="top: 2136.12px; height: 23.25px;">54</span><span style="top: 2249.62px; height: 23.25px;">56</span><span style="top: 2338.05px; height: 34.875px;">58</span><span style="top: 2391.59px; height: 23.25px;">60</span><span style="top: 2499.59px; height: 23.25px;">62</span><span style="top: 2584.34px; height: 23.25px;">64</span><span style="top: 2696.02px; height: 34.875px;">66</span><span style="top: 2749.56px; height: 23.25px;">68</span><span style="top: 2834.98px; height: 23.25px;">70</span><span style="top: 2919.73px; height: 23.25px;">72</span><span style="top: 2984.91px; height: 34.875px;">74</span><span style="top: 3038.45px; height: 23.25px;">76</span><span style="top: 3146.45px; height: 23.25px;">78</span></div><div aria-hidden="true"><p><strong>Interface:</strong> 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)<br><span></span><strong>Author:</strong> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1<br><span></span><strong>Created:</strong> 2026.12.02-18.39<br><span></span><strong>Updated:</strong> 2026.12.02-18.52<br><span></span><strong>Purpose:</strong> Explain Alphalisk, the development roles and how requirements, research, implementation and evidence are organized for handover.<br><span></span><strong>Audience:</strong> The receiving developer.<br><span></span><strong>PII Exposure:</strong> 0<br><span></span><strong>Machine Exposure:</strong> 1 (scrubbed author root path)</p>
+</div><div aria-hidden="true"><pre><code class="language-tags"><span>RM.doc.kind: reference</span>
+<span>RM.lifecycle.stage: draft</span>
+<span>RM.prov.author: n3 (Codex)</span>
+<span>RM.prov.grounding: Packaged Alphalisk framework, documentation layout, project source records and USER's 2026.12.02 instructions.</span></code></pre>
+</div><div><h1 id="alphalisk-and-the-handovers-organization" data-document-number="145">D145_Alphalisk and the handover's organization</h1>
+</div><div><p><strong>Alphalisk</strong> is the instruction and working framework used to organize the development agents. It describes how work is scoped, how intent is recorded, how research and tests support decisions, and how another agent can resume from preserved records. It is supporting development infrastructure; it is not the bot's reactive utility algorithm or a game runtime dependency.</p>
+</div><div><p>The handover contains both the bot work and a separate copy of that framework. Understanding the distinction helps a receiving developer find useful evidence without treating every development note as an instruction to execute.</p>
+</div><div><h2 id="how-the-work-was-organized">How the work was organized</h2>
+</div><div><p>A coordinating agent interpreted the requested outcome, divided work and integrated results. Implementing agents investigated or built particular pieces, such as movement, aim or native-code analysis. An independent reviewer checked whether the implementation and evidence actually supported the claim. Several agents could work in parallel, but the receiving developer should evaluate the delivered code and evidence rather than infer quality from the number of agents involved.</p>
+</div><div><p>The framework encourages a chain from intent to an inspectable result:</p>
+</div><div><pre><code><span>User intent and observed problems</span>
+<span>├─ recorded requirements and clarifications</span>
+<span>├─ research into available mechanisms</span>
+<span>└─ a scoped design and implementation</span>
+<span>   ├─ code and configuration for a particular revision</span>
+<span>   ├─ tests and game observations</span>
+<span>   └─ findings, limitations and the next decision</span></code></pre>
+</div><div><p>A <strong>research record</strong> explains an investigation and its support. A <strong>user-thinking record</strong> preserves the user's intent, rationale or clarification. A <strong>run record</strong> identifies one game experiment and its settings or results. A <strong>synthesis</strong> brings those sources together to explain what a developer needs to understand. The chapters in the main reading sequence are syntheses.</p>
+</div><div><h2 id="what-each-part-of-the-handover-contains">What each part of the handover contains</h2>
+</div><div><table>
+<thead>
+<tr>
+<th>Location</th>
+<th>What it is for</th>
+<th>How to use it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bot docs</code></td>
+<td>The human-facing chapters and references</td>
+<td>Start with the goal, then follow the subject you need. The diagram atlas gives a visual route into the system.</td>
+</tr>
+<tr>
+<td><code>bot docs/.super/reference</code></td>
+<td>Focused explanations, calculations, diagrams and supporting lookup pages</td>
+<td>Inspect a particular mechanism, comparison or finding in more detail.</td>
+</tr>
+<tr>
+<td><code>bot docs/.super/user-records</code></td>
+<td>Preserved user requirements and clarifications</td>
+<td>Resolve why a behavior or boundary was requested and distinguish it from an implementing agent's interpretation.</td>
+</tr>
+<tr>
+<td><code>bot docs/.super/system-docs-r2</code></td>
+<td>Older architecture and native-code studies</td>
+<td>Use as historical source material; check each page's build and configuration before applying it.</td>
+</tr>
+<tr>
+<td><code>bot docs/.super/pre...</code></td>
+<td>Superseded document copies</td>
+<td>Historical comparison only. These are not the primary reading route.</td>
+</tr>
+<tr>
+<td><code>bot/code-r2</code></td>
+<td>Git repository containing the implementation branches</td>
+<td>Use the code map to select the relevant branch and commit rather than assuming one head contains every result.</td>
+</tr>
+<tr>
+<td><code>bot/runs</code> and <code>bot/runs-r2</code></td>
+<td>Packaged run evidence</td>
+<td>Read the revised run-package README and manifests to see which runs are actually included.</td>
+</tr>
+<tr>
+<td><code>bot/setup-r2</code></td>
+<td>Environment and build preparation references</td>
+<td>Follow when deliberately preparing an experiment; it is separate from opening the docs.</td>
+</tr>
+<tr>
+<td>Sibling <code>docviewer</code></td>
+<td>Portable documentation viewer and optional reader extension</td>
+<td>Open the chapters, diagrams and local references.</td>
+</tr>
+<tr>
+<td>Sibling <code>alphalisk</code></td>
+<td>The development instruction framework</td>
+<td>Inspect or adapt the development process when desired. It is not required to understand the bot's decision equations.</td>
+</tr>
+</tbody></table>
+</div><div><p>Some detailed studies refer to private work files or game binaries that are not included. A source reference establishes where a claim came from; it does not imply that every underlying private artifact is shipped.</p>
+</div><div><h2 id="reading-the-records-without-losing-the-main-explanation">Reading the records without losing the main explanation</h2>
+</div><div><p>The source records capture what was known, intended or inferred at a particular stage. Later findings can correct an earlier interpretation. For example, a record saying the AI switch was off does not by itself establish that Valve's entire bot update stopped running; later execution-path analysis found native scheduler involvement.</p>
+</div><div><p>The current chapters bring those distinctions into one explanation. The <a href="D147_runs-and-learnings.md" data-document-number="147">D147_runs-and-learnings page</a> identifies significant experiments and their implications. The <a href="../../D10_2026-12-01-18-24_helper_run-ledger.md" data-document-number="10">D10_detailed ledger</a> supports precise lookup. The <a href="../../D09_2026-12-01-18-24_helper_handover-state.md" data-document-number="09">D09_handover state</a> states the unfinished capabilities up front.</p>
+</div><div><p>The evidence labels are used consistently: <strong>TESTED</strong> identifies team-measured game results, <strong>SUPPORTED</strong> identifies code, offline checks or retained reports not recomputed in the chapter, and <strong>UNKNOWN</strong> identifies a gap. <strong>USER judged</strong> identifies a human assessment. The <a href="D143_documentation-tone-guide.md" data-document-number="143">D143_tone guide</a> explains how those facts should be presented readably.</p>
+</div><div><h2 id="document-numbers-and-source-metadata">Document numbers and source metadata</h2>
+</div><div><p>The <code>D</code> prefix identifies a document: D01 is the project introduction, for example. The remainder of a filename may carry a source date and descriptive theme. Numbers stay stable when the title is clarified, so a discussion can point to a page without reciting its full filename.</p>
+</div><div><p>A metadata header records purpose, audience, authorship and grounding. It helps an assisting agent or an auditor trace a statement. The viewer keeps that header out of its normal read-aloud flow so the main explanation can start with the subject.</p>
+</div><div><p>The <a href="D149_llm-quick-start.md" data-document-number="149">D149_coding-assistant quick start</a> contains agent-oriented opening and installation guidance. A human reader can stay with <a href="../../D00_00_README.md" data-document-number="00">D00_Contents</a>, the chapters and the diagrams.</p>
+</div><div><h2 id="continuing-the-work">Continuing the work</h2>
+</div><div><p>Choose the behavior or result you need, follow its source and evidence links, then select the associated code revision. Keep a proposed improvement separate from what the existing tests establish. When you produce a new result, preserve its configuration and observations so another developer can understand the finding without reconstructing an agent conversation.</p>
+</div><div><p><a href="../../D00_00_README.md" data-document-number="00">D00_Contents</a></p>
+</div></main><nav class="pn" aria-hidden="true"><a class="pv" href="/.super/reference/D148_aim-evidence.md" data-document-number="148">D148_← Detailed aim evidence</a><a class="ct" href="/D00_00_README.md" data-document-number="00">D00_Contents</a><a class="nx" href="/.super/reference/D141_fab-reading-guide.md" data-document-number="141">D141_FAB reading guide →</a></nav>
+<script id="markdown-source" type="application/json">"**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)\n**Author:** /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1\n**Created:** 2026.12.02-18.39\n**Updated:** 2026.12.02-18.52\n**Purpose:** Explain Alphalisk, the development roles and how requirements, research, implementation and evidence are organized for handover.\n**Audience:** The receiving developer.\n**PII Exposure:** 0\n**Machine Exposure:** 1 (scrubbed author root path)\n\n```tags\nRM.doc.kind: reference\nRM.lifecycle.stage: draft\nRM.prov.author: n3 (Codex)\nRM.prov.grounding: Packaged Alphalisk framework, documentation layout, project source records and USER's 2026.12.02 instructions.\n```\n\n# Alphalisk and the handover's organization\n\n**Alphalisk** is the instruction and working framework used to organize the development agents. It describes how work is scoped, how intent is recorded, how research and tests support decisions, and how another agent can resume from preserved records. It is supporting development infrastructure; it is not the bot's reactive utility algorithm or a game runtime dependency.\n\nThe handover contains both the bot work and a separate copy of that framework. Understanding the distinction helps a receiving developer find useful evidence without treating every development note as an instruction to execute.\n\n## How the work was organized\n\nA coordinating agent interpreted the requested outcome, divided work and integrated results. Implementing agents investigated or built particular pieces, such as movement, aim or native-code analysis. An independent reviewer checked whether the implementation and evidence actually supported the claim. Several agents could work in parallel, but the receiving developer should evaluate the delivered code and evidence rather than infer quality from the number of agents involved.\n\nThe framework encourages a chain from intent to an inspectable result:\n\n```\nUser intent and observed problems\n\u251c\u2500 recorded requirements and clarifications\n\u251c\u2500 research into available mechanisms\n\u2514\u2500 a scoped design and implementation\n   \u251c\u2500 code and configuration for a particular revision\n   \u251c\u2500 tests and game observations\n   \u2514\u2500 findings, limitations and the next decision\n```\n\nA **research record** explains an investigation and its support. A **user-thinking record** preserves the user's intent, rationale or clarification. A **run record** identifies one game experiment and its settings or results. A **synthesis** brings those sources together to explain what a developer needs to understand. The chapters in the main reading sequence are syntheses.\n\n## What each part of the handover contains\n\n| Location | What it is for | How to use it |\n|---|---|---|\n| `bot docs` | The human-facing chapters and references | Start with the goal, then follow the subject you need. The diagram atlas gives a visual route into the system. |\n| `bot docs/.super/reference` | Focused explanations, calculations, diagrams and supporting lookup pages | Inspect a particular mechanism, comparison or finding in more detail. |\n| `bot docs/.super/user-records` | Preserved user requirements and clarifications | Resolve why a behavior or boundary was requested and distinguish it from an implementing agent's interpretation. |\n| `bot docs/.super/system-docs-r2` | Older architecture and native-code studies | Use as historical source material; check each page's build and configuration before applying it. |\n| `bot docs/.super/pre...` | Superseded document copies | Historical comparison only. These are not the primary reading route. |\n| `bot/code-r2` | Git repository containing the implementation branches | Use the code map to select the relevant branch and commit rather than assuming one head contains every result. |\n| `bot/runs` and `bot/runs-r2` | Packaged run evidence | Read the revised run-package README and manifests to see which runs are actually included. |\n| `bot/setup-r2` | Environment and build preparation references | Follow when deliberately preparing an experiment; it is separate from opening the docs. |\n| Sibling `docviewer` | Portable documentation viewer and optional reader extension | Open the chapters, diagrams and local references. |\n| Sibling `alphalisk` | The development instruction framework | Inspect or adapt the development process when desired. It is not required to understand the bot's decision equations. |\n\nSome detailed studies refer to private work files or game binaries that are not included. A source reference establishes where a claim came from; it does not imply that every underlying private artifact is shipped.\n\n## Reading the records without losing the main explanation\n\nThe source records capture what was known, intended or inferred at a particular stage. Later findings can correct an earlier interpretation. For example, a record saying the AI switch was off does not by itself establish that Valve's entire bot update stopped running; later execution-path analysis found native scheduler involvement.\n\nThe current chapters bring those distinctions into one explanation. The [runs-and-learnings page](D147_runs-and-learnings.md) identifies significant experiments and their implications. The [detailed ledger](../../D10_2026-12-01-18-24_helper_run-ledger.md) supports precise lookup. The [handover state](../../D09_2026-12-01-18-24_helper_handover-state.md) states the unfinished capabilities up front.\n\nThe evidence labels are used consistently: **TESTED** identifies team-measured game results, **SUPPORTED** identifies code, offline checks or retained reports not recomputed in the chapter, and **UNKNOWN** identifies a gap. **USER judged** identifies a human assessment. The [tone guide](D143_documentation-tone-guide.md) explains how those facts should be presented readably.\n\n## Document numbers and source metadata\n\nThe `D` prefix identifies a document: D01 is the project introduction, for example. The remainder of a filename may carry a source date and descriptive theme. Numbers stay stable when the title is clarified, so a discussion can point to a page without reciting its full filename.\n\nA metadata header records purpose, audience, authorship and grounding. It helps an assisting agent or an auditor trace a statement. The viewer keeps that header out of its normal read-aloud flow so the main explanation can start with the subject.\n\nThe [coding-assistant quick start](D149_llm-quick-start.md) contains agent-oriented opening and installation guidance. A human reader can stay with [Contents](../../D00_00_README.md), the chapters and the diagrams.\n\n## Continuing the work\n\nChoose the behavior or result you need, follow its source and evidence links, then select the associated code revision. Keep a proposed improvement separate from what the existing tests establish. When you produce a new result, preserve its configuration and observations so another developer can understand the finding without reconstructing an agent conversation.\n\n[Contents](../../D00_00_README.md)"</script>
+</body></html>

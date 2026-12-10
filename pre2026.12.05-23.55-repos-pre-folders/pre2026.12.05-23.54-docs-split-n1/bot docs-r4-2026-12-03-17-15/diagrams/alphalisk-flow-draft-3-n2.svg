@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="2470" viewBox="0 0 1440 2470" role="img" aria-labelledby="title desc">
+<title id="title">Alphalisk development flow, draft 3 (n2)</title>
+<desc id="desc">Top-down flow in three columns: what USER does, what the instances do, and the Markdown records that persist. Dialogue and research build lasting records; ARCH turns intent and requirements into a ticket pool; a chug runs one or more sprints; USER reviews results; new information changes requirements, which ARCH re-plans; otherwise ARCH audits against the intent until it is fulfilled.</desc>
+<defs><marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-teal)"/></marker><marker id="sec" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-blue)"/></marker><marker id="fb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-violet)"/></marker><marker id="diag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-orange)"/></marker><marker id="done" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--accent-moss)"/></marker></defs>
+<style>:root{--background-primary:#171716;--background-secondary:#191716;--background-tertiary:#202322;--background-panel:#303431;--background-elevated:#34332B;--background-hover:#41413A;--background-inset:#111817;--border-subtle:#343B35;--border-default:#55564E;--border-emphasis:#806047;--border-blue:#485D75;--border-green:#687D58;--text-primary:#E9E0CA;--text-secondary:#C9BEA5;--text-muted:#A89A78;--text-subtle:#85847A;--text-disabled:#62635C;--text-inverted:#171716;--accent-burgundy:#713D48;--accent-red:#A34F45;--accent-rose:#BD827A;--accent-gold:#B49759;--accent-mustard:#C3A65C;--accent-orange:#C17B45;--accent-copper:#A66E51;--accent-olive:#777A4B;--accent-moss:#687D58;--accent-sage:#91A17A;--accent-weathered-olive:#9AAB79;--accent-deep-teal:#416C69;--accent-teal:#69918A;--accent-blue:#617E94;--accent-slate-blue:#485D75;--accent-deep-blue-gray:#354B59;--accent-muted-violet:#75627F;--accent-violet:#89839A;--accent-dark-violet:#82768B;--accent-tobacco:#806047;--accent-ash:#9C9788;}text{font-family:Inter,"IBM Plex Sans",Arial,sans-serif;fill:var(--text-primary)}.title{font-size:28px;font-weight:700}.sub{font-size:17px;fill:var(--text-secondary)}.eyebrow{font-size:13px;font-weight:700;letter-spacing:1.6px;fill:var(--text-muted)}.lane{font-size:14px;font-weight:700;letter-spacing:1.4px;fill:var(--text-muted)}.head{font-size:19px;font-weight:650}.body{font-size:15px;fill:var(--text-secondary)}.type{font-family:"IBM Plex Mono",Consolas,monospace;font-size:14px;fill:var(--accent-gold)}.el{font-size:13.5px;fill:var(--text-secondary)}.yn{font-size:13.5px;font-weight:700;fill:var(--text-primary)}.e{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.main{stroke:var(--accent-teal);marker-end:url(#main)}.sec{stroke:var(--accent-blue);stroke-dasharray:7 6;marker-end:url(#sec)}.fb{stroke:var(--accent-violet);stroke-dasharray:5 6;marker-end:url(#fb)}.diag{stroke:var(--accent-orange);stroke-dasharray:7 6;marker-end:url(#diag)}.done{stroke:var(--accent-moss);marker-end:url(#done)}</style>
+<rect x="1" y="1" width="1438" height="2468" rx="18" fill="var(--background-primary)" stroke="var(--border-default)"/>
+<text x="40" y="40" class="eyebrow">DEADLOCK BOT / ALPHALISK DEVELOPMENT FLOW</text>
+<text x="40" y="76" class="title">3 / N2 — Who acts, what persists, and how feedback returns</text>
+<text x="40" y="104" class="sub">USER changes the design and requirements. ARCH changes the tickets. Records persist so any instance can resume.</text>
+<path d="M32 124H1408" stroke="var(--border-subtle)"/>
+<rect x="40" y="138" width="380" height="2130" rx="14" fill="var(--background-secondary)" stroke="var(--border-subtle)"/>
+<text x="58" y="162" class="lane">USER  ·  at the desk or away</text>
+<rect x="450" y="138" width="490" height="2130" rx="14" fill="var(--background-secondary)" stroke="var(--border-subtle)"/>
+<text x="468" y="162" class="lane">INSTANCES  ·  N3 voice front, N1 ARCH, servitors</text>
+<rect x="970" y="138" width="430" height="2130" rx="14" fill="var(--background-secondary)" stroke="var(--border-subtle)"/>
+<text x="988" y="162" class="lane">MARKDOWN RECORDS  ·  persist across sessions</text>
+<rect x="60" y="180" width="340" height="120" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="60" y="194" width="3" height="92" rx="1.5" fill="var(--accent-blue)"/>
+<text x="78" y="210" class="head">Dialogue</text>
+<text x="78" y="234" class="body">USER develops intent by voice</text>
+<text x="78" y="254" class="body">or at the desk</text>
+<rect x="470" y="180" width="450" height="120" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="470" y="194" width="3" height="92" rx="1.5" fill="var(--accent-blue)"/>
+<text x="488" y="210" class="head">N3 voice front ⇄ N1 interlace</text>
+<text x="488" y="234" class="body">the front holds the conversation;</text>
+<text x="488" y="254" class="body">the back reads it and acts</text>
+<rect x="990" y="180" width="390" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="990" y="194" width="3" height="122" rx="1.5" fill="var(--accent-blue)"/>
+<text x="1008" y="210" class="head">Conversation records</text>
+<text x="1008" y="234" class="body">what USER said and meant</text>
+<text x="1008" y="258" class="type">usercontent · baf</text>
+<text x="1008" y="278" class="type">user-thinking</text>
+<rect x="470" y="370" width="450" height="120" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="470" y="384" width="3" height="92" rx="1.5" fill="var(--accent-gold)"/>
+<text x="488" y="400" class="head">Research and tech spikes</text>
+<text x="488" y="424" class="body">at USER&#x27;s behest, often in parallel</text>
+<rect x="990" y="370" width="390" height="230" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="990" y="384" width="3" height="202" rx="1.5" fill="var(--accent-gold)"/>
+<text x="1008" y="400" class="head">Center of excellence</text>
+<text x="1008" y="424" class="body">built early; design references,</text>
+<text x="1008" y="444" class="body">specifications and implementation</text>
+<text x="1008" y="464" class="body">guides, consulted and extended</text>
+<text x="1008" y="484" class="body">on every pass</text>
+<text x="1008" y="508" class="type">research · spec · plan</text>
+<text x="1008" y="528" class="type">helper (older: reference)</text>
+<rect x="470" y="540" width="450" height="100" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="470" y="554" width="3" height="72" rx="1.5" fill="var(--accent-teal)"/>
+<text x="488" y="570" class="head">Build an MVP</text>
+<text x="488" y="594" class="body">a first working build makes scope concrete</text>
+<rect x="60" y="700" width="340" height="130" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="60" y="714" width="3" height="102" rx="1.5" fill="var(--accent-teal)"/>
+<text x="78" y="730" class="head">Set the intent, give the go</text>
+<text x="78" y="754" class="body">one sentence in USER&#x27;s words;</text>
+<text x="78" y="774" class="body">USER unleashes the chug</text>
+<rect x="470" y="700" width="450" height="140" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="470" y="714" width="3" height="112" rx="1.5" fill="var(--accent-teal)"/>
+<text x="488" y="730" class="head">ARCH plans</text>
+<text x="488" y="754" class="body">derives the commander&#x27;s intent;</text>
+<text x="488" y="774" class="body">translates intent and design</text>
+<text x="488" y="794" class="body">requirements into the ticket pool</text>
+<rect x="458" y="900" width="474" height="330" rx="14" fill="none" stroke="var(--border-emphasis)" stroke-dasharray="6 5"/>
+<text x="476" y="924" class="lane">THE CHUG</text><text x="712" y="924" class="lane">ONE INTENT · 1+ SPRINTS</text>
+<rect x="470" y="940" width="450" height="80" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="470" y="954" width="3" height="52" rx="1.5" fill="var(--accent-teal)"/>
+<text x="488" y="970" class="head">Ticket pool</text>
+<text x="488" y="994" class="body">each ticket states one checkable need</text>
+<rect x="470" y="1060" width="215" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="470" y="1074" width="3" height="122" rx="1.5" fill="var(--accent-teal)"/>
+<text x="488" y="1090" class="head">Sprint 1</text>
+<text x="488" y="1114" class="body">a batch of tickets;</text>
+<text x="488" y="1134" class="body">servitors build,</text>
+<text x="488" y="1154" class="body">test and run;</text>
+<text x="488" y="1174" class="body">command reviews</text>
+<rect x="705" y="1060" width="215" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="705" y="1074" width="3" height="122" rx="1.5" fill="var(--accent-teal)"/>
+<text x="723" y="1090" class="head">Sprint 2 …</text>
+<text x="723" y="1114" class="body">the next useful</text>
+<text x="723" y="1134" class="body">batch; findings</text>
+<text x="723" y="1154" class="body">carry forward</text>
+<rect x="990" y="960" width="390" height="200" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="990" y="974" width="3" height="172" rx="1.5" fill="var(--accent-violet)"/>
+<text x="1008" y="990" class="head">Working memory</text>
+<text x="1008" y="1014" class="body">handoffs, calls made while blocked,</text>
+<text x="1008" y="1034" class="body">messages, gate receipts, indexes</text>
+<text x="1008" y="1058" class="type">session · missive · edex</text>
+<text x="1008" y="1078" class="type">instance-thinking · log</text>
+<rect x="470" y="1290" width="450" height="120" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="470" y="1304" width="3" height="92" rx="1.5" fill="var(--accent-ash)"/>
+<text x="488" y="1320" class="head">Code, tests, runs, replays</text>
+<text x="488" y="1344" class="body">work and evidence, not record types;</text>
+<text x="488" y="1364" class="body">Markdown records point to them</text>
+<rect x="60" y="1460" width="340" height="170" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="60" y="1474" width="3" height="142" rx="1.5" fill="var(--accent-teal)"/>
+<text x="78" y="1490" class="head">Test and review results</text>
+<text x="78" y="1514" class="body">at the desk: play the match or</text>
+<text x="78" y="1534" class="body">scrub the replay;</text>
+<text x="78" y="1554" class="body">away: through the voice front;</text>
+<text x="78" y="1574" class="body">USER HELP mail never blocks</text>
+<rect x="60" y="1690" width="340" height="80" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="60" y="1704" width="3" height="52" rx="1.5" fill="var(--accent-violet)"/>
+<text x="78" y="1720" class="head">New information?</text>
+<text x="78" y="1744" class="body">did the review change anything?</text>
+<rect x="60" y="1850" width="340" height="150" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="60" y="1864" width="3" height="122" rx="1.5" fill="var(--accent-violet)"/>
+<text x="78" y="1880" class="head">Change design or requirements</text>
+<text x="78" y="1904" class="body">never the ticket pool;</text>
+<text x="78" y="1924" class="body">may need research or</text>
+<text x="78" y="1944" class="body">more dialogue</text>
+<rect x="470" y="1850" width="450" height="110" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="470" y="1864" width="3" height="82" rx="1.5" fill="var(--accent-moss)"/>
+<text x="488" y="1880" class="head">ARCH audits</text>
+<text x="488" y="1904" class="body">remaining work against the</text>
+<text x="488" y="1924" class="body">existing commander&#x27;s intent</text>
+<rect x="470" y="2020" width="450" height="80" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="470" y="2034" width="3" height="52" rx="1.5" fill="var(--accent-moss)"/>
+<text x="488" y="2050" class="head">Intent fulfilled?</text>
+<text x="488" y="2074" class="body">checked against the agreed outcome</text>
+<rect x="470" y="2160" width="450" height="90" rx="11" fill="var(--background-tertiary)" stroke="var(--border-default)"/>
+<rect x="470" y="2174" width="3" height="62" rx="1.5" fill="var(--accent-moss)"/>
+<text x="488" y="2190" class="head">USER I THINK IM DONE</text>
+<text x="488" y="2214" class="body">acceptance stays USER&#x27;s</text>
+<path d="M400 240H470" class="e sec"/>
+<text x="412" y="232" class="el" text-anchor="start">speaks</text>
+<path d="M920 240H990" class="e main"/>
+<text x="926" y="232" class="el" text-anchor="start">preserves</text>
+<path d="M695 300V370" class="e main"/>
+<text x="705" y="340" class="el" text-anchor="start">questions to answer</text>
+<path d="M990 310H955V410H920" class="e main"/>
+<text x="948" y="360" class="el" text-anchor="end">informs</text>
+<path d="M920 450H990" class="e main"/>
+<text x="926" y="442" class="el" text-anchor="start">builds</text>
+<path d="M695 490V540" class="e main"/>
+<path d="M470 590H230V700" class="e main"/>
+<text x="240" y="680" class="el" text-anchor="start">scope made concrete</text>
+<path d="M400 765H470" class="e main"/>
+<text x="424" y="757" class="el" text-anchor="start">go</text>
+<path d="M990 570H962V790H920" class="e main"/>
+<text x="952" y="668" class="el" text-anchor="end">design</text>
+<text x="952" y="684" class="el" text-anchor="end">requirements</text>
+<path d="M695 840V940" class="e main"/>
+<text x="705" y="885" class="el" text-anchor="start">fills</text>
+<path d="M577 1020V1060" class="e main"/>
+<path d="M812 1020V1060" class="e main"/>
+<path d="M685 1135H705" class="e main"/>
+<path d="M1060 600V912H932" class="e fb"/>
+<text x="1072" y="880" class="el" text-anchor="start">consulted,</text>
+<text x="1072" y="896" class="el" text-anchor="start">extended</text>
+<path d="M932 1100H990" class="e fb"/>
+<text x="938" y="1092" class="el" text-anchor="start">records</text>
+<path d="M695 1230V1290" class="e main"/>
+<text x="705" y="1268" class="el" text-anchor="start">produces</text>
+<path d="M470 1350H230V1460" class="e main"/>
+<text x="240" y="1440" class="el" text-anchor="start">results</text>
+<path d="M230 1630V1690" class="e main"/>
+<path d="M230 1770V1850" class="e fb"/>
+<text x="240" y="1815" class="yn">YES</text>
+<path d="M400 1730H695V1850" class="e done"/>
+<text x="452" y="1722" class="yn">NO</text><text x="480" y="1722" class="el">accepted, nothing new</text>
+<path d="M60 1900H34V215H60" class="e fb"/>
+<text x="70" y="1252" class="el" text-anchor="start">needs more</text>
+<text x="70" y="1268" class="el" text-anchor="start">dialogue</text>
+<path d="M60 1950H48V430H470" class="e fb"/>
+<text x="70" y="422" class="el" text-anchor="start">needs research</text>
+<path d="M400 1925H438V815H470" class="e fb"/>
+<text x="448" y="1540" class="el" text-anchor="start">ARCH re-plans</text>
+<text x="448" y="1556" class="el" text-anchor="start">from the new</text>
+<text x="448" y="1572" class="el" text-anchor="start">requirements</text>
+<path d="M1185 1160V1905H920" class="e fb"/>
+<text x="1195" y="1540" class="el" text-anchor="start">what remains</text>
+<path d="M695 1960V2020" class="e done"/>
+<path d="M920 2060H955V1180H932" class="e diag"/>
+<text x="964" y="2056" class="yn">NO</text><text x="964" y="2074" class="el">continue authorized work</text>
+<path d="M695 2100V2160" class="e done"/>
+<text x="705" y="2138" class="yn">YES</text>
+<rect x="40" y="2290" width="1360" height="160" rx="14" fill="var(--background-secondary)" stroke="var(--border-subtle)"/>
+<path d="M60 2322H106" class="e main"/><text x="116" y="2327" class="el">forward work</text>
+<path d="M290 2322H336" class="e sec"/><text x="346" y="2327" class="el">voice</text>
+<path d="M470 2322H516" class="e fb"/><text x="526" y="2327" class="el">feedback and records</text>
+<path d="M760 2322H806" class="e diag"/><text x="816" y="2327" class="el">intent not yet met</text>
+<path d="M1040 2322H1086" class="e done"/><text x="1096" y="2327" class="el">acceptance path</text>
+<text x="60" y="2366" class="body">Gold mono names are Markdown record types. Tickets, sprints, code, tests, runs and replays are work and evidence, not record types.</text>
+<text x="60" y="2390" class="body">Every box joins the flow; the chug frame is entered from ARCH, the center of excellence and the audit, and leaves through its records and evidence.</text>
+<text x="60" y="2414" class="body">The bot-specific testing loop (root cause, fix, match, annotated review) is drawn separately below.</text>
+</svg>

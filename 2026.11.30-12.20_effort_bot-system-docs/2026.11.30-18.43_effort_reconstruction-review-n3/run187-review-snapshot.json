@@ -1,0 +1,2470 @@
+{
+  "source": "bot/logs/run187-REF-6v6-6b57a8a-6883-1x-server.log",
+  "complete_run": false,
+  "windows": [
+    {
+      "window": 0,
+      "from": 7.656,
+      "to": 17.656,
+      "bots": 12,
+      "rows": 7261,
+      "compared": 6991,
+      "exact": 4050,
+      "exactRate": 0.579316,
+      "keysMatch": 4050,
+      "mismatches": 2941,
+      "mismatchReasons": {
+        "keys": 2941
+      },
+      "excluded": 270,
+      "exclusions": {
+        "zipline-unread": 270
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 6991,
+        "agree": 6991,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "zero-direction": 40,
+        "axes": 2947,
+        "gate": 4274
+      },
+      "sources": {
+        "path": 5950,
+        "facing": 11,
+        "velocity": 1300
+      },
+      "motor": {
+        "compared": 1903,
+        "exact": 1873,
+        "kinds": {
+          "no-waypoint": 5358,
+          "ground": 1903
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 0,
+          "max": 167.041153
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 1,
+      "from": 17.656,
+      "to": 27.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7315,
+      "exact": 3405,
+      "exactRate": 0.465482,
+      "keysMatch": 3405,
+      "mismatches": 3910,
+      "mismatchReasons": {
+        "keys": 3910
+      },
+      "excluded": 365,
+      "exclusions": {
+        "zipline-unread": 365
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7315,
+        "agree": 7315,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "gate": 3770,
+        "axes": 3910
+      },
+      "sources": {
+        "path": 6247,
+        "velocity": 1433
+      },
+      "motor": {
+        "compared": 2338,
+        "exact": 2299,
+        "kinds": {
+          "no-waypoint": 5342,
+          "ground": 2338
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 89.7973404,
+          "max": 165.328979
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 2,
+      "from": 27.656,
+      "to": 37.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7680,
+      "exact": 3310,
+      "exactRate": 0.43099,
+      "keysMatch": 3310,
+      "mismatches": 4370,
+      "mismatchReasons": {
+        "keys": 4370
+      },
+      "excluded": 0,
+      "exclusions": {},
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7680,
+        "agree": 7680,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "gate": 3310,
+        "axes": 4370
+      },
+      "sources": {
+        "path": 6857,
+        "velocity": 823
+      },
+      "motor": {
+        "compared": 3226,
+        "exact": 3138,
+        "kinds": {
+          "no-waypoint": 4443,
+          "ground": 3226,
+          "other-state": 1,
+          "jump-anchor-unread": 10
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 101.876884,
+          "max": 175.357803
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 3,
+      "from": 37.656,
+      "to": 47.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7680,
+      "exact": 328,
+      "exactRate": 0.042708,
+      "keysMatch": 328,
+      "mismatches": 7352,
+      "mismatchReasons": {
+        "keys": 7352
+      },
+      "excluded": 0,
+      "exclusions": {},
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7680,
+        "agree": 7680,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7352,
+        "gate": 328
+      },
+      "sources": {
+        "path": 5864,
+        "velocity": 1816
+      },
+      "motor": {
+        "compared": 5276,
+        "exact": 5148,
+        "kinds": {
+          "ground": 5276,
+          "no-waypoint": 2404
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 101.644051,
+          "max": 170.630219
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 4,
+      "from": 47.656,
+      "to": 57.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7680,
+      "exact": 49,
+      "exactRate": 0.00638,
+      "keysMatch": 49,
+      "mismatches": 7631,
+      "mismatchReasons": {
+        "keys": 7631
+      },
+      "excluded": 0,
+      "exclusions": {},
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7680,
+        "agree": 7680,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7631,
+        "gate": 49
+      },
+      "sources": {
+        "path": 6241,
+        "velocity": 1439
+      },
+      "motor": {
+        "compared": 6125,
+        "exact": 6008,
+        "kinds": {
+          "ground": 6125,
+          "no-waypoint": 1555
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 92.7880096,
+          "max": 176.793503
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 5,
+      "from": 57.656,
+      "to": 67.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7679,
+      "exact": 80,
+      "exactRate": 0.010418,
+      "keysMatch": 80,
+      "mismatches": 7599,
+      "mismatchReasons": {
+        "keys": 7598,
+        "axes": 1
+      },
+      "excluded": 1,
+      "exclusions": {
+        "origin-dirty": 1
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 1.80024338
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 153.863373
+      },
+      "mantle": {
+        "compared": 7679,
+        "agree": 7679,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7599,
+        "gate": 81
+      },
+      "sources": {
+        "path": 6447,
+        "velocity": 1233
+      },
+      "motor": {
+        "compared": 6285,
+        "exact": 6157,
+        "kinds": {
+          "ground": 6285,
+          "no-waypoint": 1395
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 95.7069473,
+          "max": 178.734055
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 6,
+      "from": 67.656,
+      "to": 77.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7680,
+      "exact": 76,
+      "exactRate": 0.009896,
+      "keysMatch": 76,
+      "mismatches": 7604,
+      "mismatchReasons": {
+        "keys": 7604
+      },
+      "excluded": 0,
+      "exclusions": {},
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7680,
+        "agree": 7680,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7604,
+        "gate": 76
+      },
+      "sources": {
+        "path": 5504,
+        "velocity": 2176
+      },
+      "motor": {
+        "compared": 5372,
+        "exact": 5257,
+        "kinds": {
+          "ground": 5372,
+          "no-waypoint": 2308
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 98.995636,
+          "max": 178.235306
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 7,
+      "from": 77.656,
+      "to": 87.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7670,
+      "exact": 75,
+      "exactRate": 0.009778,
+      "keysMatch": 75,
+      "mismatches": 7595,
+      "mismatchReasons": {
+        "keys": 7590,
+        "axes": 5
+      },
+      "excluded": 10,
+      "exclusions": {
+        "view-overwritten": 8,
+        "origin-dirty": 2
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 1.15471387
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 105.528137
+      },
+      "mantle": {
+        "compared": 7670,
+        "agree": 7670,
+        "undetermined": 8,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7603,
+        "gate": 77
+      },
+      "sources": {
+        "path": 5772,
+        "velocity": 1908
+      },
+      "motor": {
+        "compared": 5615,
+        "exact": 5501,
+        "kinds": {
+          "ground": 5585,
+          "climb": 30,
+          "no-waypoint": 2063,
+          "other-state": 2
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 93.5483398,
+          "max": 170.807098
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 8,
+      "from": 87.656,
+      "to": 97.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7678,
+      "exact": 70,
+      "exactRate": 0.009117,
+      "keysMatch": 70,
+      "mismatches": 7608,
+      "mismatchReasons": {
+        "keys": 7608
+      },
+      "excluded": 2,
+      "exclusions": {
+        "origin-dirty": 2
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7678,
+        "agree": 7678,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7608,
+        "gate": 72
+      },
+      "sources": {
+        "path": 6262,
+        "velocity": 1418
+      },
+      "motor": {
+        "compared": 6108,
+        "exact": 5968,
+        "kinds": {
+          "ground": 6108,
+          "no-waypoint": 1572
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 101.518219,
+          "max": 174.988663
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 9,
+      "from": 97.656,
+      "to": 107.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7680,
+      "exact": 77,
+      "exactRate": 0.010026,
+      "keysMatch": 77,
+      "mismatches": 7603,
+      "mismatchReasons": {
+        "keys": 7603
+      },
+      "excluded": 0,
+      "exclusions": {},
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7680,
+        "agree": 7680,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7603,
+        "gate": 77
+      },
+      "sources": {
+        "velocity": 2331,
+        "path": 5349
+      },
+      "motor": {
+        "compared": 5196,
+        "exact": 5105,
+        "kinds": {
+          "no-waypoint": 2484,
+          "ground": 5196
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 91.5643311,
+          "max": 175.089203
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 10,
+      "from": 107.656,
+      "to": 117.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7680,
+      "exact": 69,
+      "exactRate": 0.008984,
+      "keysMatch": 69,
+      "mismatches": 7611,
+      "mismatchReasons": {
+        "keys": 7611
+      },
+      "excluded": 0,
+      "exclusions": {},
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7680,
+        "agree": 7680,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7616,
+        "gate": 64
+      },
+      "sources": {
+        "path": 5452,
+        "velocity": 2216,
+        "away-from-enemy": 12
+      },
+      "motor": {
+        "compared": 5324,
+        "exact": 5212,
+        "kinds": {
+          "ground": 5324,
+          "no-waypoint": 2356
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 98.5186691,
+          "max": 172.125275
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 11,
+      "from": 117.656,
+      "to": 127.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7679,
+      "exact": 87,
+      "exactRate": 0.01133,
+      "keysMatch": 87,
+      "mismatches": 7592,
+      "mismatchReasons": {
+        "keys": 7591,
+        "axes": 1
+      },
+      "excluded": 1,
+      "exclusions": {
+        "origin-dirty": 1
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 1.106305
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 96.1023636
+      },
+      "mantle": {
+        "compared": 7679,
+        "agree": 7679,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7593,
+        "gate": 87
+      },
+      "sources": {
+        "velocity": 1944,
+        "path": 5734,
+        "away-from-enemy": 2
+      },
+      "motor": {
+        "compared": 5585,
+        "exact": 5473,
+        "kinds": {
+          "no-waypoint": 2095,
+          "ground": 5585
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 92.4935684,
+          "max": 177.660995
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 12,
+      "from": 127.656,
+      "to": 137.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7652,
+      "exact": 89,
+      "exactRate": 0.011631,
+      "keysMatch": 89,
+      "mismatches": 7563,
+      "mismatchReasons": {
+        "keys": 7537,
+        "axes": 26
+      },
+      "excluded": 28,
+      "exclusions": {
+        "view-overwritten": 28
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 1.0360353
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 73.4872589
+      },
+      "mantle": {
+        "compared": 7652,
+        "agree": 7652,
+        "undetermined": 28,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7603,
+        "gate": 77
+      },
+      "sources": {
+        "path": 5665,
+        "velocity": 2002,
+        "away-from-enemy": 13
+      },
+      "motor": {
+        "compared": 5507,
+        "exact": 5379,
+        "kinds": {
+          "ground": 5445,
+          "climb": 62,
+          "no-waypoint": 2170,
+          "other-state": 3
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 97.8374786,
+          "max": 171.084412
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 13,
+      "from": 137.656,
+      "to": 147.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7665,
+      "exact": 92,
+      "exactRate": 0.012003,
+      "keysMatch": 92,
+      "mismatches": 7573,
+      "mismatchReasons": {
+        "keys": 7561,
+        "axes": 12
+      },
+      "excluded": 15,
+      "exclusions": {
+        "view-overwritten": 14,
+        "origin-dirty": 1
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0.13413775
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 7.70876312
+      },
+      "mantle": {
+        "compared": 7666,
+        "agree": 7665,
+        "undetermined": 13,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7587,
+        "gate": 93
+      },
+      "sources": {
+        "path": 5112,
+        "velocity": 2568
+      },
+      "motor": {
+        "compared": 4918,
+        "exact": 4804,
+        "kinds": {
+          "ground": 4824,
+          "climb": 94,
+          "no-waypoint": 2760,
+          "other-state": 2
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 104.973549,
+          "max": 175.514633
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 14,
+      "from": 147.656,
+      "to": 157.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7680,
+      "exact": 69,
+      "exactRate": 0.008984,
+      "keysMatch": 69,
+      "mismatches": 7611,
+      "mismatchReasons": {
+        "keys": 7611
+      },
+      "excluded": 0,
+      "exclusions": {},
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7680,
+        "agree": 7680,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7611,
+        "gate": 69
+      },
+      "sources": {
+        "velocity": 1323,
+        "path": 6357
+      },
+      "motor": {
+        "compared": 6200,
+        "exact": 6067,
+        "kinds": {
+          "no-waypoint": 1480,
+          "ground": 6200
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 104.072807,
+          "max": 174.878296
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 15,
+      "from": 157.656,
+      "to": 167.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7680,
+      "exact": 90,
+      "exactRate": 0.011719,
+      "keysMatch": 90,
+      "mismatches": 7590,
+      "mismatchReasons": {
+        "keys": 7590
+      },
+      "excluded": 0,
+      "exclusions": {},
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7680,
+        "agree": 7680,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7590,
+        "gate": 90
+      },
+      "sources": {
+        "path": 6083,
+        "velocity": 1597
+      },
+      "motor": {
+        "compared": 5935,
+        "exact": 5825,
+        "kinds": {
+          "ground": 5935,
+          "no-waypoint": 1745
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 98.4277573,
+          "max": 172.259705
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 16,
+      "from": 167.656,
+      "to": 177.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7680,
+      "exact": 100,
+      "exactRate": 0.013021,
+      "keysMatch": 100,
+      "mismatches": 7580,
+      "mismatchReasons": {
+        "keys": 7580
+      },
+      "excluded": 0,
+      "exclusions": {},
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7680,
+        "agree": 7680,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7580,
+        "gate": 100
+      },
+      "sources": {
+        "path": 5264,
+        "velocity": 2416
+      },
+      "motor": {
+        "compared": 5086,
+        "exact": 5011,
+        "kinds": {
+          "ground": 5086,
+          "no-waypoint": 2594
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 93.8634567,
+          "max": 172.425735
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 17,
+      "from": 177.656,
+      "to": 187.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7680,
+      "exact": 77,
+      "exactRate": 0.010026,
+      "keysMatch": 77,
+      "mismatches": 7603,
+      "mismatchReasons": {
+        "keys": 7603
+      },
+      "excluded": 0,
+      "exclusions": {},
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7680,
+        "agree": 7680,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7603,
+        "gate": 77
+      },
+      "sources": {
+        "path": 6626,
+        "velocity": 1054
+      },
+      "motor": {
+        "compared": 6470,
+        "exact": 6340,
+        "kinds": {
+          "ground": 6470,
+          "no-waypoint": 1210
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 91.6831512,
+          "max": 172.563309
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 18,
+      "from": 187.656,
+      "to": 197.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7680,
+      "exact": 87,
+      "exactRate": 0.011328,
+      "keysMatch": 87,
+      "mismatches": 7593,
+      "mismatchReasons": {
+        "keys": 7593
+      },
+      "excluded": 0,
+      "exclusions": {},
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7680,
+        "agree": 7680,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7593,
+        "gate": 87
+      },
+      "sources": {
+        "path": 5500,
+        "velocity": 2180
+      },
+      "motor": {
+        "compared": 5334,
+        "exact": 5244,
+        "kinds": {
+          "ground": 5334,
+          "no-waypoint": 2346
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 89.2853165,
+          "max": 170.722397
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 19,
+      "from": 197.656,
+      "to": 207.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7611,
+      "exact": 136,
+      "exactRate": 0.017869,
+      "keysMatch": 136,
+      "mismatches": 7475,
+      "mismatchReasons": {
+        "keys": 7475
+      },
+      "excluded": 69,
+      "exclusions": {
+        "origin-dirty": 1,
+        "zipline-unread": 68
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7611,
+        "agree": 7611,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 7475,
+        "gate": 135,
+        "pawn-not-alive": 70
+      },
+      "sources": {
+        "path": 6734,
+        "velocity": 946
+      },
+      "motor": {
+        "compared": 6519,
+        "exact": 6378,
+        "kinds": {
+          "no-waypoint": 1161,
+          "ground": 6519
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 94.6002045,
+          "max": 171.087219
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 20,
+      "from": 207.656,
+      "to": 217.656,
+      "bots": 12,
+      "rows": 7420,
+      "compared": 7373,
+      "exact": 448,
+      "exactRate": 0.060762,
+      "keysMatch": 448,
+      "mismatches": 6925,
+      "mismatchReasons": {
+        "keys": 6925
+      },
+      "excluded": 47,
+      "exclusions": {
+        "zipline-unread": 47
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7373,
+        "agree": 7373,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 6925,
+        "pawn-not-alive": 187,
+        "gate": 308
+      },
+      "sources": {
+        "velocity": 1501,
+        "path": 5919
+      },
+      "motor": {
+        "compared": 4974,
+        "exact": 4865,
+        "kinds": {
+          "no-waypoint": 2425,
+          "ground": 4974,
+          "other-state": 1,
+          "jump-anchor-unread": 20
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 98.0467224,
+          "max": 172.02182
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 21,
+      "from": 217.656,
+      "to": 227.656,
+      "bots": 12,
+      "rows": 7444,
+      "compared": 7367,
+      "exact": 879,
+      "exactRate": 0.119316,
+      "keysMatch": 879,
+      "mismatches": 6488,
+      "mismatchReasons": {
+        "keys": 6488
+      },
+      "excluded": 77,
+      "exclusions": {
+        "zipline-unread": 77
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7367,
+        "agree": 7367,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 6488,
+        "gate": 700,
+        "pawn-not-alive": 256
+      },
+      "sources": {
+        "path": 5791,
+        "velocity": 1653
+      },
+      "motor": {
+        "compared": 4618,
+        "exact": 4539,
+        "kinds": {
+          "ground": 4618,
+          "no-waypoint": 2826
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 90.3679581,
+          "max": 177.082077
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 22,
+      "from": 227.656,
+      "to": 237.656,
+      "bots": 12,
+      "rows": 7656,
+      "compared": 7563,
+      "exact": 1272,
+      "exactRate": 0.168187,
+      "keysMatch": 1272,
+      "mismatches": 6291,
+      "mismatchReasons": {
+        "keys": 6291
+      },
+      "excluded": 93,
+      "exclusions": {
+        "zipline-unread": 93
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7563,
+        "agree": 7563,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 6291,
+        "gate": 1365
+      },
+      "sources": {
+        "path": 6212,
+        "velocity": 1444
+      },
+      "motor": {
+        "compared": 3863,
+        "exact": 3767,
+        "kinds": {
+          "ground": 3863,
+          "no-waypoint": 3777,
+          "other-state": 1,
+          "jump-anchor-unread": 15
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 101.806847,
+          "max": 173.18013
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 23,
+      "from": 237.656,
+      "to": 247.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7579,
+      "exact": 1620,
+      "exactRate": 0.213749,
+      "keysMatch": 1620,
+      "mismatches": 5959,
+      "mismatchReasons": {
+        "keys": 5959
+      },
+      "excluded": 101,
+      "exclusions": {
+        "origin-dirty": 1,
+        "zipline-unread": 100
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7579,
+        "agree": 7579,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 5959,
+        "gate": 1721
+      },
+      "sources": {
+        "velocity": 1027,
+        "path": 6653
+      },
+      "motor": {
+        "compared": 4330,
+        "exact": 4244,
+        "kinds": {
+          "no-waypoint": 3350,
+          "ground": 4330
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 96.8841248,
+          "max": 175.940979
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 24,
+      "from": 247.656,
+      "to": 257.656,
+      "bots": 12,
+      "rows": 7556,
+      "compared": 7507,
+      "exact": 1457,
+      "exactRate": 0.194086,
+      "keysMatch": 1457,
+      "mismatches": 6050,
+      "mismatchReasons": {
+        "keys": 6050
+      },
+      "excluded": 49,
+      "exclusions": {
+        "zipline-unread": 48,
+        "origin-dirty": 1
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7507,
+        "agree": 7507,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 6050,
+        "gate": 1250,
+        "pawn-not-alive": 256
+      },
+      "sources": {
+        "path": 5914,
+        "velocity": 1642
+      },
+      "motor": {
+        "compared": 4580,
+        "exact": 4499,
+        "kinds": {
+          "ground": 4580,
+          "no-waypoint": 2976
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 99.8688965,
+          "max": 173.363449
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 25,
+      "from": 257.656,
+      "to": 267.656,
+      "bots": 12,
+      "rows": 7284,
+      "compared": 7194,
+      "exact": 1387,
+      "exactRate": 0.1928,
+      "keysMatch": 1387,
+      "mismatches": 5807,
+      "mismatchReasons": {
+        "keys": 5807
+      },
+      "excluded": 90,
+      "exclusions": {
+        "zipline-unread": 90
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7194,
+        "agree": 7194,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 5807,
+        "gate": 1221,
+        "pawn-not-alive": 256
+      },
+      "sources": {
+        "path": 5887,
+        "velocity": 1397
+      },
+      "motor": {
+        "compared": 4346,
+        "exact": 4262,
+        "kinds": {
+          "ground": 4346,
+          "no-waypoint": 2938
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 93.0098343,
+          "max": 175.210709
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 26,
+      "from": 267.656,
+      "to": 277.656,
+      "bots": 12,
+      "rows": 7213,
+      "compared": 7135,
+      "exact": 1700,
+      "exactRate": 0.238262,
+      "keysMatch": 1700,
+      "mismatches": 5435,
+      "mismatchReasons": {
+        "keys": 5366,
+        "axes": 69
+      },
+      "excluded": 78,
+      "exclusions": {
+        "view-overwritten": 77,
+        "zipline-unread": 1
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 1.61068916
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0.126522318,
+        "max": 127.639336
+      },
+      "mantle": {
+        "compared": 7145,
+        "agree": 7135,
+        "undetermined": 67,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 5512,
+        "gate": 1188,
+        "pawn-not-alive": 513
+      },
+      "sources": {
+        "path": 5950,
+        "velocity": 1263
+      },
+      "motor": {
+        "compared": 4127,
+        "exact": 4049,
+        "kinds": {
+          "ground": 3973,
+          "climb": 154,
+          "no-waypoint": 2983,
+          "other-state": 11,
+          "jump-anchor-unread": 92
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 92.1383209,
+          "max": 171.484833
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 27,
+      "from": 277.656,
+      "to": 287.656,
+      "bots": 12,
+      "rows": 7627,
+      "compared": 7569,
+      "exact": 2056,
+      "exactRate": 0.271634,
+      "keysMatch": 2056,
+      "mismatches": 5513,
+      "mismatchReasons": {
+        "keys": 5513
+      },
+      "excluded": 58,
+      "exclusions": {
+        "zipline-unread": 58
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7569,
+        "agree": 7569,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "gate": 2114,
+        "axes": 5513
+      },
+      "sources": {
+        "path": 6151,
+        "velocity": 1476
+      },
+      "motor": {
+        "compared": 3897,
+        "exact": 3820,
+        "kinds": {
+          "no-waypoint": 3629,
+          "ground": 3897,
+          "jump-anchor-unread": 98,
+          "other-state": 3
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 88.2373352,
+          "max": 176.432556
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 28,
+      "from": 287.656,
+      "to": 297.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7680,
+      "exact": 558,
+      "exactRate": 0.072656,
+      "keysMatch": 558,
+      "mismatches": 7122,
+      "mismatchReasons": {
+        "keys": 7122
+      },
+      "excluded": 0,
+      "exclusions": {},
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7680,
+        "agree": 7680,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "gate": 367,
+        "axes": 7122,
+        "pawn-not-alive": 191
+      },
+      "sources": {
+        "path": 6120,
+        "velocity": 1560
+      },
+      "motor": {
+        "compared": 5333,
+        "exact": 5230,
+        "kinds": {
+          "no-waypoint": 2132,
+          "ground": 5333,
+          "other-state": 2,
+          "jump-anchor-unread": 213
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 92.880455,
+          "max": 175.708511
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 29,
+      "from": 297.656,
+      "to": 307.656,
+      "bots": 12,
+      "rows": 7420,
+      "compared": 7376,
+      "exact": 489,
+      "exactRate": 0.066296,
+      "keysMatch": 489,
+      "mismatches": 6887,
+      "mismatchReasons": {
+        "keys": 6877,
+        "axes": 10
+      },
+      "excluded": 44,
+      "exclusions": {
+        "view-overwritten": 13,
+        "zipline-unread": 31
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0.0846501887
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 4.85590982
+      },
+      "mantle": {
+        "compared": 7377,
+        "agree": 7376,
+        "undetermined": 12,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 6900,
+        "pawn-not-alive": 66,
+        "gate": 454
+      },
+      "sources": {
+        "path": 6559,
+        "velocity": 861
+      },
+      "motor": {
+        "compared": 5942,
+        "exact": 5813,
+        "kinds": {
+          "ground": 5918,
+          "climb": 24,
+          "no-waypoint": 1449,
+          "other-state": 3,
+          "jump-anchor-unread": 26
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 90.6946869,
+          "max": 176.585388
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 30,
+      "from": 307.656,
+      "to": 317.656,
+      "bots": 12,
+      "rows": 7437,
+      "compared": 7336,
+      "exact": 957,
+      "exactRate": 0.130453,
+      "keysMatch": 957,
+      "mismatches": 6379,
+      "mismatchReasons": {
+        "keys": 6364,
+        "axes": 15
+      },
+      "excluded": 101,
+      "exclusions": {
+        "view-overwritten": 17,
+        "zipline-unread": 84
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0.0406289473
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 2.3285079
+      },
+      "mantle": {
+        "compared": 7337,
+        "agree": 7336,
+        "undetermined": 16,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 6396,
+        "gate": 784,
+        "pawn-not-alive": 257
+      },
+      "sources": {
+        "path": 5963,
+        "velocity": 1474
+      },
+      "motor": {
+        "compared": 4247,
+        "exact": 4170,
+        "kinds": {
+          "ground": 4215,
+          "climb": 32,
+          "no-waypoint": 3188,
+          "other-state": 2
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 97.2472839,
+          "max": 166.591248
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 31,
+      "from": 317.656,
+      "to": 327.656,
+      "bots": 12,
+      "rows": 7645,
+      "compared": 7621,
+      "exact": 1269,
+      "exactRate": 0.166514,
+      "keysMatch": 1269,
+      "mismatches": 6352,
+      "mismatchReasons": {
+        "keys": 6332,
+        "axes": 20
+      },
+      "excluded": 24,
+      "exclusions": {
+        "view-overwritten": 24
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 1.76503527
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 132.14827
+      },
+      "mantle": {
+        "compared": 7622,
+        "agree": 7621,
+        "undetermined": 23,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 6376,
+        "gate": 1269
+      },
+      "sources": {
+        "velocity": 1237,
+        "path": 6408
+      },
+      "motor": {
+        "compared": 4381,
+        "exact": 4294,
+        "kinds": {
+          "climb": 121,
+          "no-waypoint": 3229,
+          "ground": 4260,
+          "other-state": 3,
+          "jump-anchor-unread": 32
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 99.2167206,
+          "max": 171.666382
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 32,
+      "from": 327.656,
+      "to": 337.656,
+      "bots": 12,
+      "rows": 7378,
+      "compared": 7262,
+      "exact": 2068,
+      "exactRate": 0.28477,
+      "keysMatch": 2068,
+      "mismatches": 5194,
+      "mismatchReasons": {
+        "keys": 5194
+      },
+      "excluded": 116,
+      "exclusions": {
+        "zipline-unread": 116
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7262,
+        "agree": 7262,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 5194,
+        "gate": 1773,
+        "pawn-not-alive": 411
+      },
+      "sources": {
+        "path": 5912,
+        "velocity": 1466
+      },
+      "motor": {
+        "compared": 3866,
+        "exact": 3795,
+        "kinds": {
+          "ground": 3866,
+          "no-waypoint": 3512
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 82.6449585,
+          "max": 177.492355
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 33,
+      "from": 337.656,
+      "to": 347.656,
+      "bots": 12,
+      "rows": 7330,
+      "compared": 7320,
+      "exact": 1794,
+      "exactRate": 0.245082,
+      "keysMatch": 1794,
+      "mismatches": 5526,
+      "mismatchReasons": {
+        "keys": 5519,
+        "axes": 7
+      },
+      "excluded": 10,
+      "exclusions": {
+        "view-overwritten": 10
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 1.64093006
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 124.743462
+      },
+      "mantle": {
+        "compared": 7320,
+        "agree": 7320,
+        "undetermined": 10,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 5536,
+        "gate": 1692,
+        "pawn-not-alive": 102
+      },
+      "sources": {
+        "path": 6569,
+        "velocity": 761
+      },
+      "motor": {
+        "compared": 4075,
+        "exact": 3966,
+        "kinds": {
+          "climb": 19,
+          "no-waypoint": 3232,
+          "ground": 4056,
+          "other-state": 3,
+          "jump-anchor-unread": 20
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 101.610008,
+          "max": 179.036316
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 34,
+      "from": 347.656,
+      "to": 357.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7647,
+      "exact": 1495,
+      "exactRate": 0.195502,
+      "keysMatch": 1495,
+      "mismatches": 6152,
+      "mismatchReasons": {
+        "keys": 6152
+      },
+      "excluded": 33,
+      "exclusions": {
+        "origin-dirty": 1,
+        "zipline-unread": 32
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7647,
+        "agree": 7647,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 6152,
+        "gate": 1528
+      },
+      "sources": {
+        "path": 6610,
+        "velocity": 1070
+      },
+      "motor": {
+        "compared": 4882,
+        "exact": 4770,
+        "kinds": {
+          "no-waypoint": 2798,
+          "ground": 4882
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 99.6985168,
+          "max": 178.260666
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 35,
+      "from": 357.656,
+      "to": 367.656,
+      "bots": 12,
+      "rows": 7680,
+      "compared": 7623,
+      "exact": 863,
+      "exactRate": 0.11321,
+      "keysMatch": 863,
+      "mismatches": 6760,
+      "mismatchReasons": {
+        "keys": 6760
+      },
+      "excluded": 57,
+      "exclusions": {
+        "zipline-unread": 57
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7623,
+        "agree": 7623,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "gate": 861,
+        "axes": 6760,
+        "pawn-not-alive": 59
+      },
+      "sources": {
+        "path": 6566,
+        "velocity": 1087,
+        "away-from-enemy": 27
+      },
+      "motor": {
+        "compared": 5375,
+        "exact": 5261,
+        "kinds": {
+          "ground": 5375,
+          "no-waypoint": 2305
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 99.3519745,
+          "max": 175.46347
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 36,
+      "from": 367.656,
+      "to": 377.656,
+      "bots": 12,
+      "rows": 7282,
+      "compared": 7195,
+      "exact": 1336,
+      "exactRate": 0.185685,
+      "keysMatch": 1336,
+      "mismatches": 5859,
+      "mismatchReasons": {
+        "keys": 5859
+      },
+      "excluded": 87,
+      "exclusions": {
+        "zipline-unread": 87
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7195,
+        "agree": 7195,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "gate": 1046,
+        "pawn-not-alive": 377,
+        "axes": 5859
+      },
+      "sources": {
+        "path": 6023,
+        "away-from-enemy": 19,
+        "velocity": 1240
+      },
+      "motor": {
+        "compared": 4245,
+        "exact": 4176,
+        "kinds": {
+          "no-waypoint": 3037,
+          "ground": 4245
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 92.7483521,
+          "max": 174.225723
+        }
+      },
+      "observeOnly": true
+    },
+    {
+      "window": 37,
+      "from": 377.656,
+      "to": 387.656,
+      "bots": 12,
+      "rows": 7264,
+      "compared": 7191,
+      "exact": 1978,
+      "exactRate": 0.275066,
+      "keysMatch": 1978,
+      "mismatches": 5213,
+      "mismatchReasons": {
+        "keys": 5213
+      },
+      "excluded": 73,
+      "exclusions": {
+        "origin-dirty": 1,
+        "zipline-unread": 72
+      },
+      "axisDiff": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "angleDiffDeg": {
+        "p50": 0,
+        "p90": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "mantle": {
+        "compared": 7191,
+        "agree": 7191,
+        "undetermined": 0,
+        "valvePressed": 0
+      },
+      "exits": {
+        "axes": 5213,
+        "gate": 1920,
+        "pawn-not-alive": 131
+      },
+      "sources": {
+        "velocity": 1200,
+        "path": 6054,
+        "away-from-enemy": 10
+      },
+      "motor": {
+        "compared": 3421,
+        "exact": 3354,
+        "kinds": {
+          "no-waypoint": 3843,
+          "ground": 3421
+        },
+        "angleDiffDeg": {
+          "p50": 0,
+          "p90": 0,
+          "p99": 96.0054779,
+          "max": 167.911728
+        }
+      },
+      "observeOnly": true
+    }
+  ],
+  "examples": {
+    "keys": {
+      "slot": 1,
+      "tick": 492,
+      "time": 7.688,
+      "verdict": "mismatch",
+      "reason": "keys",
+      "task": "movement",
+      "exit": "axes",
+      "source": "path",
+      "traversal": false,
+      "ours": {
+        "f": 1,
+        "l": -8.94069672e-08,
+        "fBits": "3f800000",
+        "lBits": "b3c00000",
+        "keys": 1032,
+        "mantle": "none"
+      },
+      "valve": {
+        "f": 1,
+        "l": -8.94069672e-08,
+        "fBits": "3f800000",
+        "lBits": "b3c00000",
+        "keys": 0,
+        "mantle": false
+      },
+      "axisDiff": 0,
+      "angleDiff": 0,
+      "dir": [
+        -0.663057089,
+        -0.747898936,
+        0.0316601768
+      ],
+      "view": [
+        282.570984,
+        228.441101,
+        0
+      ],
+      "origin": [
+        -8088.84375,
+        -2372.21875,
+        256.03125
+      ],
+      "waypoint": [
+        -8156.25,
+        -2448.25,
+        259.249817
+      ],
+      "waypointType": 0,
+      "command": 492,
+      "motor": {
+        "kind": "ground",
+        "exact": true,
+        "angleDiff": 0,
+        "observed": [
+          -0.663057089,
+          -0.747898936,
+          0.0316601768
+        ],
+        "predicted": [
+          -0.663057089,
+          -0.747898936,
+          0.0316601768
+        ]
+      },
+      "observeOnly": true
+    },
+    "ground-direction": {
+      "slot": 6,
+      "tick": 1242,
+      "time": 19.406,
+      "verdict": "mismatch",
+      "reason": "keys",
+      "task": "movement",
+      "exit": "axes",
+      "source": "path",
+      "traversal": false,
+      "ours": {
+        "f": 1,
+        "l": -2.98023224e-08,
+        "fBits": "3f800000",
+        "lBits": "b3000000",
+        "keys": 1032,
+        "mantle": "none"
+      },
+      "valve": {
+        "f": 1,
+        "l": -2.98023224e-08,
+        "fBits": "3f800000",
+        "lBits": "b3000000",
+        "keys": 0,
+        "mantle": false
+      },
+      "axisDiff": 0,
+      "angleDiff": 0,
+      "dir": [
+        0.477366954,
+        -0.865873396,
+        0.149613082
+      ],
+      "view": [
+        0,
+        298.8685,
+        0
+      ],
+      "origin": [
+        7134.12793,
+        -2347.77466,
+        256.03125
+      ],
+      "waypoint": [
+        6846.70312,
+        -2126.17163,
+        261.636902
+      ],
+      "waypointType": 0,
+      "command": 1242,
+      "motor": {
+        "kind": "ground",
+        "exact": false,
+        "angleDiff": 154.732285,
+        "observed": [
+          0.477366954,
+          -0.865873396,
+          0.149613082
+        ],
+        "predicted": [
+          -0.791853964,
+          0.610515237,
+          0.0154435439
+        ]
+      },
+      "observeOnly": true
+    }
+  }
+}

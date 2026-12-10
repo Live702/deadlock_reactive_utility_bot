@@ -1,0 +1,37 @@
+digraph assemblies {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, label="Assemblies and compile-time references at 3f7f431 (solid = ProjectReference or HintPath; dashed = source files linked into a test project)", labelloc=t, nodesep=0.35, ranksep=0.7];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#ffffff"];
+  edge [fontname="Helvetica", fontsize=9];
+
+  subgraph cluster_native { label="Deadlock dedicated server process (native, Valve)"; style=filled; fillcolor="#f3f3f3";
+    valve [label="Valve native bot\n(CCitadelPlayerBotNPCBrain, CAI scheduler,\nnavigator, aim, shop)\nC++", fillcolor="#fde2e2"];
+    engine [label="Source 2 engine\n(entities, navmesh, traces, usercmds)", fillcolor="#fde2e2"];
+  }
+  subgraph cluster_dw { label="Deadworks (third-party host)"; style=filled; fillcolor="#eef3fb";
+    dwapi [label="DeadworksManaged.Api.dll\nDeadworksPluginBase, Bots, Nav,\nConVar, Trace, GameEvents", fillcolor="#dbe8fb"];
+    dwgame [label="DeadworksManaged.Game.dll\nSchema.* typed views", fillcolor="#dbe8fb"];
+    proto [label="Google.Protobuf.dll\nCCitadelUserCmdPB", fillcolor="#dbe8fb"];
+  }
+  subgraph cluster_ours { label="Our code (C#, net10.0)"; style=filled; fillcolor="#eaf6ea";
+    firstbot [label="FirstBot.dll  (FirstBot.csproj)\n267 files, 22.2k lines\nnamespaces: global, MetaBot.*\n19 Deadworks plugin classes", fillcolor="#c9eac9"];
+    host [label="Bot.Host  (src/Host)\nLegacyControllerHost,\nILegacyControllerLifecycle", fillcolor="#dff2df"];
+    util [label="Bot.Utility  (src/Utility)\nour policies (71 files) +
+ValveReplica/ (51 files, 4.4k lines)\n(pure, no game references)", fillcolor="#dff2df"];
+    perc [label="Bot.Perception  (src/Perception)\npure perception helpers", fillcolor="#dff2df"];
+    contracts [label="Bot.Contracts  (src/Contracts)\nIDs, DTOs, module interfaces\n(interfaces unimplemented)", fillcolor="#dff2df"];
+    diag [label="Bot.Diagnostics.Contracts\n(referenced only by Step1.Tests)", fillcolor="#f0f0f0", style="rounded,filled,dashed"];
+  }
+  subgraph cluster_tests { label="Offline test and check projects (never load FirstBot.dll)"; style=filled; fillcolor="#fff8e1";
+    tc [label="tests/TargetChoice.Tests\n166 files, xUnit\n(main replica + policy suite)", fillcolor="#fff0c2"];
+    othertests [label="tests/* (18 more)\n*Checks (24 console checks)\nValveReplayTool", fillcolor="#fff0c2"];
+  }
+  firstbot -> dwapi; firstbot -> dwgame; firstbot -> proto;
+  firstbot -> host; firstbot -> util; firstbot -> perc;
+  host -> contracts; util -> contracts; perc -> contracts; diag -> contracts;
+  dwapi -> engine [label="P/Invoke + hooks", style=bold];
+  dwapi -> valve [label="bound methods\n(MoveTo, SetEnemy, Stop,\nSetSchedule, ApplyMovement)", style=bold];
+  firstbot -> valve [label="raw Marshal.Read*\nat decoded offsets\n(NativeFieldReader)", color="#b03030", fontcolor="#b03030"];
+  tc -> util; tc -> perc; othertests -> util; othertests -> perc; othertests -> contracts; othertests -> host;
+  tc -> firstbot [style=dashed, label="links selected .cs files;\n~50 test files read source text"];
+  othertests -> firstbot [style=dashed, label="links selected .cs files"];
+}

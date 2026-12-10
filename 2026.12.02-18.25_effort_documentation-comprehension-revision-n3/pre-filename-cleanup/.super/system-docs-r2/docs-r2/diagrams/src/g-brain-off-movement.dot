@@ -1,0 +1,69 @@
+// Docs agent G, chapter 00a. Our engine -> Valve movement execution code with Valve's brain boxed off (AI flag OFF).
+// Edge styles: solid green = proven (DEMONSTRATED in runs 107-134); solid blue = supported (source or static decode);
+// dashed orange = assumed; dotted red = unknown. Sources are cited in chapters/00a_brain-off-movement.md.
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.3, ranksep=0.7, labelloc=t, compound=true,
+         label="Movement with Valve's brain off: what our engine calls, and what stays boxed off (AI flag OFF, IsBotMatch false)"];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=9];
+  edge  [fontname="Helvetica", fontsize=8, color="#4a5568"];
+
+  subgraph cluster_ours { label="Our engine (decides; writes the final usercmd)"; style="rounded,dashed"; color="#2b6cb0";
+    util   [label="Utility selector\n(goal stand, move or hold)"];
+    order  [label="NativeMovementOrder\n(re-issue on 150 u goal change\nor 3 s stall)"];
+    unst   [label="OwnUnstick\n(UnstickPolicy)"];
+    zip    [label="OwnZipline\n(ZiplineTravelPolicy +\nOwnZiplineCommand)"];
+    climb  [label="PlinthClimb / DashClimb"];
+    walk   [label="Ours executor\n(Walk + NavPathFollower)\nAI-on modes only today"];
+    cmd    [label="OnProcessUsercmds\nfinal axes (DirectionalInput),\nview, buttons, hold zeroing", fillcolor="#e6f0fb"];
+  }
+
+  subgraph cluster_dw { label="Deadworks wrappers"; style="rounded"; color="#718096";
+    w_move [label="brain.MoveTo\n(NpcMoveTo)"];
+    w_apply[label="brain.ApplyMovement\n(BotGetMoveInput)"];
+    w_stop [label="brain.Stop\n(NpcStopMoving)"];
+    w_nav  [label="Nav.FindPath /\nNav.GetNearestPoint"];
+  }
+
+  subgraph cluster_exec { label="Valve execution code (wanted)"; style="rounded,filled"; fillcolor="#eef7ee"; color="#2f855a";
+    fng    [label="ForceNpcGo 0x5f3c10\ninstalls SCHED_FORCED_GO\n(no SelectSchedule call)"];
+    tasks  [label="FORCED_GO tasks:\nGET_PATH_TO_LASTPOSITION 0x610680\nWAIT_FOR_MOVEMENT 0x5ca5d0\n(run by the brain entity's task runner)"];
+    navg   [label="CAI navigator (brain +0xed0)\n+ path, arrival status"];
+    upd    [label="UpdateMovement 0x854810\n+ GetDesiredMoveDir 0x82ab70\n(axes, keys, traversal Mantle)"];
+    navmesh[label="Nav mesh path search\n(CNavPath, no NPC)"];
+    stopm  [label="Navigator StopMoving"];
+    pawn   [label="Pawn movement + ability system\n(walk, Jump, Mantle, Innate1,\nzipline attach / ride / detach)"];
+  }
+
+  subgraph cluster_brain { label="Valve's brain (must stay off)"; style="rounded,filled"; fillcolor="#fdecec"; color="#c53030";
+    sel    [label="SelectSchedule 0x864390\nrule 2: gate 0x841270 true -> IDLE"];
+    fail   [label="Failed-schedule path\n(6868 read: -> MOVE_WITHOUT_GOAL;\ngate test unknown)"];
+    cond   [label="Conditions, senses,\nChooseEnemy"];
+    uic    [label="UpdateInputCommands 0x848440\n(combat, aim, movement,\nstuck evaluator + recovery,\nteleport) - skipped when gate true"];
+    dir    [label="Director::Think\n(IsBotMatch-gated)"];
+  }
+
+  util  -> order [color="#2f855a", label="goal"];
+  order -> w_move [color="#2f855a", penwidth=1.6, label="proven"];
+  w_move -> fng  [color="#2b6cb0", label="supported"];
+  fng   -> tasks [color="#2f855a", penwidth=1.6, label="brain think runs\nwith AI off: proven\n(why: unknown)"];
+  tasks -> navg  [color="#2b6cb0", label="supported"];
+  util  -> w_apply [color="#2f855a", penwidth=1.6, label="every usercmd:\nproven"];
+  w_apply -> upd [color="#2b6cb0", label="supported"];
+  navg  -> upd   [color="#2b6cb0", label="path point"];
+  upd   -> cmd   [color="#2f855a", label="axes; Mantle\nonly if PLINTH_CLIMB"];
+  util  -> w_stop [color="#2b6cb0", label="no move wanted"];
+  w_stop -> stopm [color="#2b6cb0", label="supported"];
+  unst  -> cmd   [color="#2b6cb0", label="axes + Jump;\ndetour goal"];
+  zip   -> cmd   [color="#2b6cb0", label="Zipline hold,\nMantle dismount"];
+  climb -> cmd   [color="#2b6cb0", label="Jump, Mantle,\nInnate1"];
+  walk  -> w_nav [color="#2b6cb0", label="supported"];
+  w_nav -> navmesh [color="#2b6cb0", label="supported"];
+  cmd   -> pawn  [color="#2f855a", penwidth=1.6, label="usercmd: proven"];
+
+  tasks -> sel  [color="#2f855a", label="on end: IDLE,\nproven"];
+  tasks -> fail [color="#2f855a", penwidth=1.6, label="on failure: MWG chosen,\nproven (runs 107-133)"];
+  stopm -> fail [color="#2f855a", label="MWG after Stop:\nproven (hold rows)"];
+  fail  -> upd  [color="#c53030", style=dotted, label="MWG coast reaches\nusercmd? unknown"];
+  cond  -> fail [color="#dd6b20", style=dashed, label="enemy sets coast\ndirection (assumed)"];
+  uic   -> pawn [color="#c53030", style=invis];
+}

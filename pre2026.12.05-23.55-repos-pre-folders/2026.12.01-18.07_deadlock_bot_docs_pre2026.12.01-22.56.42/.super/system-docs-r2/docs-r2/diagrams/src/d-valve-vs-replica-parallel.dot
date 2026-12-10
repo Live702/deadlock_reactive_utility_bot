@@ -1,0 +1,69 @@
+// Valve's native think (left, static decode by n8, 6882/6883 RVAs) beside the replica's per-frame loop under
+// REPLICA_CONTROL (right, source 3f7f431). Thin coloured edges = correspondence status. Thick brown edges = control
+// actually crossing from our plugin into Valve's code in control mode.
+digraph P {
+  graph [rankdir=TB, newrank=true, fontname="Helvetica", fontsize=11, nodesep=2.6, ranksep=0.35, labelloc=t,
+         label="Valve native think loop (left) beside the replica control loop (right): correspondence and hand-off edges"];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=9, width=3.6];
+  edge  [fontname="Helvetica", fontsize=8];
+
+  subgraph cluster_valve {
+    label="Valve native (CCitadelPlayerBot / brain), per server frame: P3 pawn tick -> P2 brain think -> P1 Director"; style="rounded,filled"; fillcolor="#fff7e6"; color="#b7791f";
+    node [fillcolor="#fde8c8", color="#b7791f"];
+    v1  [label="V1 P3 bot tick 0x856d10\nbrain-disabled gate 0x841270 (false in play)"];
+    v2  [label="V2 CombatDecision 0x854260\nability chooser 0x853a40 -> +0x1890, +0x1898\nGunAttack 0x8558b0, Reload 0x855cd0"];
+    v3  [label="V3 Aim 0x8705d0\nper-shot error 0x82d050"];
+    v4  [label="V4 Movement 0x854810 (9 movement tasks)\nnavigator path point -> axes +0x1724/+0x1728\ncommand builder 0x8092c0, stuck 0x80e700"];
+    v5  [label="V5 P2 brain think 0x60fa60\nUpdateEnemies 0xd62160, ChooseEnemy 0x5e7ba0\n(re-pick when dirty or 0.2 s deadline)"];
+    v6  [label="V6 condition updater 0x8256c0\nREEVALUATE, ZIPLINE_USABLE, SILENCED, HOLDING_IDOL"];
+    v7  [label="V7 schedule end: last task complete,\ntask failed, or interrupt (no timer)"];
+    v8  [label="V8 SelectSchedule 0x864390 (vtable +0xc48)\n18 rules + fallback; pre-pass 0x865b30"];
+    v9  [label="V9 install schedule, run tasks\nGET_PATH 0x809110 -> navigator request\nWAIT_FOR_MOVEMENT 7 s"];
+    v10 [label="V10 shop think 0x858a40\nrandom item, buyitem via pawn slot 391\n(caller on 6882: UNKNOWN)"];
+    v11 [label="V11 P1 Director::Think 0x86cba0\nlane front, lane assignment, objectives"];
+    v12 [label="V12 difficulty record bot +0x4b98 (0x73c1c0)\nglobal RandomFloat / RandomInt stream"];
+    vf  [label="ForceNpcGo 0x1805f3c10 (6883)\n-> SCHED_FORCED_GO (no interrupts)\nends on arrival, path fail, or next SetSchedule"];
+    v1 -> v2 -> v3 -> v4 -> v5 -> v6 -> v7 -> v8 -> v9 -> v10 -> v11 -> v12 [style=invis, weight=10];
+  }
+  subgraph cluster_rep {
+    label="Replica under REPLICA_CONTROL, per frame, per seated team-2 bot (our plugin)"; style="rounded,filled"; fillcolor="#eef4ff"; color="#2b6cb0";
+    node [fillcolor="#f4f6fa", color="#2b6cb0"];
+    r1  [label="R1 control flag + seating guard\nReplicaControl.cs:14-20, 229-254\n(ladder rule 02 = ValveBrainDisabledGate)"];
+    r2  [label="R2 (none in plugin)\nValveGun / ValveReload: OFFLINE only"];
+    r3  [label="R3 (none in plugin)\nValveAim: OFFLINE only"];
+    r4  [label="R4 GoalDelegationAdapter.Update\n1,000 u legs, 50 u arrival, retries\n-> brain.MoveTo / brain.Stop\nDelegation.cs:36-58"];
+    r5  [label="R5 ReplicaEnemyState.Step\nown census + own LOS probe, 0.2 s declared\nNativeBrainObserver.cs:79-97"];
+    r6  [label="R6 ReplicaControl.Conditions\nValveConditions.Gather (Reevaluate forced false)\nReplicaControl.cs:167-168"];
+    r7  [label="R7 ReplicaControl.Due -> WouldEnd\nhost task status (100 u, 120 s, 2 s waits)\nReplicaControl.cs:155-189"];
+    r8  [label="R8 ValveHostedThink.Think -> facts;\nValveScheduler.Tick -> ValveScheduleLadder.Select\nNativeBrainObserver.cs:865-866, ReplicaControl.cs:200"];
+    r9  [label="R9 ValveControlPlan.Plan -> Move / Hold / Yield\nno task executed by the replica\nReplicaControl.cs:202"];
+    r10 [label="R10 (none in plugin)\nValveShop: OFFLINE only"];
+    r11 [label="R11 ValveReplayHost.Host (inside R8)\nValveDirectorFront, ValveLaneGoal, DefendBase\nSafeSpot all-pass, base = Patron (FAIR)"];
+    r12 [label="R12 ValveDifficulty (data)\nSystem.Random seeded per bot / per stream"];
+    r1 -> r2 -> r3 -> r4 -> r5 -> r6 -> r7 -> r8 -> r9 -> r10 -> r11 -> r12 [style=invis, weight=10];
+  }
+  {rank=same; v1; r1;} {rank=same; v2; r2;} {rank=same; v3; r3;} {rank=same; v4; r4;} {rank=same; v5; r5;} {rank=same; v6; r6;}
+  {rank=same; v7; r7;} {rank=same; v8; r8;} {rank=same; v9; r9;} {rank=same; v10; r10;} {rank=same; v11; r11;} {rank=same; v12; r12;}
+
+  // correspondence edges (dir=both, no constraint)
+  edge [dir=none, constraint=false, penwidth=1.6];
+  v1 -> r1 [color="#d69e2e", label="APPROXIMATED (gate as ladder rule only)"];
+  v2 -> r2 [color="#c53030", style=dashed, label="NOT REPLICATED (Valve fires)"];
+  v3 -> r3 [color="#c53030", style=dashed, label="NOT REPLICATED (Valve aims)"];
+  v4 -> r4 [color="#dd6b20", label="SUBSTITUTED cadence; Valve steers"];
+  v5 -> r5 [color="#dd6b20", label="logic REPLICATED, inputs SUBSTITUTED"];
+  v6 -> r6 [color="#dd6b20", label="SUBSTITUTED (2 of 4 conditions live)"];
+  v7 -> r7 [color="#d69e2e", label="APPROXIMATED (declared statuses)"];
+  v8 -> r8 [color="#2f855a", label="REPLICATED order; facts mixed"];
+  v9 -> r9 [color="#c53030", style=dashed, label="NOT REPLICATED (Move hands goal to Valve)"];
+  v10 -> r10 [color="#c53030", style=dashed, label="NOT REPLICATED (Valve buys)"];
+  v11 -> r11 [color="#d69e2e", label="APPROXIMATED (per bot, not time-sliced)"];
+  v12 -> r12 [color="#dd6b20", label="difficulty REPLICATED; RNG SUBSTITUTED"];
+
+  // hand-off edges: control/data actually crossing in control mode
+  edge [dir=forward, constraint=false, penwidth=2.6, color="#7b341e", fontcolor="#7b341e", style=solid];
+  r4 -> vf [label="MoveTo(leg, run, 40)"];
+  vf -> v9 [label="FORCED_GO path"];
+  r5 -> v5 [label="SetEnemy (if differs);\nnull = Valve picks"];
+  v2 -> r8 [label="reads +0x1890 (rule 09)\n-> USE_ABILITY Yield"];
+}

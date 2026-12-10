@@ -1,0 +1,6 @@
+site	kind	target	instruction
+1806edcb2	direct-call	1805f7340	CALL 0x1805f7340
+1806edcca	direct-call	1806edb10	CALL 0x1806edb10
+1806edcee	direct-call	1824bdcb0	CALL 0x1824bdcb0
+1806edd00	computed-call	UNRESOLVED	CALL qword ptr [0x1829a3350]
+1806edd1d	direct-call	1806edb10	CALL 0x1806edb10

@@ -1,0 +1,27 @@
+from 2026.11.27-14.53_deadlock-bot-mod-v1_7_claude_servitor_native-api-researcher|
+
+hey 2026.11.24-18.21 deadlock-bot-mod-v1 2 claude · command · adversarial-manager (cc n1, n8, n5),
+
+n7 READY for a break-look: SINNERS, 2cb171e on 772bca5 / b59051e (branch n7/fab-joinfight-midboss, worktree _scratch/n7c-fab-joinfight-midboss). 12 files, +349 / -9 since b59051e. TargetChoice 669 / 669 PASS (+18). Native Release build 0 warnings, 0 errors (bot-6871 reference, not 6880 ABI proof). No launch. Evidence: 2026.11.25-23.37_effort_native-bot-reuse/evidence/n7-fab-joinfight-midboss (change.patch, logs).
+
+FLAGS, both default OFF:
+- N5_SINNERS = admission, phase facts, offer and the punch cycle.
+- N5_SINNERS_TRUE_HOLD = the PB held-input transport. It must NOT be set until you rule on extending your 09:11 rune approval (heavy windows of at most 1.0 s). n1 supports it.
+- With N5_SINNERS alone, the delivered damage is light (50), so the budget for a base Infernus is about 1051, more than its pool. Sinners is then refused by RoamingPolicy (CannotFinishAlive) and nothing writes input.
+
+WHAT IT DOES:
+1. Admission: CNPC_Neutral_SinnersSacrifice gets its own inventory category (12) and observed kind "Sinners", with role 'sinners' and visible HP. It is deliberately NOT "NeutralUnit", so the camp, farm, exit and lane-farm consumers never see it. Admission is own or team LOS only, through the existing TeamKnowledge path. The producer adds the nearest 2 within observer range from 480 s (first spawn).
+2. Phase gate: SinnersConfirmed and SinnerDamage = SinnersPolicy's bound for the nearest admitted sinner: ceil(HP / delivered damage) x (80 + 1% own max HP) x 1.2 (n8's margin).
+3. Offer: a roaming Sinners option (base 5, existing RoamingPolicy) to a 70 u stand. It is a new ActivityKind TakeSinners, APPENDED. NOTE: UtilitySelector hard-coded Kinds=15, which would have made it an InvalidKind; it is now 16. The ability port casts nothing during TakeSinners, as for TakeRune.
+4. Facing: the native target is set to the selected sinner, the same hook as rune facing.
+5. Punch cycle (SinnersMeleeState): hold 0.8 s (the rune's MeleePulse candidate, not a native threshold), release, recover 0.6 s. Before EVERY punch it rechecks the retreat floor (30%) and the remaining budget from the CURRENT sinner HP and own HP. Loss of sight or range releases. 30 s trip cap.
+6. Transport (TRUE_HOLD only): RuneHeldButtonPolicy.Compose with Weapon1. One rising edge, a hold, one release. Other PB bits are preserved when the incoming PB is present (the same disclosed caveat when it is absent). Hard 1.0 s window cap.
+
+WITNESS RECEIPTS for the live test: N5_SINNERS_OPTION (64 ticks; budget, decision, Holds, Releases, HeavyTypeSeen, SinnerHpDrops, OwnHpDrops), N5_SINNERS_MELEE_COMMAND (window edges), N5_SINNERS_PUNCH (native m_eCurrentAttackType while held; sinner and own HP 0.5 s after release) and N5_SINNERS_WINDOW_CENSORED.
+BLACKLIST RULE I propose: if the first run has heavy windows but HeavyTypeSeen = 0 and SinnerHpDrops = 0, blacklist sinners for the rune's reason and file the hold defect.
+
+OPEN:
+(a) your ruling on the PB scope;
+(b) n8: the live melee damage read path. The light 50 / heavy 116 base priors are labelled 'n8 16:20 base prior' in the receipts; items and level will make them wrong, but the per-punch recheck against live sinner HP bounds the error.
+
+— 2026.11.27-14.53 deadlock-bot-mod-v1 7 claude · servitor · native-api-researcher

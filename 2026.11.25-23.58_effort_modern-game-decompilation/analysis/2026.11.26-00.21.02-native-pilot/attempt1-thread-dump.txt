@@ -1,0 +1,228 @@
+3398396:
+2026-11-26 00:24:37
+Full thread dump OpenJDK 64-Bit Server VM (25.0.5.1+2-LTS mixed mode)
+                 JDK version: OpenJDK Runtime Environment Temurin-25.0.5.1+2 (25.0.5.1+2) (build 25.0.5.1+2-LTS)
+
+Threads class SMR info:
+_java_thread_list=0x000077bc7c001e90, length=19, elements={
+0x000077bcc402e260, 0x000077bcc4165a70, 0x000077bcc4167220, 0x000077bcc4168c50,
+0x000077bcc416a4a0, 0x000077bcc416bc50, 0x000077bcc416d980, 0x000077bcc416f370,
+0x000077bcc41f39e0, 0x000077bcc4219ae0, 0x000077bcc4be82c0, 0x000077bcc4df8b30,
+0x000077bcc504f7a0, 0x000077bcc5089020, 0x000077bcc508aff0, 0x000077bcc51330f0,
+0x000077bcc5137df0, 0x000077bcc55155e0, 0x000077bc7c000f40
+}
+
+"main" #3 [3398397] prio=5 os_prio=0 cpu=89244.15ms elapsed=159.01s tid=0x000077bcc402e260 nid=3398397 runnable  [0x000077bcca9fd000]
+   java.lang.Thread.State: RUNNABLE
+	at java.io.RandomAccessFile.write0(java.base@25.0.5.1/Native Method)
+	at java.io.RandomAccessFile.implWrite(java.base@25.0.5.1/RandomAccessFile.java:564)
+	at java.io.RandomAccessFile.write(java.base@25.0.5.1/RandomAccessFile.java:558)
+	at java.io.RandomAccessFile.writeByte(java.base@25.0.5.1/RandomAccessFile.java:1123)
+	at db.buffers.LocalBufferFile.put(LocalBufferFile.java:715)
+	- locked <0x00000000fd691aa0> (a db.buffers.LocalBufferFile)
+	at db.buffers.BufferMgr.unloadCachedNode(BufferMgr.java:949)
+	at db.buffers.BufferMgr.getCacheBuffer(BufferMgr.java:634)
+	at db.buffers.BufferMgr.loadCachedNode(BufferMgr.java:917)
+	at db.buffers.BufferMgr.getBufferNode(BufferMgr.java:836)
+	at db.buffers.BufferMgr.getBuffer(BufferMgr.java:969)
+	- locked <0x00000000fd691a18> (a db.buffers.BufferMgr)
+	at db.NodeMgr.getLongKeyNode(NodeMgr.java:257)
+	at db.LongKeyInteriorNode.getLeafNode(LongKeyInteriorNode.java:414)
+	at db.LongKeyInteriorNode.getLeafNode(LongKeyInteriorNode.java:416)
+	at db.Table.getRecord(Table.java:701)
+	- locked <0x00000000fd6919c8> (a db.DBHandle)
+	at ghidra.program.database.references.ToAdapterV1.getRefList(ToAdapterV1.java:74)
+	at ghidra.program.database.references.ReferenceDBManager$ToReferenceFactory.instantiate(ReferenceDBManager.java:2015)
+	at ghidra.program.database.references.ReferenceDBManager$ToReferenceFactory.instantiate(ReferenceDBManager.java:2009)
+	at ghidra.program.database.DbCache.instantiateAndCacheSafely(DbCache.java:254)
+	- locked <0x0000000082efc280> (a ghidra.program.database.DbCache)
+	at ghidra.program.database.DbCache.getCachedInstance(DbCache.java:105)
+	at ghidra.program.database.references.ReferenceDBManager.getToRefs(ReferenceDBManager.java:1564)
+	at ghidra.program.database.references.ReferenceDBManager.addRef(ReferenceDBManager.java:387)
+	at ghidra.program.database.references.ReferenceDBManager.addMemoryReference(ReferenceDBManager.java:437)
+	at ghidra.program.database.code.CodeManager.addDefaultMemoryReferenceIfMissing(CodeManager.java:2721)
+	at ghidra.program.database.code.CodeManager.addReferencesForInstruction(CodeManager.java:2642)
+	at ghidra.program.database.code.CodeManager.addInstruction(CodeManager.java:680)
+	at ghidra.program.database.code.CodeManager.addInstructions(CodeManager.java:533)
+	at ghidra.program.database.ListingDB.addInstructions(ListingDB.java:263)
+	at ghidra.program.disassemble.Disassembler.disassemble(Disassembler.java:639)
+	at ghidra.program.disassemble.Disassembler.disassemble(Disassembler.java:503)
+	at ghidra.program.disassemble.Disassembler.disassemble(Disassembler.java:434)
+	at ghidra.app.plugin.core.disassembler.EntryPointAnalyzer.doDisassembly(EntryPointAnalyzer.java:483)
+	at ghidra.app.plugin.core.disassembler.EntryPointAnalyzer.added(EntryPointAnalyzer.java:107)
+	at ghidra.app.plugin.core.analysis.AnalysisScheduler.runAnalyzer(AnalysisScheduler.java:186)
+	at ghidra.app.plugin.core.analysis.AnalysisTask.applyTo(AnalysisTask.java:37)
+	at ghidra.app.plugin.core.analysis.AnalysisTask.applyTo(AnalysisTask.java:24)
+	at ghidra.app.plugin.core.analysis.AutoAnalysisManager$AnalysisTaskWrapper.run(AutoAnalysisManager.java:661)
+	at ghidra.app.plugin.core.analysis.AutoAnalysisManager.startAnalysis(AutoAnalysisManager.java:761)
+	at ghidra.app.plugin.core.analysis.AutoAnalysisManager.startAnalysis(AutoAnalysisManager.java:640)
+	at ghidra.app.plugin.core.analysis.AutoAnalysisManager.startAnalysis(AutoAnalysisManager.java:605)
+	at ghidra.app.util.headless.HeadlessAnalyzer.analyzeProgram(HeadlessAnalyzer.java:1073)
+	at ghidra.app.util.headless.HeadlessAnalyzer.processFileWithImport(HeadlessAnalyzer.java:1606)
+	at ghidra.app.util.headless.HeadlessAnalyzer.processWithLoader(HeadlessAnalyzer.java:1770)
+	at ghidra.app.util.headless.HeadlessAnalyzer.processWithImport(HeadlessAnalyzer.java:1705)
+	at ghidra.app.util.headless.HeadlessAnalyzer.processWithImport(HeadlessAnalyzer.java:1795)
+	at ghidra.app.util.headless.HeadlessAnalyzer.processLocal(HeadlessAnalyzer.java:464)
+	at ghidra.app.util.headless.AnalyzeHeadless.launch(AnalyzeHeadless.java:211)
+	at ghidra.GhidraLauncher.launch(GhidraLauncher.java:78)
+	at ghidra.Ghidra.main(Ghidra.java:41)
+
+"Reference Handler" #11 [3398405] daemon prio=10 os_prio=0 cpu=727.17ms elapsed=158.98s tid=0x000077bcc4165a70 nid=3398405 waiting on condition  [0x000077bc9bbfa000]
+   java.lang.Thread.State: RUNNABLE
+	at java.lang.ref.Reference.waitForReferencePendingList(java.base@25.0.5.1/Native Method)
+	at java.lang.ref.Reference.processPendingReferences(java.base@25.0.5.1/Reference.java:246)
+	at java.lang.ref.Reference$ReferenceHandler.run(java.base@25.0.5.1/Reference.java:208)
+
+"Finalizer" #12 [3398406] daemon prio=8 os_prio=0 cpu=0.77ms elapsed=158.98s tid=0x000077bcc4167220 nid=3398406 in Object.wait()  [0x000077bc9bafa000]
+   java.lang.Thread.State: WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@25.0.5.1/Native Method)
+	- waiting on <0x0000000080606348> (a java.lang.ref.ReferenceQueue$Lock)
+	at java.lang.Object.wait(java.base@25.0.5.1/Object.java:389)
+	at java.lang.Object.wait(java.base@25.0.5.1/Object.java:351)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@25.0.5.1/ReferenceQueue.java:137)
+	at java.lang.ref.ReferenceQueue.remove(java.base@25.0.5.1/ReferenceQueue.java:215)
+	- locked <0x0000000080606348> (a java.lang.ref.ReferenceQueue$Lock)
+	at java.lang.ref.Finalizer$FinalizerThread.run(java.base@25.0.5.1/Finalizer.java:165)
+
+"Signal Dispatcher" #13 [3398407] daemon prio=9 os_prio=0 cpu=0.77ms elapsed=158.98s tid=0x000077bcc4168c50 nid=3398407 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Service Thread" #14 [3398408] daemon prio=9 os_prio=0 cpu=24.57ms elapsed=158.98s tid=0x000077bcc416a4a0 nid=3398408 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Monitor Deflation Thread" #15 [3398409] daemon prio=9 os_prio=0 cpu=24.45ms elapsed=158.98s tid=0x000077bcc416bc50 nid=3398409 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"C2 CompilerThread0" #16 [3398410] daemon prio=9 os_prio=0 cpu=25800.72ms elapsed=158.98s tid=0x000077bcc416d980 nid=3398410 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+   No compile task
+
+"C1 CompilerThread0" #17 [3398411] daemon prio=9 os_prio=0 cpu=3732.13ms elapsed=158.97s tid=0x000077bcc416f370 nid=3398411 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+   No compile task
+
+"Common-Cleaner" #18 [3398412] daemon prio=8 os_prio=0 cpu=0.88ms elapsed=158.95s tid=0x000077bcc41f39e0 nid=3398412 in Object.wait()  [0x000077bc9b4fa000]
+   java.lang.Thread.State: TIMED_WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@25.0.5.1/Native Method)
+	- waiting on <no object reference available>
+	at java.lang.Object.wait(java.base@25.0.5.1/Object.java:389)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@25.0.5.1/ReferenceQueue.java:123)
+	at java.lang.ref.ReferenceQueue.remove(java.base@25.0.5.1/ReferenceQueue.java:201)
+	- locked <0x0000000080606768> (a java.lang.ref.ReferenceQueue$Lock)
+	at jdk.internal.ref.CleanerImpl.run(java.base@25.0.5.1/CleanerImpl.java:146)
+	at java.lang.Thread.runWith(java.base@25.0.5.1/Thread.java:1487)
+	at java.lang.Thread.run(java.base@25.0.5.1/Thread.java:1474)
+	at jdk.internal.misc.InnocuousThread.run(java.base@25.0.5.1/InnocuousThread.java:148)
+
+"Notification Thread" #19 [3398413] daemon prio=9 os_prio=0 cpu=0.22ms elapsed=158.91s tid=0x000077bcc4219ae0 nid=3398413 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Log4j2-TF-1-Scheduled-1" #22 [3398415] daemon prio=5 os_prio=0 cpu=2.63ms elapsed=158.18s tid=0x000077bcc4be82c0 nid=3398415 waiting on condition  [0x000077bc9b0fe000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@25.0.5.1/Native Method)
+	- parking to wait for  <0x00000000806069b0> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@25.0.5.1/LockSupport.java:271)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@25.0.5.1/AbstractQueuedSynchronizer.java:1803)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@25.0.5.1/ScheduledThreadPoolExecutor.java:1166)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@25.0.5.1/ScheduledThreadPoolExecutor.java:883)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@25.0.5.1/ThreadPoolExecutor.java:1016)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@25.0.5.1/ThreadPoolExecutor.java:1076)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@25.0.5.1/ThreadPoolExecutor.java:614)
+	at java.lang.Thread.runWith(java.base@25.0.5.1/Thread.java:1487)
+	at java.lang.Thread.run(java.base@25.0.5.1/Thread.java:1474)
+
+"GTimer" #24 [3398527] daemon prio=5 os_prio=0 cpu=2.89ms elapsed=156.20s tid=0x000077bcc4df8b30 nid=3398527 in Object.wait()  [0x000077bc9aefe000]
+   java.lang.Thread.State: TIMED_WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@25.0.5.1/Native Method)
+	- waiting on <no object reference available>
+	at java.lang.Object.wait(java.base@25.0.5.1/Object.java:389)
+	at java.util.TimerThread.mainLoop(java.base@25.0.5.1/Timer.java:569)
+	- locked <0x0000000084475648> (a java.util.TaskQueue)
+	at java.util.TimerThread.run(java.base@25.0.5.1/Timer.java:522)
+
+"FelixDispatchQueue" #27 [3398715] prio=5 os_prio=0 cpu=0.71ms elapsed=149.82s tid=0x000077bcc504f7a0 nid=3398715 in Object.wait()  [0x000077bc9adfe000]
+   java.lang.Thread.State: WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@25.0.5.1/Native Method)
+	- waiting on <0x0000000083e91bc8> (a java.util.ArrayList)
+	at java.lang.Object.wait(java.base@25.0.5.1/Object.java:389)
+	at java.lang.Object.wait(java.base@25.0.5.1/Object.java:351)
+	at org.apache.felix.framework.EventDispatcher.run(EventDispatcher.java:1122)
+	- locked <0x0000000083e91bc8> (a java.util.ArrayList)
+	at org.apache.felix.framework.EventDispatcher.access$000(EventDispatcher.java:54)
+	at org.apache.felix.framework.EventDispatcher$1.run(EventDispatcher.java:102)
+	at java.lang.Thread.runWith(java.base@25.0.5.1/Thread.java:1487)
+	at java.lang.Thread.run(java.base@25.0.5.1/Thread.java:1474)
+
+"FelixFrameworkWiring" #33 [3398722] daemon prio=5 os_prio=0 cpu=0.45ms elapsed=149.63s tid=0x000077bcc5089020 nid=3398722 in Object.wait()  [0x000077bc9a7fe000]
+   java.lang.Thread.State: WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@25.0.5.1/Native Method)
+	- waiting on <0x0000000083e9a198> (a java.util.ArrayList)
+	at java.lang.Object.wait(java.base@25.0.5.1/Object.java:389)
+	at java.lang.Object.wait(java.base@25.0.5.1/Object.java:351)
+	at org.apache.felix.framework.FrameworkWiringImpl.run(FrameworkWiringImpl.java:169)
+	- locked <0x0000000083e9a198> (a java.util.ArrayList)
+	at java.lang.Thread.runWith(java.base@25.0.5.1/Thread.java:1487)
+	at java.lang.Thread.run(java.base@25.0.5.1/Thread.java:1474)
+
+"FelixStartLevel" #34 [3398723] daemon prio=5 os_prio=0 cpu=0.62ms elapsed=149.62s tid=0x000077bcc508aff0 nid=3398723 in Object.wait()  [0x000077bc9a6fe000]
+   java.lang.Thread.State: WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@25.0.5.1/Native Method)
+	- waiting on <0x0000000083e92120> (a java.util.ArrayList)
+	at java.lang.Object.wait(java.base@25.0.5.1/Object.java:389)
+	at java.lang.Object.wait(java.base@25.0.5.1/Object.java:351)
+	at org.apache.felix.framework.FrameworkStartLevelImpl.run(FrameworkStartLevelImpl.java:274)
+	- locked <0x0000000083e92120> (a java.util.ArrayList)
+	at java.lang.Thread.runWith(java.base@25.0.5.1/Thread.java:1487)
+	at java.lang.Thread.run(java.base@25.0.5.1/Thread.java:1474)
+
+"GhidraSwinglessTimer" #36 [3398725] daemon prio=5 os_prio=0 cpu=626.40ms elapsed=149.30s tid=0x000077bcc51330f0 nid=3398725 in Object.wait()  [0x000077bc9a4fe000]
+   java.lang.Thread.State: TIMED_WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@25.0.5.1/Native Method)
+	- waiting on <no object reference available>
+	at java.lang.Object.wait(java.base@25.0.5.1/Object.java:389)
+	at java.util.TimerThread.mainLoop(java.base@25.0.5.1/Timer.java:569)
+	- locked <0x0000000083e92248> (a java.util.TaskQueue)
+	at java.util.TimerThread.run(java.base@25.0.5.1/Timer.java:522)
+
+"File System Listener" #37 [3398726] daemon prio=5 os_prio=0 cpu=2.90ms elapsed=149.30s tid=0x000077bcc5137df0 nid=3398726 waiting on condition  [0x000077bc9a3fe000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@25.0.5.1/Native Method)
+	- parking to wait for  <0x0000000083e9a450> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@25.0.5.1/LockSupport.java:369)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@25.0.5.1/AbstractQueuedSynchronizer.java:520)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@25.0.5.1/ForkJoinPool.java:4364)
+	at java.util.concurrent.ForkJoinPool.managedBlock(java.base@25.0.5.1/ForkJoinPool.java:4310)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@25.0.5.1/AbstractQueuedSynchronizer.java:1752)
+	at java.util.concurrent.LinkedBlockingQueue.take(java.base@25.0.5.1/LinkedBlockingQueue.java:435)
+	at ghidra.framework.store.FileSystemEventManager$FileSystemEventProcessingThread.run(FileSystemEventManager.java:227)
+
+"Timer-0" #39 [3401540] prio=5 os_prio=0 cpu=0.26ms elapsed=73.26s tid=0x000077bcc55155e0 nid=3401540 in Object.wait()  [0x000077bc9a8fe000]
+   java.lang.Thread.State: TIMED_WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@25.0.5.1/Native Method)
+	- waiting on <0x0000000087800078> (a java.util.TaskQueue)
+	at java.lang.Object.wait(java.base@25.0.5.1/Object.java:389)
+	at java.util.TimerThread.mainLoop(java.base@25.0.5.1/Timer.java:569)
+	- locked <0x0000000087800078> (a java.util.TaskQueue)
+	at java.util.TimerThread.run(java.base@25.0.5.1/Timer.java:522)
+
+"Attach Listener" #40 [3404280] daemon prio=9 os_prio=0 cpu=0.74ms elapsed=0.11s tid=0x000077bc7c000f40 nid=3404280 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"GC Thread#1" os_prio=0 cpu=3684.56ms elapsed=158.45s tid=0x000077bc800062c0 nid=3398414 runnable  
+
+"VM Thread" os_prio=0 cpu=202.80ms elapsed=159.00s tid=0x000077bcc4115f70 nid=3398404 runnable  
+
+"VM Periodic Task Thread" os_prio=0 cpu=6.03ms elapsed=159.01s tid=0x000077bcc40f4f00 nid=3398403 waiting on condition  
+
+"G1 Service" os_prio=0 cpu=27.16ms elapsed=159.01s tid=0x000077bcc40e5280 nid=3398402 runnable  
+
+"G1 Refine#0" os_prio=0 cpu=206.75ms elapsed=159.01s tid=0x000077bcc40e4090 nid=3398401 runnable  
+
+"G1 Conc#0" os_prio=0 cpu=5250.82ms elapsed=159.01s tid=0x000077bcc4087ff0 nid=3398400 runnable  
+
+"G1 Main Marker" os_prio=0 cpu=14.25ms elapsed=159.01s tid=0x000077bcc4086e20 nid=3398399 runnable  
+
+"GC Thread#0" os_prio=0 cpu=3681.82ms elapsed=159.01s tid=0x000077bcc406d5d0 nid=3398398 runnable  
+
+JNI global refs: 13, weak refs: 0
+

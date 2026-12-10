@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="660" viewBox="0 0 1000 660" role="img"><title>From intended behavior to the next change</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#35465e"/></marker></defs>
+<rect width="1000" height="660" fill="white"/>
+<style>text{font-family:Arial,sans-serif;fill:#1b293e}.title{font-size:26px;font-weight:700}.sub{font-size:17px;fill:#52627a}.stage{font-size:22px;font-weight:600}</style>
+<text class="title" x="500" y="37" text-anchor="middle">From intended behavior to the next change</text>
+<text class="sub" x="500" y="67" text-anchor="middle">Alphalisk development flow</text>
+<rect x="140" y="100" width="720" height="72" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="stage" x="500" y="144" text-anchor="middle">Intended behavior and observed problems</text>
+<path d="M500 172 V212" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="140" y="212" width="720" height="72" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="stage" x="500" y="256" text-anchor="middle">Requirements and research</text>
+<path d="M500 284 V324" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="140" y="324" width="720" height="72" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="stage" x="500" y="368" text-anchor="middle">Scoped implementation and configuration</text>
+<path d="M500 396 V436" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="140" y="436" width="720" height="72" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="stage" x="500" y="480" text-anchor="middle">Tests and play observations</text>
+<path d="M500 508 V548" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="140" y="548" width="720" height="72" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="stage" x="500" y="592" text-anchor="middle">Findings that guide the next change</text>
+</svg>

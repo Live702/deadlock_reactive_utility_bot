@@ -1,0 +1,16 @@
+[
+  {
+    "page": "contents",
+    "browser_exit": 0,
+    "heading": true,
+    "line_gutter": true,
+    "navigation": true
+  },
+  {
+    "page": "middle-chapter",
+    "browser_exit": 0,
+    "heading": true,
+    "line_gutter": true,
+    "navigation": true
+  }
+]

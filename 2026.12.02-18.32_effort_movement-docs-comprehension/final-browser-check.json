@@ -1,0 +1,26 @@
+[
+  {
+    "document": "02",
+    "gutter": true,
+    "tables": 1,
+    "number_applied": true
+  },
+  {
+    "document": "03",
+    "gutter": true,
+    "tables": 2,
+    "number_applied": true
+  },
+  {
+    "document": "04",
+    "gutter": true,
+    "tables": 7,
+    "number_applied": true
+  },
+  {
+    "document": "147",
+    "gutter": true,
+    "tables": 4,
+    "number_applied": true
+  }
+]

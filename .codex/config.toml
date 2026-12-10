@@ -1,0 +1,10 @@
+# Project-scoped Codex defaults translated from .claude/settings*.json.
+# This repo is already trusted in ~/.codex/config.toml, so Codex will load this layer.
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+web_search = "cached"
+
+[sandbox_workspace_write]
+network_access = true
+

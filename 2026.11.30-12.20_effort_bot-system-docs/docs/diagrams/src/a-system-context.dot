@@ -1,0 +1,71 @@
+// System context: processes, execution environments and boundaries for a run such as run 183 (source 3f7f431, game build 6883).
+// Solid edges: observed or read in source. Dashed edges: reported by team docs or harness code, not observed by this author.
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.8, compound=true, labelloc=t,
+         label="System context: who runs where (run 183 configuration)"];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a5568"];
+
+  subgraph cluster_win {
+    label="Windows host"; style="rounded"; color="#2d3748"; fontsize=11;
+
+    subgraph cluster_proc {
+      label="Process: bot\\server\\game\\bin\\win64\\deadworks.exe  (one OS process; plugin callbacks assumed on the server game thread)"; style="rounded,filled"; fillcolor="#fbfbfd"; color="#2b6cb0";
+
+      subgraph cluster_valve {
+        label="Valve (closed C++)"; style="rounded,filled"; fillcolor="#fff5f5"; color="#c53030";
+        engine [label="Source 2 engine\nengine2.dll, schemasystem.dll,\nnavsystem.dll, vphysics2.dll ..."];
+        server [label="Game server module\ncitadel\\bin\\win64\\server.dll\n(game rules, entities, heroes)"];
+        vbot   [label="Valve native bot (inside server.dll)\nCCitadelPlayerBot, npc_player_bot_brain\n(CCitadelPlayerBotNPCBrain / CAI_CitadelNPC),\nCAI_CitadelPlayerBotNavigator"];
+      }
+      subgraph cluster_dw {
+        label="Deadworks v0.6.5 (third party)"; style="rounded,filled"; fillcolor="#fffff0"; color="#b7791f";
+        dwnative [label="Native host and hooks\n(deadworks.exe code: signature\nresolution, detours, 181 callbacks)"];
+        clr      [label=".NET 10 runtime (CoreCLR)\nDeadworksManaged.dll (EntryPoint)\nDeadworksManaged.Api.dll\nDeadworksManaged.Game.dll\nGoogle.Protobuf.dll"];
+        admin    [label="builtin\\AdminPlugin.dll"];
+      }
+      subgraph cluster_ours {
+        label="Our code (managed\\plugins\\)"; style="rounded,filled"; fillcolor="#f0fff4"; color="#2f855a";
+        fb   [label="FirstBot.dll\n19 plugin classes\n(N5PluginBase : DeadworksPluginBase)"];
+        libs [label="Bot.Contracts / Bot.Host /\nBot.Perception / Bot.Utility\n(incl. ValveReplica)\nMS.Extensions.DependencyInjection"];
+        wk   [label="Background thread\n\"N5 bounded evidence writer\""];
+      }
+    }
+
+    files [label="Run artifacts  bot\\logs\\run183-*\nserver.log, diagnostics log,\nevidence/frame-cost/snapshot/\nleash-trace journals, manifest", shape=folder, fillcolor="#edf2f7"];
+    staged [label="Staged build bot-6883\\server\n(copied from live Steam install,\nDeadworks overlaid)", shape=folder, fillcolor="#edf2f7"];
+    ps [label="PowerShell guards and observers\nassert-runtime.ps1 (firewall rule)\nobserve-runtime.ps1 (sockets, processes)\nresolve-allowed-dns.ps1"];
+  }
+
+  subgraph cluster_wsl {
+    label="WSL (Linux) on the same host"; style="rounded"; color="#553c9a";
+    launcher [label="Launcher (run 183)\n_scratch/n5-lr-ab-prep/scripts/\npaired-runs.py -> runtime-settled.py\n(untracked; not in source snapshot)"];
+    swap     [label="Fixed-path swap\nbot-6883/prep/fixed-server-swap-6883.py\n(rename bot-6883\\server <-> bot\\server)"];
+    build    [label="dotnet build (net10.0)\n+ offline checks: 24 *Checks console\nprojects, tests/ (xunit, console, Python)"];
+    score    [label="Report and check scripts\nscripts/*.py (leash-report, run8-report,\ncheck-*, frame-cost-contributors ...)"];
+  }
+  agents [label="Team agents (n1 ... n9)\nprocess receipts, mail, monitors", shape=ellipse, fillcolor="#faf5ff"];
+  steam  [label="Steam network\n(SDR relays; only allow-listed\nValve prefixes tolerated)", shape=ellipse, fillcolor="#edf2f7"];
+
+  engine -> server [label="loads"];
+  server -> vbot [label="contains", style=dotted];
+  dwnative -> engine [label="hooks / calls by\nresolved address"];
+  dwnative -> server [label="hooks / calls by\nresolved address"];
+  dwnative -> clr [label="hosts; passes callback\ntable (Initialize)"];
+  clr -> admin [label="loads"];
+  clr -> fb [label="loads plugins,\ndispatches callbacks"];
+  fb -> libs [label="project refs"];
+  fb -> wk [label="enqueue copied records"];
+  wk -> files [label="writes journals"];
+  fb -> files [label="stdout -> server.log\n(via launcher tee)", style=dashed];
+
+  launcher -> swap [label="launch_scope"];
+  swap -> staged [label="rename in/out"];
+  launcher -> ps [label="powershell.exe via\nWSL interop"];
+  launcher -> dwnative [label="Popen deadworks.exe\n-dedicated -nomaster ...\nN5_* environment", lhead=cluster_proc];
+  launcher -> files [label="manifest, sockets,\ntimings"];
+  build -> fb [label="FirstBot.dll + Bot.*.dll\n(bundle copied into plugins)", style=dashed];
+  score -> files [label="reads after run"];
+  agents -> launcher [label="receipts / HOLD files", style=dashed];
+  server -> steam [label="SDR sockets\n(observed by guards)", style=dashed];
+}

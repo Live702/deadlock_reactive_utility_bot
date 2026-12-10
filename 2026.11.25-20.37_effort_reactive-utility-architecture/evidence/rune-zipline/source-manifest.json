@@ -1,0 +1,106 @@
+{
+  "created": "2026-11-26T05:03:04.041913",
+  "runtimeActions": "NONE",
+  "files": [
+    {
+      "path": "source/api/CCitadelZiplinePath.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "b46ab265c132d212b3db25b8ab4c58919f03af05ba0e40159b9589e4ca497a3c"
+    },
+    {
+      "path": "source/api/CCitadelPlayerBotNPCBrain.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "13c35428b5bec3b37cc1b7069e50ec7f912c78e7d66e8b1f7acee7be5a7b7fb6"
+    },
+    {
+      "path": "source/api/CAI_BaseNPC.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "654f773121d4235c29de978a03f09fcbd39bb466983761f8060a8711cee2e7fb"
+    },
+    {
+      "path": "source/api/CCitadelAbilityComponent.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "531d10e6353254122c63c5290d1a43087434d9d20b647fc32a1edde547d9c884"
+    },
+    {
+      "path": "source/api/CCitadelBaseAbility.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "f0c1ceac1143c12c52bd106e12fdc894d0c465c94cc3364f0986eac86ae82c05"
+    },
+    {
+      "path": "source/schema/CCitadel_Ability_ZipLine.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "3f4fc82a90ddd6c36c81ff5eda7f7de6a3e0c3992096cff5ff45f549e6a3286d"
+    },
+    {
+      "path": "source/schema/CCitadelZiplinePath.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "f9acea7316348525d784cf6a7e4270f842620ceaa039d3ad83fcd1297ec1ecc0"
+    },
+    {
+      "path": "source/schema/CCitadelZipLineNode.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "64b49fe64002d284cbc89f5e3b6a2a936d4c2c44cf4a5a09daa3610e12d976ae"
+    },
+    {
+      "path": "source/schema/CCitadel_PickupItemSpawner.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "865de4032de24f52c270b18db503d446208bec617be718c21daa69f88f0938aa"
+    },
+    {
+      "path": "source/schema/CCitadel_Pickup.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "b2c48dd99372ca27692b5d902b5bb24e75288ee901075404f5a84a517071c3a8"
+    },
+    {
+      "path": "source/adapter/RuneObserver.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "6bb2b067a7dfd4d05a8f67b9820e66d9a639b9f1f0aa3999669201a178db81e6"
+    },
+    {
+      "path": "source/adapter/Model/Runes.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "2570452837dc6491526598e2c92ac75983c8fdfe4b2d860a3a7ac2b2c93e153d"
+    },
+    {
+      "path": "source/adapter/Decision/Travel/TravelCatalogue.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "50e26817820c8b070ea77fca76eb5374046f2df764e7b8cdd88da7ac9c2c7ee4"
+    },
+    {
+      "path": "source/adapter/Decision/Travel/TravelGraph.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "11b53e1828c39a7ca6ea8a8eff871cf9f9f3681d21cd9fe85f68e502655723bd"
+    },
+    {
+      "path": "source/adapter/NativeTargetFacts.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "5ee529785e07060f6f2f626510befe14ad01893446f1e8db2eab5b6e4aad02e1"
+    },
+    {
+      "path": "source/schema/EAttachState_t.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "325763cd78bc577063c6c46a028b1f284d0c3e21d26a4f52fcf7eda8e49cac73"
+    },
+    {
+      "path": "source/api/GameRules.cs",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "d0ebd5212ec61d51c7695fceef5a26b04effccbcb476dca99a89c009155416df"
+    },
+    {
+      "path": "source/intake/2026.11.26-04.57.01_claude-command-2_3970431.md",
+      "source": "pinned Deadworks d210ecf2 or inspected run11/310d3ac adapter snapshot/task intake",
+      "sha256": "2a7588e45ce571d97116aa2baa27ff8574e518c0357e5981d2ea627eb4be5052"
+    },
+    {
+      "path": "authored-rune-properties.txt",
+      "source": "retained isolated6868 misc.vdata subset",
+      "sha256": "1dccae9fc9cbca213d3260f2a4c137cc6294ca0b712021c3dd2b61aca419c2ef"
+    },
+    {
+      "path": "rune-sites.json",
+      "source": "retained isolated6868 map extraction; public spawner sites not occupancy",
+      "sha256": "bc28fc5a092d2d9745b3e485823cd43ccc207d2a34369181319964c25d6bbb6e"
+    }
+  ]
+}

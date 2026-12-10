@@ -1,0 +1,167 @@
+{
+  "schema": "mm-v1",
+  "mutations": [
+    {
+      "id": "M01-zero-score-veto",
+      "anchor": "if(ranked.Count==0)",
+      "replace": "ranked.RemoveAll(x=>x.Value<=0);if(ranked.Count==0)",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M02-no-finisher",
+      "anchor": "tier=TargetChoiceTier.ProjectedHeroFinisher",
+      "replace": "tier=TargetChoiceTier.Ordinary",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M03-no-threat",
+      "anchor": "tier=TargetChoiceTier.Threat",
+      "replace": "tier=TargetChoiceTier.Ordinary",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M04-no-wave",
+      "anchor": "tier=TargetChoiceTier.Wave",
+      "replace": "tier=TargetChoiceTier.Ordinary",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M05-stale-facts",
+      "anchor": "age>p.MaximumAge",
+      "replace": "age>100",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M06-no-admission",
+      "anchor": "||!admitted||",
+      "replace": "||false||",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M07-no-range",
+      "anchor": "||!range||",
+      "replace": "||false||",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M08-no-hp-error",
+      "anchor": "upper=hp.Value+Error(c.EffectiveHpUpper)",
+      "replace": "upper=hp.Value",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M09-no-latency",
+      "anchor": "ttk=latency+upper/lower",
+      "replace": "ttk=upper/lower",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M10-long-contact",
+      "anchor": "contact<=p.FinisherHorizon",
+      "replace": "contact<=100",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M11-unbounded-estimate",
+      "anchor": "fact.State==KnowledgeState.Known||fact.State==KnowledgeState.Estimated&&fact.AbsoluteError.HasValue",
+      "replace": "true",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M12-renew-dwell",
+      "anchor": "var old=ranked.FindIndex",
+      "replace": "adopted=now;var old=ranked.FindIndex",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M13-no-margin",
+      "anchor": "<=p.SwitchMargin",
+      "replace": "<=0",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M14-no-dwell",
+      "anchor": "now-adopted<p.DwellSeconds",
+      "replace": "now-adopted<0",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M15-retain-lower-tier",
+      "anchor": "&&ranked[old].Tier==best.Tier",
+      "replace": "",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M16-no-life-reset",
+      "anchor": "owner!=f.Envelope.Actor",
+      "replace": "false",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M17-reverse-tie",
+      "anchor": ".ThenBy(x=>x.Id.Id.Value)",
+      "replace": ".ThenByDescending(x=>x.Id.Id.Value)",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M18-fire-without-readiness",
+      "anchor": "ready?FireDisposition.Request:FireDisposition.None",
+      "replace": "FireDisposition.Request",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M19-ignore-combat",
+      "anchor": "||!combat)",
+      "replace": "||false)",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M20-estimated-admission",
+      "anchor": "exact&&fact.State!=KnowledgeState.Known",
+      "replace": "false",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M21-foreign-match",
+      "anchor": "c.Entity.Match!=owner.Match",
+      "replace": "false",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M22-duplicate-identity",
+      "anchor": "incumbent=null;return None(\"AmbiguousDuplicateIdentity\");",
+      "replace": "continue;",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M23-unbounded-threat",
+      "anchor": "Bounded(c.DamageToUs)&&",
+      "replace": "",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M24-unbounded-wave",
+      "anchor": "Bounded(c.WaveValue)&&",
+      "replace": "",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M25-no-demotion-hold",
+      "anchor": "now<promotionUntil",
+      "replace": "now<0",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M26-absence-renews-promotion",
+      "anchor": "lastTier=best.Tier;",
+      "replace": "promotionUntil=now+p.PromotionHoldSeconds;lastTier=best.Tier;",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M27-stale-tier-report",
+      "anchor": "best=ranked[old];\n        if(incumbent",
+      "replace": "best=(ranked[old].Id,protectedTier,ranked[old].Value);\n        if(incumbent",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    }
+  ]
+}

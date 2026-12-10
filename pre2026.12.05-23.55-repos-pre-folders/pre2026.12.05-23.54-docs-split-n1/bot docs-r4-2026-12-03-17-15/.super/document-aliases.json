@@ -1,0 +1,14 @@
+{
+  "D08_appendix_reuse_philosophy.md": "A1_reuse_philosophy.md",
+  "D06_appendix_decompilation.md": "A2_decompilation.md",
+  "D07_appendix_valve_brain.md": "A3_valve_brain.md",
+  "D01_00_README.md": "D02_alphalisk_and_fab.md",
+  "specs/D101_FAB_1_1.md": "reference/R2_FAB_1_1.md",
+  "specs/D102_Alphalisk_4_1.md": "reference/R3_Alphalisk_4_1.md",
+  "D00_01_overview.md": "D01_overview.md",
+  "D01_alphalisk_and_fab.md": "D02_alphalisk_and_fab.md",
+  "D02_how_our_code_reaches_the_game.md": "D03_how_our_code_reaches_the_game.md",
+  "D03_perception_reactive_utility_and_meta.md": "D04_perception_reactive_utility_and_meta.md",
+  "D04_aim_controller.md": "D05_aim_controller.md",
+  "D05_movement_controller.md": "D06_movement_controller.md"
+}

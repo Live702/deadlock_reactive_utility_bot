@@ -1,0 +1,33 @@
+using Bot.Contracts;
+using Bot.Utility;
+using Xunit;
+// N5_SHRINE_FIRE_3D (n8 10:55, run 127: heroes reached the shrine but did 0 damage; the 450 u gate is 3-D to the origin).
+public class ShrineFire3DTests
+{
+ static readonly MatchId M=new(1);
+ static EntityRef E(ulong id)=>new(new(id),new(1),M);
+ static readonly WorldPoint Shrine=new(0,0,1000);
+ static EndingObjective O()=>new(E(9),3,EndingObjectiveKind.Shrine,Shrine,true,true,true,true,false,true,1000);
+ static EndingCandidate Approach()=>new(true,EndingObjectiveKind.Shrine,EndingAction.Approach,E(9),Shrine,default,false,7,"approach",false,0,0,0);
+ static EndingCandidate Attack()=>new(true,EndingObjectiveKind.Shrine,EndingAction.Attack,E(9),Shrine,new(true,E(9)),true,7,"attack",false,0,0,0);
+ static BaseAssaultFacts F()=>new BaseAssaultFacts(2,0,false,0,default,true){FriendlyTroopers=[new(200,0,0)]};
+ static EndingCandidate A(EndingCandidate c,WorldPoint self,bool on)=>BaseAssaultPolicy.Apply(c,O(),self,F(),plinth3D:true,shrineFireCap:450,shrineFire3D:on);
+ [Fact]public void AGroundStand300uOutAt250uBelowIs390u3DAndFires()
+ {
+  var r=A(Approach(),new(300,0,750),true);
+  Assert.True(r.RequestFire);Assert.Equal(EndingAction.Attack,r.Action);Assert.True(r.Focus.HasValue);Assert.Equal(9ul,r.Focus.Value.Id.Value);
+  Assert.False(A(Approach(),new(300,0,750),false).RequestFire);                 // flag OFF: the old no-fire approach
+ }
+ [Fact]public void Run127Ground318uOutIs404u3DAndDoesNotFire()
+  =>Assert.False(A(Approach(),new(318,0,750),true).RequestFire);
+ [Fact]public void TheAdmissionCapIs430u3DEvenForAnUpstreamAttack()
+ {
+  Assert.True(A(Attack(),new(349,0,750),true).RequestFire);                     // 429 u 3-D: admitted
+  Assert.False(A(Attack(),new(360,0,750),true).RequestFire);                    // 437 u 3-D: beyond the 430 margin
+  Assert.True(A(Attack(),new(360,0,750),false).RequestFire);                    // flag OFF: the 450 live cap
+ }
+ [Fact]public void OnTheTopItHoldsAndFires()
+ {
+  var r=A(Approach(),new(100,0,1010),true);Assert.True(r.RequestFire);Assert.Equal(BaseAssaultPolicy.HoldPlinthTop,r.Reason);
+ }
+}

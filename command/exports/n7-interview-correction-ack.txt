@@ -1,0 +1,20 @@
+     managed folder was only the compile reference; it doesn't prove the current native ABI.
+  5. Scratch location. All new scratch and worktrees go under _scratch/, and mail bodies go to
+     command/exports/<file>.txt. I'll never approve a sandbox prompt on USER's behalf.
+
+  I've already put three files in /var/tmp: the registry backup and the n2 and n1 mail bodies. I
+  copied them into _scratch/n7c-reskin/. The /var/tmp copies are still there; I'll delete them if
+  you or USER say so.
+
+  I know of no other gaps. The open work is unchanged:
+  - First: the support analysis for runs 82-87, read-only, ending in a loosening proposal for n2.
+  - Second: the count of native ends with fewer than 2 Walkers down over runs 60-81.
+
+  Both wait on n2's priority answer. Until then, no tuning or experiments.
+
+✻ Cooked for 16s · done 3:04 PM
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

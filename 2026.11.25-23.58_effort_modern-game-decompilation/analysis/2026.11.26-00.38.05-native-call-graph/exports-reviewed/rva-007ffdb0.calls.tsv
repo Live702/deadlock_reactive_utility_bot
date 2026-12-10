@@ -1,0 +1,11 @@
+site	kind	target	instruction
+1807ffdd4	direct-call	18026e850	CALL 0x18026e850
+1807ffe70	computed-call	UNRESOLVED	CALL R14
+1807ffe80	computed-call	UNRESOLVED	CALL R15
+1807ffef0	direct-call	1807ff430	CALL 0x1807ff430
+1807fff07	direct-call	1828cd2bc	CALL 0x1828cd2bc
+1807fff22	computed-call	UNRESOLVED	CALL qword ptr [0x1829a32e0]
+1807fff36	direct-call	1828cd250	CALL 0x1828cd250
+1807fff4d	direct-call	1828cd2bc	CALL 0x1828cd2bc
+1807fff66	computed-call	UNRESOLVED	CALL qword ptr [0x1829a32e0]
+1807fff7a	direct-call	1828cd250	CALL 0x1828cd250

@@ -1,0 +1,113 @@
+// Call graph of Valve's per-frame bot work, as far as the team read it. RVAs 6882 = 6883 unless marked.
+// (6868) marks a node read only on build 6868. Solid = call read in disassembly. Dotted grey = data hand-off, not a call.
+// Dashed red = UNKNOWN edge (not read, or engine-level order).
+digraph think_loop {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.18, ranksep=0.45, newrank=true,
+         label="Valve native bot: per-frame call graph (static). Dashed red = UNKNOWN. Dotted grey = shared data, not a call.", labelloc=t];
+  node  [shape=box, style=rounded, fontname="Helvetica", fontsize=8.5];
+  edge  [fontname="Helvetica", fontsize=7.5];
+
+  Engine [shape=box, style="rounded,filled", fillcolor="#dddddd", label="Engine frame\n(engine2; not in server.dll)"];
+
+  subgraph cluster_p1 {
+    label="P1: game rules think"; color="#7a7a7a"; style=rounded;
+    GRThink [label="CCitadelGameRules::Think\nvt +0x190 = 0xa6cca0 (6883)"];
+    DirThink [label="Director::Think 0x86cba0\n(one of 7 sub-updates per call;\ngated by IsBotMatch)"];
+    Front [label="front writer 0x84d880"];
+    Drop [label="ground drop 0xc66170 -> 0xc65da0\n(two 2000 u traces, mask 0x3011)"];
+    FlagF [label="lane flag F 0x84f340"];
+    Planner [label="objective planner 0x817090"];
+    LaneMgr [label="lane manager 0x80bb00"];
+    Idol [label="idol assignment 0x872cb0"];
+  }
+
+  subgraph cluster_p2 {
+    label="P2: brain entity think (CAI)"; color="#4a6fa5"; style=rounded;
+    NPCcb [label="scheduled NPC callback\n5e0ce0 (6868)"];
+    PerfThink [label="PerformNPCThink\n609ff0 (6868)"];
+    AIPass [label="NPC AI pass 611370 (6868)"];
+    BrainThink [label="brain think 0x60fa60 (6883):\nmerge +0xca0 into m_Conditions"];
+    Updater [label="condition updater vt +0xc00\n= 0x8256c0 (GatherConditions)"];
+    Sense [label="PerformSensing 0xd5eb70\n(radial unit query, LOS mode 0,\n0.25 s cache)"];
+    Choose [label="ChooseEnemy 0x5e7ba0"];
+    ShouldNew [label="ShouldChooseNewEnemy\nslot 439 0xd66090"];
+    Best [label="BestEnemy slot 440 0xd47310\n(deadline +0x1564 = now + 0.2)"];
+    Cand [label="candidate builder 0xd51360"];
+    PrioW [label="priority wrapper slot 523\n0x828c90 -> Priority 0x828310"];
+    Pick [label="pick-visible slot 524 0xd64670\n-> LOS 0xd532e0 -> 0xd52fa0"];
+    SetEnemy [label="SetEnemy 0x618a10"];
+    Maintain [label="scheduler maintain 0x6f97d0 (6883)"];
+    Valid [label="validity / interrupt test 0x5feb80"];
+    GetNew [label="GetNewSchedule 0x5f8f00"];
+    Select [label="SelectSchedule vt +0xc48\n0x864390 (19-rule ladder)"];
+    Rules [label="ladder predicates: gate 0x841270,\nprepass 0x865b30, retreat 0x81dc60,\ndefend 0x81c350, zip 0x81e3f0,\nidols 0x81e200 / 0x81df20,\nattack 0x81bad0, lane 0x81da20"];
+    Stand [label="StandPoint 0x829e20 -> LaneFront 0x826a20\nSafeSpot 0x823360"];
+    StartS [label="start schedule 0x6f57f0"];
+    Dispatch [label="task dispatcher 60a330 (6868)\nphase 0 start / 1 run / 2"];
+    Tasks [label="task handlers: GET_PATH_*, WAIT_FOR_MOVEMENT,\nAIM_ABILITY 0x7d8b20, USE_ABILITY 0x7d8bb0,\nzipline 0x8566a0 / 0x81fb90 / 0x856910 / 0x7d9220"];
+    Nav [label="navigator brain +0xed0\nSetGoal 0x697770 -> request (+0x4b8)"];
+  }
+
+  subgraph cluster_p3 {
+    label="P3: pawn simulation (bot tick)"; color="#a5784a"; style=rounded;
+    PawnSim [label="CCitadelPlayerPawn vt +0xb70\n= 0x858330"];
+    Tick [label="bot tick 0x856d10\n(CCitadelPlayerBot::PhysicsSimulate)"];
+    Gate [label="gate 0x841270"];
+    Provider [label="provider chain\n(0x824e40, 0x845c30, 0x766650, 0x8585b0)"];
+    UIC [label="UpdateInputCommands 0x848440"];
+    Combat [label="CombatDecision 0x854260"];
+    Abil [label="ability chooser 0x853a40"];
+    Parry [label="Parry 0x8551f0"];
+    Melee [label="Melee 0x854ed0"];
+    Reload [label="Reload 0x855cd0"];
+    Roll [label="Roll 0x81f230"];
+    Gun [label="GunAttack 0x8558b0"];
+    Aim [label="AimUpdate 0x8705d0\n-> target source 0x82d7a0\n-> per-shot error 0x82d050"];
+    Move [label="UpdateMovement 0x854810\n-> DesiredDir 0x82ab70"];
+    NavBk [label="vt +0xf38 nav bookkeeping"];
+    Ser [label="command builder 0x8092c0\n-> stuck eval 0x80e700\n-> recovery 0x86f910"];
+    Post [label="usercmd post 0x1beafa0 (6882)\n0x1beafd0 (6883)"];
+    Reset [label="scratch reset 0x80ec20"];
+  }
+
+  PathFind [shape=box, style="rounded,filled", fillcolor="#dddddd", label="nav mesh path search\n(engine / CAI navigation)"];
+  UserCmd [shape=box, style="rounded,filled", fillcolor="#dddddd", label="controller ProcessUsercmds\n-> pawn movement and weapons\n(engine / game code)"];
+
+  Engine -> GRThink [style=dashed, color="#b03030", label="UNKNOWN order\n(P1 -> P2 -> P3 interpreted)"];
+  Engine -> NPCcb [style=dashed, color="#b03030", label="UNKNOWN: brain think rate"];
+  Engine -> PawnSim [style=dashed, color="#b03030", label="UNKNOWN order"];
+
+  GRThink -> DirThink;
+  DirThink -> Front; Front -> Drop; DirThink -> FlagF; DirThink -> Planner; DirThink -> LaneMgr; DirThink -> Idol;
+
+  NPCcb -> PerfThink -> AIPass;
+  AIPass -> BrainThink [style=dashed, color="#b03030", label="UNKNOWN: 6868 to 6883\nidentity not shown"];
+  BrainThink -> Updater;
+  BrainThink -> Sense [label="gather"];
+  BrainThink -> Choose [label="gather"];
+  Choose -> ShouldNew; Choose -> Best; Best -> Cand; Cand -> PrioW; Best -> Pick; Choose -> SetEnemy;
+  AIPass -> Maintain;
+  Maintain -> Valid;
+  Maintain -> BrainThink [label="on reselect:\nconditions refresh (6883)"];
+  Maintain -> GetNew -> Select;
+  Select -> Rules;
+  Rules -> Stand;
+  Maintain -> StartS;
+  Maintain -> Dispatch -> Tasks;
+  Tasks -> Nav [label="GET_PATH_* sets goal"];
+  Nav -> PathFind [style=dashed, color="#b03030", label="UNKNOWN: path build\nand arrival test not read"];
+
+  PawnSim -> Tick -> Gate;
+  Gate -> UIC [label="false (normal play)"];
+  Gate -> Provider [label="true"];
+  UIC -> Combat; UIC -> Aim; UIC -> Move; UIC -> NavBk; UIC -> Ser; UIC -> Post; UIC -> Reset;
+  Combat -> Abil; Combat -> Parry; Combat -> Melee; Combat -> Reload; Combat -> Roll; Combat -> Gun;
+  Post -> UserCmd;
+
+  // Shared data, not calls.
+  Abil -> Select [style=dotted, color="#888888", label="+0x1890 pending,\n+0x1898 reevaluate"];
+  FlagF -> Rules [style=dotted, color="#888888", label="F, fronts, objectives"];
+  Rules -> Move [style=dotted, color="#888888", label="goal +0x1714 via\nnavigator path (+0xef8)"];
+  SetEnemy -> Aim [style=dotted, color="#888888", label="m_hEnemy"];
+  Nav -> Move [style=dotted, color="#888888", label="path point"];
+}

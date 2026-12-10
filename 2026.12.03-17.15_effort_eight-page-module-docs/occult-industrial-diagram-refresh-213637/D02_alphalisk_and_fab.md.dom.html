@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" style="--viewer-header-height: 75.828125px;"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D02_alphalisk_and_fab.md</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/_viewer/assets/viewer.css">
+<script defer="" src="/_viewer/assets/marked-12.0.2.min.js"></script>
+<script defer="" src="/_viewer/assets/viewer.js"></script>
+</head><body data-document-number="02"><header class="viewer-header"><nav><a href="/" data-document-number="00">D00_bot docs-r4-2026-12-03-17-15</a> / <a href="/D02_alphalisk_and_fab.md" data-document-number="02">D02_alphalisk_and_fab.md</a></nav><nav class="pn pn-top" aria-hidden="true" aria-label="Top page navigation"><a class="pv" href="/D01_overview.md" data-document-number="01">D01_← Overview</a><a class="ct" href="/D00_00_README.md" data-document-number="00">D00_Contents</a><a class="nx" href="/D03_how_our_code_reaches_the_game.md" data-document-number="03">D03_How our code reaches the game →</a></nav></header><main id="m"><div id="g" aria-hidden="true"><span style="top: 31px; height: 23.25px;">1</span><span style="top: 76.875px; height: 23.25px;">2</span><span style="top: 123.375px; height: 23.25px;">3</span><span style="top: 146.625px; height: 23.25px;">4</span><span style="top: 169.875px; height: 23.25px;">5</span><span style="top: 216.375px; height: 23.25px;">6</span><span style="top: 239.625px; height: 23.25px;">7</span><span style="top: 262.875px; height: 23.25px;">8</span><span style="top: 312.788px; height: 20.925px;">11</span><span style="top: 336.038px; height: 20.925px;">12</span><span style="top: 370.913px; height: 20.925px;">13</span><span style="top: 429.038px; height: 20.925px;">14</span><span style="top: 503.172px; height: 34.875px;">17</span><span style="top: 556.719px; height: 23.25px;">19</span><span style="top: 641.469px; height: 23.25px;">21</span><span style="top: 726.219px; height: 23.25px;">23</span><span style="top: 839.312px; height: 46.5px;">25</span><span style="top: 905.906px; height: 34.875px;">28</span><span style="top: 959.453px; height: 23.25px;">30</span><span style="top: 1046.75px; height: 27.2025px;">32</span><span style="top: 1091.48px; height: 23.25px;">34</span><span style="top: 1200.48px; height: 23.25px;">36</span><span style="top: 1713.8px; height: 23.25px;">38</span><span style="top: 1845.05px; height: 23.25px;">40</span><span style="top: 1889.8px; height: 23.25px;">42</span><span style="top: 1924.05px; height: 23.25px;">44</span><span style="top: 1981.55px; height: 23.25px;">45</span><span style="top: 2039.05px; height: 23.25px;">46</span><span style="top: 2106.72px; height: 23.25px;">48</span><span style="top: 2194.02px; height: 27.2025px;">50</span><span style="top: 2238.75px; height: 23.25px;">52</span><span style="top: 2324.5px; height: 23.25px;">54</span><span style="top: 3211.94px; height: 23.25px;">56</span><span style="top: 3319.94px; height: 23.25px;">58</span><span style="top: 3451.19px; height: 23.25px;">60</span><span style="top: 3559.19px; height: 23.25px;">62</span><span style="top: 3647.61px; height: 34.875px;">64</span><span style="top: 3701.16px; height: 23.25px;">66</span><span style="top: 3769.16px; height: 23.25px;">68</span><span style="top: 3803.41px; height: 23.25px;">70</span><span style="top: 3862.25px; height: 23.25px;">71</span><span style="top: 3897.17px; height: 23.25px;">72</span><span style="top: 3932.09px; height: 23.25px;">73</span><span style="top: 3967.02px; height: 23.25px;">74</span><span style="top: 4001.94px; height: 23.25px;">75</span><span style="top: 4036.86px; height: 23.25px;">76</span><span style="top: 4071.78px; height: 23.25px;">77</span><span style="top: 4106.7px; height: 23.25px;">78</span><span style="top: 4164.2px; height: 23.25px;">79</span><span style="top: 4199.12px; height: 23.25px;">80</span><span style="top: 4234.05px; height: 23.25px;">81</span><span style="top: 4268.97px; height: 23.25px;">82</span><span style="top: 4313.39px; height: 23.25px;">84</span><span style="top: 4355.31px; height: 34.875px;">86</span><span style="top: 4408.86px; height: 23.25px;">88</span><span style="top: 4476.86px; height: 23.25px;">90</span><span style="top: 4511.11px; height: 23.25px;">92</span><span style="top: 4569.95px; height: 23.25px;">93</span><span style="top: 4628.8px; height: 23.25px;">94</span><span style="top: 4687.64px; height: 23.25px;">95</span><span style="top: 4746.48px; height: 23.25px;">96</span><span style="top: 4805.33px; height: 23.25px;">97</span><span style="top: 4864.17px; height: 23.25px;">98</span><span style="top: 4923.02px; height: 23.25px;">99</span><span style="top: 4981.86px; height: 23.25px;">100</span><span style="top: 5040.7px; height: 23.25px;">101</span><span style="top: 5109.05px; height: 23.25px;">103</span><span style="top: 5170.55px; height: 23.25px;">105</span><span style="top: 5212.47px; height: 34.875px;">107</span><span style="top: 5266.02px; height: 23.25px;">109</span><span style="top: 5350.77px; height: 23.25px;">111</span><span style="top: 5442.02px; height: 23.25px;">113</span><span style="top: 5476.27px; height: 23.25px;">115</span><span style="top: 5511.19px; height: 23.25px;">116</span><span style="top: 5546.11px; height: 23.25px;">117</span><span style="top: 5581.03px; height: 23.25px;">118</span><span style="top: 5625.45px; height: 23.25px;">120</span><span style="top: 5674.74px; height: 20.925px;">123</span><span style="top: 5697.99px; height: 20.925px;">124</span><span style="top: 5721.24px; height: 20.925px;">125</span><span style="top: 5768.45px; height: 23.25px;">128</span><span style="top: 5829.95px; height: 23.25px;">132</span><span style="top: 5914.7px; height: 23.25px;">134</span><span style="top: 5956.62px; height: 34.875px;">136</span><span style="top: 6010.17px; height: 23.25px;">138</span><span style="top: 6033.42px; height: 23.25px;">139</span><span style="top: 6056.67px; height: 23.25px;">140</span></div><div aria-hidden="true"><p><strong>Interface:</strong> 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)<br><span></span><strong>Author:</strong> /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15<br><span></span><strong>Created:</strong> 2026.12.03-17.15<br><span></span><strong>Updated:</strong> 2026.12.03-21.47<br><span></span><strong>Purpose:</strong> Explain Alphalisk and FAB, the project record types, and ten engineering records to begin with.<br><span></span><strong>Audience:</strong> The attending developer.<br><span></span><strong>PII Exposure:</strong> 0<br><span></span><strong>Machine Exposure:</strong> 1 (scrubbed author root)</p>
+</div><div aria-hidden="true"><pre class="has-copy"><code class="language-tags"><span>RM.doc.kind: chapter</span>
+<span>RM.lifecycle.stage: maintained</span>
+<span>RM.prov.author: n3 (Codex), consolidating the existing documentation under USER’s eight-page instruction</span>
+<span>RM.prov.grounding: Original Deadlock bot intent, research, design, plan, specification and work records; their file paths verified; existing FAB explanation retained.</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div aria-hidden="true"><h2 id="recap">Recap</h2>
+</div><div aria-hidden="true"><p>This project develops a Deadlock bot that chooses useful actions as the game changes. Alphalisk organizes the development work; FAB makes the intended behavior readable before it becomes code.</p>
+</div><div aria-hidden="true"><p>The attending developer intentionally narrowed the later baseline to <strong>6v6 Infernus: six bots per team, primary fire only, no item purchases and no ability use</strong>. That scope keeps attention on movement, aiming and decision-making. Earlier experiments used smaller or different setups.</p>
+</div><div aria-hidden="true"><p><strong>Evidence conventions.</strong> TESTED identifies a measurement counted from a named game run by a team script. SUPPORTED identifies code, offline checks or retained reports. UNKNOWN identifies an unestablished result. The attending developer’s play observations are qualitative judgments. This edition reorganizes the existing evidence; it adds no game tests.</p>
+</div><div><h1 id="alphalisk-and-fab" data-document-number="02">D02_Alphalisk and FAB</h1>
+</div><div><h2 id="alphalisk-organizing-work-and-evidence">Alphalisk: organizing work and evidence</h2>
+</div><div><p><strong>Alphalisk</strong> is the instruction and working framework used to coordinate the development agents. It connects the attending developer’s intent, the work assigned to each agent, the checks performed and the findings used to choose the next change.</p>
+</div><div><h3 id="our-workspace-and-instances">Our workspace and instances</h3>
+</div><div><p>An <strong>instance</strong> is an agent conversation with a durable identity that can be resumed. A <strong>workspace</strong> is the named set of instances working together on an effort, with a coordinating driver and a shared mailbox. The project used that arrangement to keep conversation, implementation, research and review moving together.</p>
+</div><div><p><a href="diagrams/historical-workspace-team-map.svg"><img src="diagrams/historical-workspace-team-map.svg" alt="The Deadlock bot workspace team map: USER, conversation front N3, coordinator N1, reviewer N2, measurement agent N9 and implementation and research instances N4 to N8"></a></p>
+</div><div><p>This map records the team arrangement on <strong>27 November</strong>. N3 handled conversation with the attending developer; N1 coordinated the work; N2 reviewed candidates and evidence; N9 measured the results. N4–N8 implemented and researched the bot. The dashed links identify earlier agents retained for advice. It explains the project’s working arrangement at that stage; instance availability is checked separately when resuming work.</p>
+</div><div><p>The workspace is recorded through three complementary mechanisms:</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>What it provides</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>instances.md</code></td>
+<td>Each instance’s stable number, conversation identity and information needed to resume it.</td>
+</tr>
+<tr>
+<td><code>workspaces.md</code></td>
+<td>The coordinating driver, member instance numbers and shared mailbox location.</td>
+</tr>
+<tr>
+<td><code>command/mailbox/</code> and its scripts</td>
+<td>Assignments, technical questions, findings and review reports exchanged between agents.</td>
+</tr>
+</tbody></table>
+</div><div><p>An agent uses those records to find its role and collaborators, then follows the project’s intent, specifications and current work records. Messages carry coordination; the design and work records preserve the information needed to continue the project.</p>
+</div><div><h3 id="the-design-implementation-and-testing-flow">The design, implementation and testing flow</h3>
+</div><div><p>The diagram below connects the framework’s work and review flows to the bot project. It shows the responsible instances and the Markdown records used at each step. A <strong>ticket</strong> states one checkable need; a <strong>sprint</strong> groups assigned work and records its decisions, progress and review.</p>
+</div><div><p><a href="diagrams/alphalisk-project-design-flow.svg"><img src="diagrams/alphalisk-project-design-flow.svg" alt="Alphalisk project workflow showing workspace and instance registries, mailbox coordination, user intent, research and design, ticket and sprint scope, implementation, game testing, user feedback, independent review, records and correction loops"></a></p>
+</div><div><p>The attending developer supplies the intended behavior and observations from testing. N1 turns that into scoped work, with research used to understand the problem and specifications used to make the required behavior precise. The implementing instance builds a candidate and checks it. A game experiment then connects that candidate and its configuration to observed behavior.</p>
+</div><div><p>User testing supplies the judgment about whether the bot’s play is useful. It can happen while watching the match or while reviewing a <strong>replay</strong>, a recording that can be scrubbed, fast-forwarded and rewound. Timestamped concerns help the agents locate the relevant game state. N9’s measurements add evidence about what happened; N2 independently examines the candidate and supporting records. N1 records the disposition and the next work.</p>
+</div><div><p>The correction loop matters as much as the forward path. A test can reveal a missing observation, a poor score comparison, an execution failure or a mistaken integration assumption. Research separates those causes; the next change addresses the identified gap. A failed review returns the candidate for further work, while new behavior findings feed the next design decision.</p>
+</div><div><p>A run’s logs and replay are evidence artifacts. Its Markdown records describe the setup, observations and findings and point to those artifacts. The types below explain how that information is organized.</p>
+</div><div><h2 id="record-types-used-in-this-project">Record types used in this project</h2>
+</div><div><p>The original bot records and the supplied setup programs use the types below. In timestamped filenames, the type follows the timestamp; tickets and sprint records use their own filenames.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Type</th>
+<th>Project use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>user-thinking</code></td>
+<td>The attending developer’s intended behavior and design clarifications.</td>
+</tr>
+<tr>
+<td><code>research</code></td>
+<td>Investigations of game behavior, interfaces and controller performance.</td>
+</tr>
+<tr>
+<td><code>reference</code></td>
+<td>Technical designs and lookup information used during implementation.</td>
+</tr>
+<tr>
+<td><code>plan</code></td>
+<td>Implementation steps and the checks intended to verify them.</td>
+</tr>
+<tr>
+<td><code>spec</code></td>
+<td>Precise behavior, module contracts and interfaces.</td>
+</tr>
+<tr>
+<td><code>helper</code></td>
+<td>Working notes, checklists and supporting lookups.</td>
+</tr>
+<tr>
+<td><code>env</code></td>
+<td>Tooling and runtime configuration recorded during the project.</td>
+</tr>
+<tr>
+<td><code>session</code></td>
+<td>Implementation state and the information needed to resume it.</td>
+</tr>
+<tr>
+<td><code>program</code></td>
+<td>Reusable setup and reproduction procedures for the attending developer’s LLM.</td>
+</tr>
+<tr>
+<td><code>index</code></td>
+<td>An entry point to the records for a particular effort.</td>
+</tr>
+<tr>
+<td><code>missive</code></td>
+<td>A project assignment or technical instruction exchanged between agents.</td>
+</tr>
+<tr>
+<td><code>ticket</code></td>
+<td>One implementation or investigation task and its status.</td>
+</tr>
+<tr>
+<td><code>sprint</code></td>
+<td>A group of project tasks, its goals and progress.</td>
+</tr>
+</tbody></table>
+</div><div><p>The full file-by-file inventory, including less common record labels, is in <a href="reference/R1_deadlock_bot_markdown_manifest.md" data-document-number="R1">R1</a>.</p>
+</div><div><h2 id="ten-project-files-to-start-with">Ten project files to start with</h2>
+</div><div><p>These original records give the attending developer the intent, architecture and most consequential implementation findings.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>File</th>
+<th>Start here for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>2026.11.25-20.32_user-thinking_why-reactive-utility.md</code></td>
+<td>Why reactive utility was chosen.</td>
+</tr>
+<tr>
+<td><code>2026.11.27-14.42_user-thinking_deadlock-phase-meta-fab.md</code></td>
+<td>The intended game flow and phase behavior.</td>
+</tr>
+<tr>
+<td><code>2026.11.26-17.35_user-thinking_modular-bot-architecture.md</code></td>
+<td>The boundaries between perception, decisions, movement and aim.</td>
+</tr>
+<tr>
+<td><code>2026.11.25-21.20_reference_reactive-utility-architecture-v2.md</code></td>
+<td>The concrete reactive utility architecture.</td>
+</tr>
+<tr>
+<td><code>2026.11.26-17.40_plan_modular-bot-refactor.md</code></td>
+<td>The staged plan for moving onto those module boundaries.</td>
+</tr>
+<tr>
+<td><code>2026.11.26-01.42_research_run6-combat-admission-diagnosis.md</code></td>
+<td>Why nearby enemies were missing from combat candidates.</td>
+</tr>
+<tr>
+<td><code>2026.11.26-18.13_research_utility-input-coverage-runs43-48.md</code></td>
+<td>Which decision inputs were available for replay and tuning.</td>
+</tr>
+<tr>
+<td><code>2026.11.28-04.16_research_valve-movement-zipline-aim-fire-6882.md</code></td>
+<td>The native movement and aim mechanisms investigated for reuse.</td>
+</tr>
+<tr>
+<td><code>2026.11.28-12.52_user-thinking_valve-brain-replica.md</code></td>
+<td>The intended faithful reconstruction and comparison work.</td>
+</tr>
+<tr>
+<td><code>2026.11.30-13.58_user-thinking_valve-code-yes-brain-benchmark-only.md</code></td>
+<td>The intended boundary between Valve execution and autonomous decisions.</td>
+</tr>
+</tbody></table>
+</div><div><p>The <a href="reference/R1_deadlock_bot_markdown_manifest.md" data-document-number="R1">R1_full project-record manifest</a> lists the remaining bot-specific Markdown records and their purposes.</p>
+</div><div><p>The framework’s complete specification can be viewed <a href="reference/R3_Alphalisk_4_1.md" data-document-number="R3">R3_here</a>.</p>
+</div><div><h2 id="reading-fab">Reading FAB</h2>
+</div><div><p>FAB is a compact notation for readable decision flows. It puts questions, choices and consequences together in a tree, so a person or an agent can follow the decision without reconstructing it from separate paragraphs. Ordinary English supplies the meaning; the layout supplies the structure.</p>
+</div><div><p>Read from the heading downward. Under a question, follow the answer that fits. Under a list, consider the entries whose conditions apply. Indentation groups the lines belonging to each answer or item.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Mark</th>
+<th>How to read it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>├─</code></td>
+<td>A branch, with another branch following it.</td>
+</tr>
+<tr>
+<td><code>└─</code></td>
+<td>The last branch in this group.</td>
+</tr>
+<tr>
+<td><code>│</code></td>
+<td>A visual guide connecting the branches.</td>
+</tr>
+<tr>
+<td><code>→</code></td>
+<td>Continue to the instruction or result on the right.</td>
+</tr>
+</tbody></table>
+</div><div><p>For example:</p>
+</div><div><pre class="has-copy"><code><span>Is my route safe?</span>
+<span>├─ YES → CONTINUE</span>
+<span>└─ NO → RECONSIDER</span></code><button type="button" class="copy" aria-label="Copy this block to the clipboard" aria-hidden="false">Copy</button></pre>
+</div><div><p>If the route is safe, continue; otherwise reconsider. The same layout expresses the project’s model of play in the decision chapter.</p>
+</div><div><p>A question’s branches are alternative answers. A list groups applicable activities; its printed order does not supply their utility scores. An arrow names the next instruction or result. The bot’s full meta flow appears in the perception and decision chapter.</p>
+</div><div><p>The FAB language reference can be viewed <a href="reference/R2_FAB_1_1.md" data-document-number="R2">R2_here</a>.</p>
+</div><div><h2 id="navigation">Navigation</h2>
+</div><div><ol>
+<li><a href="D01_overview.md" data-document-number="01">D01_Previous: Overview</a></li>
+<li><a href="D00_00_README.md" data-document-number="00">D00_Contents</a></li>
+<li><a href="D03_how_our_code_reaches_the_game.md" data-document-number="03">D03_Next: How our code reaches the game</a></li>
+</ol>
+</div></main><nav class="pn" aria-hidden="true" aria-label="Bottom page navigation"><a class="pv" href="/D01_overview.md" data-document-number="01">D01_← Overview</a><a class="ct" href="/D00_00_README.md" data-document-number="00">D00_Contents</a><a class="nx" href="/D03_how_our_code_reaches_the_game.md" data-document-number="03">D03_How our code reaches the game →</a></nav>
+<script id="markdown-source" type="application/json">"**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)\n**Author:** /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15\n**Created:** 2026.12.03-17.15\n**Updated:** 2026.12.03-21.47\n**Purpose:** Explain Alphalisk and FAB, the project record types, and ten engineering records to begin with.\n**Audience:** The attending developer.\n**PII Exposure:** 0\n**Machine Exposure:** 1 (scrubbed author root)\n\n```tags\nRM.doc.kind: chapter\nRM.lifecycle.stage: maintained\nRM.prov.author: n3 (Codex), consolidating the existing documentation under USER\u2019s eight-page instruction\nRM.prov.grounding: Original Deadlock bot intent, research, design, plan, specification and work records; their file paths verified; existing FAB explanation retained.\n```\n\n## Recap\n\nThis project develops a Deadlock bot that chooses useful actions as the game changes. Alphalisk organizes the development work; FAB makes the intended behavior readable before it becomes code.\n\nThe attending developer intentionally narrowed the later baseline to **6v6 Infernus: six bots per team, primary fire only, no item purchases and no ability use**. That scope keeps attention on movement, aiming and decision-making. Earlier experiments used smaller or different setups.\n\n**Evidence conventions.** TESTED identifies a measurement counted from a named game run by a team script. SUPPORTED identifies code, offline checks or retained reports. UNKNOWN identifies an unestablished result. The attending developer\u2019s play observations are qualitative judgments. This edition reorganizes the existing evidence; it adds no game tests.\n\n# Alphalisk and FAB\n\n\n## Alphalisk: organizing work and evidence\n\n**Alphalisk** is the instruction and working framework used to coordinate the development agents. It connects the attending developer\u2019s intent, the work assigned to each agent, the checks performed and the findings used to choose the next change.\n\n### Our workspace and instances\n\nAn **instance** is an agent conversation with a durable identity that can be resumed. A **workspace** is the named set of instances working together on an effort, with a coordinating driver and a shared mailbox. The project used that arrangement to keep conversation, implementation, research and review moving together.\n\n[![The Deadlock bot workspace team map: USER, conversation front N3, coordinator N1, reviewer N2, measurement agent N9 and implementation and research instances N4 to N8](diagrams/historical-workspace-team-map.svg)](diagrams/historical-workspace-team-map.svg)\n\nThis map records the team arrangement on **27 November**. N3 handled conversation with the attending developer; N1 coordinated the work; N2 reviewed candidates and evidence; N9 measured the results. N4\u2013N8 implemented and researched the bot. The dashed links identify earlier agents retained for advice. It explains the project\u2019s working arrangement at that stage; instance availability is checked separately when resuming work.\n\nThe workspace is recorded through three complementary mechanisms:\n\n| Mechanism | What it provides |\n|---|---|\n| `instances.md` | Each instance\u2019s stable number, conversation identity and information needed to resume it. |\n| `workspaces.md` | The coordinating driver, member instance numbers and shared mailbox location. |\n| `command/mailbox/` and its scripts | Assignments, technical questions, findings and review reports exchanged between agents. |\n\nAn agent uses those records to find its role and collaborators, then follows the project\u2019s intent, specifications and current work records. Messages carry coordination; the design and work records preserve the information needed to continue the project.\n\n### The design, implementation and testing flow\n\nThe diagram below connects the framework\u2019s work and review flows to the bot project. It shows the responsible instances and the Markdown records used at each step. A **ticket** states one checkable need; a **sprint** groups assigned work and records its decisions, progress and review.\n\n[![Alphalisk project workflow showing workspace and instance registries, mailbox coordination, user intent, research and design, ticket and sprint scope, implementation, game testing, user feedback, independent review, records and correction loops](diagrams/alphalisk-project-design-flow.svg)](diagrams/alphalisk-project-design-flow.svg)\n\nThe attending developer supplies the intended behavior and observations from testing. N1 turns that into scoped work, with research used to understand the problem and specifications used to make the required behavior precise. The implementing instance builds a candidate and checks it. A game experiment then connects that candidate and its configuration to observed behavior.\n\nUser testing supplies the judgment about whether the bot\u2019s play is useful. It can happen while watching the match or while reviewing a **replay**, a recording that can be scrubbed, fast-forwarded and rewound. Timestamped concerns help the agents locate the relevant game state. N9\u2019s measurements add evidence about what happened; N2 independently examines the candidate and supporting records. N1 records the disposition and the next work.\n\nThe correction loop matters as much as the forward path. A test can reveal a missing observation, a poor score comparison, an execution failure or a mistaken integration assumption. Research separates those causes; the next change addresses the identified gap. A failed review returns the candidate for further work, while new behavior findings feed the next design decision.\n\nA run\u2019s logs and replay are evidence artifacts. Its Markdown records describe the setup, observations and findings and point to those artifacts. The types below explain how that information is organized.\n\n## Record types used in this project\n\nThe original bot records and the supplied setup programs use the types below. In timestamped filenames, the type follows the timestamp; tickets and sprint records use their own filenames.\n\n| Type | Project use |\n|---|---|\n| `user-thinking` | The attending developer\u2019s intended behavior and design clarifications. |\n| `research` | Investigations of game behavior, interfaces and controller performance. |\n| `reference` | Technical designs and lookup information used during implementation. |\n| `plan` | Implementation steps and the checks intended to verify them. |\n| `spec` | Precise behavior, module contracts and interfaces. |\n| `helper` | Working notes, checklists and supporting lookups. |\n| `env` | Tooling and runtime configuration recorded during the project. |\n| `session` | Implementation state and the information needed to resume it. |\n| `program` | Reusable setup and reproduction procedures for the attending developer\u2019s LLM. |\n| `index` | An entry point to the records for a particular effort. |\n| `missive` | A project assignment or technical instruction exchanged between agents. |\n| `ticket` | One implementation or investigation task and its status. |\n| `sprint` | A group of project tasks, its goals and progress. |\n\nThe full file-by-file inventory, including less common record labels, is in [R1](reference/R1_deadlock_bot_markdown_manifest.md).\n\n## Ten project files to start with\n\nThese original records give the attending developer the intent, architecture and most consequential implementation findings.\n\n| File | Start here for |\n|---|---|\n| `2026.11.25-20.32_user-thinking_why-reactive-utility.md` | Why reactive utility was chosen. |\n| `2026.11.27-14.42_user-thinking_deadlock-phase-meta-fab.md` | The intended game flow and phase behavior. |\n| `2026.11.26-17.35_user-thinking_modular-bot-architecture.md` | The boundaries between perception, decisions, movement and aim. |\n| `2026.11.25-21.20_reference_reactive-utility-architecture-v2.md` | The concrete reactive utility architecture. |\n| `2026.11.26-17.40_plan_modular-bot-refactor.md` | The staged plan for moving onto those module boundaries. |\n| `2026.11.26-01.42_research_run6-combat-admission-diagnosis.md` | Why nearby enemies were missing from combat candidates. |\n| `2026.11.26-18.13_research_utility-input-coverage-runs43-48.md` | Which decision inputs were available for replay and tuning. |\n| `2026.11.28-04.16_research_valve-movement-zipline-aim-fire-6882.md` | The native movement and aim mechanisms investigated for reuse. |\n| `2026.11.28-12.52_user-thinking_valve-brain-replica.md` | The intended faithful reconstruction and comparison work. |\n| `2026.11.30-13.58_user-thinking_valve-code-yes-brain-benchmark-only.md` | The intended boundary between Valve execution and autonomous decisions. |\n\nThe [full project-record manifest](reference/R1_deadlock_bot_markdown_manifest.md) lists the remaining bot-specific Markdown records and their purposes.\n\nThe framework\u2019s complete specification can be viewed [here](reference/R3_Alphalisk_4_1.md).\n\n## Reading FAB\n\nFAB is a compact notation for readable decision flows. It puts questions, choices and consequences together in a tree, so a person or an agent can follow the decision without reconstructing it from separate paragraphs. Ordinary English supplies the meaning; the layout supplies the structure.\n\nRead from the heading downward. Under a question, follow the answer that fits. Under a list, consider the entries whose conditions apply. Indentation groups the lines belonging to each answer or item.\n\n| Mark | How to read it |\n|---|---|\n| `\u251c\u2500` | A branch, with another branch following it. |\n| `\u2514\u2500` | The last branch in this group. |\n| `\u2502` | A visual guide connecting the branches. |\n| `\u2192` | Continue to the instruction or result on the right. |\n\nFor example:\n\n```\nIs my route safe?\n\u251c\u2500 YES \u2192 CONTINUE\n\u2514\u2500 NO \u2192 RECONSIDER\n```\n\nIf the route is safe, continue; otherwise reconsider. The same layout expresses the project\u2019s model of play in the decision chapter.\n\n\n\nA question\u2019s branches are alternative answers. A list groups applicable activities; its printed order does not supply their utility scores. An arrow names the next instruction or result. The bot\u2019s full meta flow appears in the perception and decision chapter.\n\nThe FAB language reference can be viewed [here](reference/R2_FAB_1_1.md).\n\n## Navigation\n\n1. [Previous: Overview](D01_overview.md)\n2. [Contents](D00_00_README.md)\n3. [Next: How our code reaches the game](D03_how_our_code_reaches_the_game.md)"</script>
+</body></html>

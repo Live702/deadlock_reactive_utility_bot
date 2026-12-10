@@ -1,0 +1,10 @@
+site	kind	target	instruction
+18081a2f7	direct-call	1824dc580	CALL 0x1824dc580
+18081a321	direct-call	1824dc580	CALL 0x1824dc580
+18081a34b	direct-call	1824dc580	CALL 0x1824dc580
+18081a3f8	direct-call	1803ab7a0	CALL 0x1803ab7a0
+18081a40a	direct-call	1807d7000	CALL 0x1807d7000
+18081a41a	direct-call	1807eb830	CALL 0x1807eb830
+18081a42a	direct-call	180a27580	CALL 0x180a27580
+18081a43a	direct-call	180a275c0	CALL 0x180a275c0
+18081a44a	direct-call	180a27560	CALL 0x180a27560

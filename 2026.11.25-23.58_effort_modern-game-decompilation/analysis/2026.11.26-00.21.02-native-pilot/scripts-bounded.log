@@ -1,0 +1,6 @@
+2026-11-26 00:31:47 INFO  SeedNativeBodies.java> Analyst-seeded body/prototype: 1807ff430 [[1807ff430, 1807ffda0]] float __fastcall FUN_1807ff430(pointer object_address, uint candidate_handle)  
+2026-11-26 00:31:47 INFO  SeedNativeBodies.java> Analyst-seeded body/prototype: 18084c450 [[18084c450, 18084cd56]] void __fastcall FUN_18084c450(pointer object_address, float frame_argument)  
+2026-11-26 00:31:47 INFO  SeedNativeBodies.java> Analyst-seeded body/prototype: 180822580 [[180822580, 180822813]] void __fastcall FUN_180822580(pointer object_address, float frame_argument)  
+2026-11-26 00:31:49 INFO  ExportNativePilot.java> Exported rva-007ff430; warnings retained in result JSON  
+2026-11-26 00:31:50 INFO  ExportNativePilot.java> Exported rva-0084c450; warnings retained in result JSON  
+2026-11-26 00:31:50 INFO  ExportNativePilot.java> Exported rva-00822580; warnings retained in result JSON  

@@ -1,0 +1,12 @@
+{
+  "isolated_source": {
+    "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/server/game/citadel/bin/win64/server.dll",
+    "sha256": "d45cffb92be550e2e11f75de93dc033df2c723c6870e911e076adec20b483940",
+    "bytes": 64583832
+  },
+  "analyzed_copy": {
+    "path": "/home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/bounded/inputs/server.dll",
+    "sha256": "d45cffb92be550e2e11f75de93dc033df2c723c6870e911e076adec20b483940",
+    "bytes": 64583832
+  }
+}

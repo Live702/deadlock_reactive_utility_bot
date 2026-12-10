@@ -1,0 +1,6 @@
+{
+  "commit": "2dd38be7624deaa11e6f0e481fd2999c6d077368",
+  "source": "FirstBot/Model/UtilityBoundaryCapture.cs",
+  "sha256": "0156fffa604f5eeaffe2248f70895678a8fd00302347b373a89e298c239fc20a",
+  "scope": "pure codec only; no native worker; constructed actual-hook test capture"
+}

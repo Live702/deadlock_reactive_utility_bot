@@ -1,0 +1,39 @@
+{
+  "timestamp": "2026.11.25-23.50",
+  "source_sha256": "d45cffb92be550e2e11f75de93dc033df2c723c6870e911e076adec20b483940",
+  "source_bytes": 64583832,
+  "brain_slots": 553,
+  "motor_slots": 30,
+  "inherited_overrides": 44,
+  "additional_slots": 3,
+  "difficulty_nonzero_fields": 69,
+  "brain_cvars": 19,
+  "requested_field_offsets": {
+    "engage_priority_hero_mult": 20,
+    "engage_priority_human_mult": 24,
+    "engage_last_hit_threshold": 28,
+    "engage_distance_last_hit_mult": 32,
+    "attack_miss_chance": 72,
+    "attack_enemies_inaccuracy": 76,
+    "attack_enemies_inaccuracy_scale": 80,
+    "attack_enemies_inaccuracy_distance": 84,
+    "attack_enemies_inaccuracy_distance_scale": 88,
+    "attack_enemies_inaccuracy_threat_scale": 92
+  },
+  "legacy_key_standalone_occurrences": {
+    "last_hit_threshold": [],
+    "last_hit_distance": [],
+    "engage_last_hit_threshold": [
+      "0x182b2c610"
+    ],
+    "engage_distance_last_hit_mult": [
+      "0x182b2c630"
+    ]
+  },
+  "health_descriptor": {
+    "va": "0x183772270",
+    "name_va": "0x182b358f8",
+    "offset": "0x2d0"
+  },
+  "source_modified": false
+}

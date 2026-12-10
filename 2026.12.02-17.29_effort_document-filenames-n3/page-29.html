@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D29_04_our-implementation.md</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/_viewer/assets/viewer.css">
+<script defer="" src="/_viewer/assets/marked-12.0.2.min.js"></script>
+<script defer="" src="/_viewer/assets/viewer.js"></script>
+</head><body data-document-number="29"><nav><a href="/" data-document-number="00">D00_bot docs</a> / <a href="/.super/">.super</a> / <a href="/.super/system-docs-r2/">system-docs-r2</a> / <a href="/.super/system-docs-r2/docs-r2/">docs-r2</a> / <a href="/.super/system-docs-r2/docs-r2/chapters/">chapters</a> / <a href="/.super/system-docs-r2/docs-r2/chapters/D29_04_our-implementation.md" data-document-number="29">D29_04_our-implementation.md</a></nav><main id="m"><div id="g" aria-hidden="true"><span style="top: 31px; height: 23.25px;">1</span><span style="top: 76.875px; height: 23.25px;">2</span><span style="top: 100.125px; height: 23.25px;">3</span><span style="top: 123.375px; height: 23.25px;">4</span><span style="top: 146.625px; height: 23.25px;">5</span><span style="top: 216.375px; height: 23.25px;">6</span><span style="top: 239.625px; height: 23.25px;">7</span><span style="top: 262.875px; height: 23.25px;">8</span><span style="top: 312.788px; height: 20.925px;">11</span><span style="top: 336.038px; height: 20.925px;">12</span><span style="top: 359.288px; height: 20.925px;">13</span><span style="top: 382.538px; height: 20.925px;">14</span><span style="top: 405.788px; height: 20.925px;">15</span><span style="top: 473.094px; height: 46.5px;">18</span><span style="top: 539.688px; height: 34.875px;">20</span><span style="top: 599.734px; height: 23.25px;">22</span><span style="top: 633.984px; height: 23.25px;">24</span><span style="top: 739.328px; height: 23.25px;">25</span><span style="top: 820.75px; height: 23.25px;">26</span><span style="top: 855px; height: 23.25px;">27</span><span style="top: 898.75px; height: 23.25px;">29</span><span style="top: 984.172px; height: 23.25px;">31</span><span style="top: 1165.59px; height: 34.875px;">33</span><span style="top: 1219.14px; height: 23.25px;">35</span><span style="top: 1314.16px; height: 23.25px;">36</span><span style="top: 1457.02px; height: 23.25px;">37</span><span style="top: 1550.69px; height: 23.25px;">38</span><span style="top: 1645.03px; height: 23.25px;">39</span><span style="top: 1787.89px; height: 23.25px;">40</span><span style="top: 2071.59px; height: 23.25px;">41</span><span style="top: 2189.19px; height: 23.25px;">42</span><span style="top: 2326.12px; height: 34.875px;">44</span><span style="top: 2379.67px; height: 23.25px;">46</span><span style="top: 3315.42px; height: 23.25px;">48</span><span style="top: 3372.92px; height: 23.25px;">50</span><span style="top: 3524.09px; height: 23.25px;">51</span><span style="top: 3675.27px; height: 23.25px;">52</span><span style="top: 3851.03px; height: 23.25px;">53</span><span style="top: 3955.7px; height: 23.25px;">54</span><span style="top: 4106.2px; height: 23.25px;">55</span><span style="top: 4329.05px; height: 23.25px;">57</span><span style="top: 4367.97px; height: 23.25px;">59</span><span style="top: 4576.22px; height: 27.2025px;">61</span><span style="top: 4620.95px; height: 23.25px;">63</span><span style="top: 4690.3px; height: 23.25px;">65</span><span style="top: 4724.55px; height: 23.25px;">67</span><span style="top: 4829.22px; height: 23.25px;">68</span><span style="top: 4888.06px; height: 23.25px;">69</span><span style="top: 4992.06px; height: 23.25px;">70</span><span style="top: 5193.09px; height: 23.25px;">71</span><span style="top: 5344.27px; height: 23.25px;">72</span><span style="top: 5464.12px; height: 34.875px;">74</span><span style="top: 5517.67px; height: 23.25px;">76</span><span style="top: 6582.92px; height: 23.25px;">78</span><span style="top: 6716.86px; height: 23.25px;">80</span><span style="top: 6834.05px; height: 23.25px;">82</span><span style="top: 6868.3px; height: 23.25px;">84</span><span style="top: 6972.3px; height: 23.25px;">85</span><span style="top: 7053.72px; height: 23.25px;">86</span><span style="top: 7134.47px; height: 23.25px;">87</span><span style="top: 7216.56px; height: 23.25px;">88</span><span style="top: 7298.66px; height: 23.25px;">89</span><span style="top: 7404px; height: 23.25px;">90</span><span style="top: 7484.75px; height: 23.25px;">91</span><span style="top: 7615.36px; height: 23.25px;">92</span><span style="top: 7698.12px; height: 23.25px;">93</span><span style="top: 7804.14px; height: 23.25px;">94</span><span style="top: 7862.31px; height: 23.25px;">95</span><span style="top: 7944.98px; height: 23.25px;">97</span><span style="top: 8007.16px; height: 23.25px;">99</span><span style="top: 8212.72px; height: 27.2025px;">101</span><span style="top: 8257.45px; height: 23.25px;">103</span><span style="top: 8534.25px; height: 23.25px;">105</span><span style="top: 8900.7px; height: 27.2025px;">107</span><span style="top: 8951.94px; height: 23.25px;">109</span><span style="top: 8986.19px; height: 23.25px;">111</span><span style="top: 9067.61px; height: 23.25px;">112</span><span style="top: 9244.05px; height: 23.25px;">113</span><span style="top: 9349.39px; height: 23.25px;">114</span><span style="top: 9432.16px; height: 23.25px;">115</span><span style="top: 9512.91px; height: 23.25px;">116</span><span style="top: 9618.16px; height: 23.25px;">118</span><span style="top: 9755.77px; height: 34.875px;">120</span><span style="top: 9809.31px; height: 23.25px;">122</span><span style="top: 9901.91px; height: 23.25px;">124</span><span style="top: 9982.66px; height: 23.25px;">126</span><span style="top: 10040.2px; height: 23.25px;">127</span><span style="top: 10170.1px; height: 23.25px;">128</span><span style="top: 10252.2px; height: 23.25px;">129</span><span style="top: 10521px; height: 23.25px;">130</span><span style="top: 10698.7px; height: 23.25px;">131</span><span style="top: 10802.7px; height: 23.25px;">132</span><span style="top: 11047.5px; height: 23.25px;">134</span><span style="top: 11134.2px; height: 23.25px;">136</span><span style="top: 11434.8px; height: 27.2025px;">138</span><span style="top: 11479.6px; height: 23.25px;">140</span><span style="top: 11572.8px; height: 23.25px;">142</span><span style="top: 11607.1px; height: 23.25px;">144</span><span style="top: 11689.8px; height: 23.25px;">145</span><span style="top: 11747.3px; height: 23.25px;">146</span><span style="top: 11901.9px; height: 23.25px;">147</span><span style="top: 11959.4px; height: 23.25px;">148</span><span style="top: 12075.6px; height: 23.25px;">150</span><span style="top: 12164.7px; height: 34.875px;">152</span><span style="top: 12218.2px; height: 23.25px;">154</span><span style="top: 12332.7px; height: 23.25px;">156</span><span style="top: 12367px; height: 23.25px;">158</span><span style="top: 12540.7px; height: 23.25px;">159</span><span style="top: 12694.6px; height: 23.25px;">160</span><span style="top: 13078.9px; height: 23.25px;">161</span><span style="top: 13299.2px; height: 23.25px;">162</span><span style="top: 13449.7px; height: 23.25px;">163</span><span style="top: 13553.7px; height: 23.25px;">164</span><span style="top: 13751.3px; height: 23.25px;">165</span><span style="top: 13903.2px; height: 23.25px;">166</span><span style="top: 14053.7px; height: 23.25px;">167</span><span style="top: 14204.2px; height: 23.25px;">168</span><span style="top: 14546.7px; height: 23.25px;">169</span><span style="top: 14725.4px; height: 34.875px;">171</span><span style="top: 14778.9px; height: 23.25px;">173</span><span style="top: 16245.4px; height: 27.2025px;">175</span><span style="top: 16290.1px; height: 23.25px;">177</span><span style="top: 16517.7px; height: 23.25px;">179</span><span style="top: 16772.5px; height: 27.2025px;">181</span><span style="top: 16817.2px; height: 23.25px;">183</span><span style="top: 17008.6px; height: 23.25px;">184</span><span style="top: 17080.4px; height: 23.25px;">185</span><span style="top: 17104.3px; height: 23.25px;">186</span><span style="top: 17151.5px; height: 23.25px;">187</span><span style="top: 17198.6px; height: 23.25px;">188</span><span style="top: 17263.3px; height: 27.2025px;">190</span><span style="top: 17308.1px; height: 23.25px;">192</span><span style="top: 17376.8px; height: 23.25px;">194</span><span style="top: 17434.9px; height: 23.25px;">196</span><span style="top: 17564.9px; height: 23.25px;">197</span><span style="top: 17743.3px; height: 23.25px;">198</span><span style="top: 17893.8px; height: 23.25px;">199</span><span style="top: 18118.1px; height: 23.25px;">200</span><span style="top: 18296.5px; height: 23.25px;">201</span><span style="top: 18451.1px; height: 23.25px;">202</span><span style="top: 18701.3px; height: 23.25px;">203</span><span style="top: 18784.1px; height: 23.25px;">204</span><span style="top: 18939.2px; height: 23.25px;">206</span><span style="top: 19025.3px; height: 23.25px;">208</span><span style="top: 19233.3px; height: 34.875px;">210</span><span style="top: 19286.8px; height: 23.25px;">212</span><span style="top: 19974.8px; height: 23.25px;">214</span><span style="top: 20013px; height: 23.25px;">216</span><span style="top: 20434px; height: 23.25px;">218</span><span style="top: 20663.6px; height: 23.25px;">220</span><span style="top: 20753.4px; height: 34.875px;">222</span><span style="top: 20806.9px; height: 27.2025px;">224</span><span style="top: 20853px; height: 23.25px;">226</span><span style="top: 20915.1px; height: 23.25px;">228</span><span style="top: 21034.1px; height: 23.25px;">229</span><span style="top: 21081.9px; height: 23.25px;">230</span><span style="top: 21152.3px; height: 23.25px;">231</span><span style="top: 21200.2px; height: 23.25px;">232</span><span style="top: 21248px; height: 23.25px;">233</span><span style="top: 21319.8px; height: 23.25px;">234</span><span style="top: 21390.9px; height: 23.25px;">235</span><span style="top: 21438.7px; height: 23.25px;">236</span><span style="top: 21501.6px; height: 23.25px;">238</span><span style="top: 21611.6px; height: 23.25px;">240</span><span style="top: 21652.4px; height: 27.2025px;">242</span><span style="top: 21697.1px; height: 23.25px;">244</span><span style="top: 22643.7px; height: 23.25px;">246</span><span style="top: 22706.5px; height: 23.25px;">248</span><span style="top: 22801.6px; height: 23.25px;">249</span><span style="top: 22896.6px; height: 23.25px;">250</span><span style="top: 22992.3px; height: 23.25px;">251</span><span style="top: 23196.6px; height: 23.25px;">253</span><span style="top: 23285.7px; height: 34.875px;">255</span><span style="top: 23339.3px; height: 27.2025px;">257</span><span style="top: 23384px; height: 23.25px;">259</span><span style="top: 23470.8px; height: 23.25px;">261</span><span style="top: 23517.9px; height: 23.25px;">262</span><span style="top: 23541.9px; height: 23.25px;">263</span><span style="top: 23684.7px; height: 23.25px;">264</span><span style="top: 23780.4px; height: 23.25px;">265</span><span style="top: 23827.6px; height: 23.25px;">266</span><span style="top: 24090.7px; height: 23.25px;">267</span><span style="top: 24176.8px; height: 23.25px;">269</span><span style="top: 24290px; height: 27.2025px;">271</span><span style="top: 24334.8px; height: 23.25px;">273</span><span style="top: 24650.7px; height: 23.25px;">275</span><span style="top: 24905.4px; height: 27.2025px;">277</span><span style="top: 24950.2px; height: 23.25px;">279</span><span style="top: 25041.4px; height: 23.25px;">281</span><span style="top: 25098.9px; height: 23.25px;">283</span><span style="top: 25321.2px; height: 23.25px;">284</span><span style="top: 25401.9px; height: 23.25px;">285</span><span style="top: 25505.9px; height: 23.25px;">286</span><span style="top: 25564.1px; height: 23.25px;">287</span><span style="top: 25691.4px; height: 23.25px;">288</span><span style="top: 25818.6px; height: 23.25px;">289</span><span style="top: 25927.5px; height: 34.875px;">291</span><span style="top: 25981.1px; height: 23.25px;">293</span><span style="top: 26915.7px; height: 23.25px;">295</span><span style="top: 26983.7px; height: 23.25px;">297</span><span style="top: 27017.9px; height: 23.25px;">299</span><span style="top: 27100px; height: 23.25px;">300</span><span style="top: 27158.2px; height: 23.25px;">301</span><span style="top: 27217px; height: 23.25px;">302</span><span style="top: 27251.9px; height: 23.25px;">303</span><span style="top: 27358.6px; height: 23.25px;">304</span><span style="top: 27417.5px; height: 23.25px;">305</span><span style="top: 27452.4px; height: 23.25px;">306</span><span style="top: 27511.2px; height: 23.25px;">307</span><span style="top: 27593.3px; height: 23.25px;">308</span><span style="top: 27652.2px; height: 23.25px;">309</span><span style="top: 27711px; height: 23.25px;">310</span><span style="top: 27793.8px; height: 23.25px;">311</span><span style="top: 27852px; height: 23.25px;">312</span><span style="top: 27910.8px; height: 23.25px;">313</span><span style="top: 28015.5px; height: 23.25px;">314</span><span style="top: 28097.6px; height: 23.25px;">315</span><span style="top: 28187.8px; height: 23.25px;">317</span><span style="top: 28885.1px; height: 23.25px;">319</span><span style="top: 29569px; height: 23.25px;">321</span><span style="top: 30256.9px; height: 23.25px;">323</span><span style="top: 30370.6px; height: 34.875px;">325</span><span style="top: 30424.1px; height: 23.25px;">327</span><span style="top: 30871.4px; height: 34.875px;">329</span><span style="top: 30931.4px; height: 23.25px;">331</span><span style="top: 30965.7px; height: 23.25px;">333</span><span style="top: 31375.3px; height: 23.25px;">334</span><span style="top: 31528.5px; height: 23.25px;">335</span><span style="top: 31657px; height: 23.25px;">336</span><span style="top: 31761.7px; height: 23.25px;">337</span><span style="top: 31866.4px; height: 23.25px;">338</span><span style="top: 31999.9px; height: 34.875px;">340</span><span style="top: 32053.5px; height: 23.25px;">342</span><span style="top: 32101.3px; height: 23.25px;">343</span><span style="top: 32148.5px; height: 23.25px;">344</span><span style="top: 32195px; height: 23.25px;">345</span><span style="top: 32218.2px; height: 23.25px;">346</span><span style="top: 32265.4px; height: 23.25px;">347</span><span style="top: 32331.2px; height: 34.875px;">349</span><span style="top: 32384.8px; height: 23.25px;">351</span><span style="top: 32479.1px; height: 23.25px;">352</span><span style="top: 32574.1px; height: 23.25px;">353</span><span style="top: 32620.6px; height: 23.25px;">354</span><span style="top: 32691.7px; height: 23.25px;">355</span></div><div aria-hidden="true"><p><strong>Interface:</strong> 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)<br><span></span><strong>Author:</strong> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1<br><span></span><strong>Created:</strong> 2026.11.30-12.45<br><span></span><strong>Updated:</strong> 2026.11.30-14.12<br><span></span><strong>Purpose:</strong> Describe our C# implementation as the source at commit 3f7f431 actually builds it: assemblies, classes, gating, the per-frame path from game state to native action, and which functions are ours, replicated, delegated to Valve or provided by Deadworks.<br><span></span><strong>Audience:</strong> The lead developer evaluating the bot system's architecture.<br><span></span><strong>PII Exposure:</strong> 0<br><span></span><strong>Machine Exposure:</strong> 0</p>
+</div><div aria-hidden="true"><pre><code class="language-tags"><span>RM.doc.kind: helper</span>
+<span>RM.lifecycle.stage: draft</span>
+<span>RM.prov.author: docs agent C for n1</span>
+<span>RM.prov.supersedes: docs/chapters/04_our-implementation.md (2026.11.30 first edition)</span>
+<span>RM.prov.grounding: frozen source .super/source-3f7f431 (FirstBot, src, tests, *Checks, csproj files), run 183 plan.json, N5_CONFIG_RECEIPT and diagnostics/server logs of run 183; team docs 2026.11.26-17.39 plan and reference, 2026.11.30-05.33 plan, 2026.11.30-07.23 code-path guide v2, 2026.11.30-11.08 runs report, 2026.11.30-11.09 feature matrix, source docs/2026.11.26-04.44 and 18.39</span></code></pre>
+</div><div><h1 id="our-implementation" data-document-number="29">D29_Our implementation</h1>
+</div><div><h2 id="evidence-labels">Evidence labels</h2>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Label</th>
+<th>Meaning in this chapter</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>DEMONSTRATED</strong></td>
+<td>Observed in a game run. Run 183 is the run cited; its files are <code>bot/logs/run183-CONTROL-6v6-3f7f431-6883-1x-*</code> under the workspace root, named below by suffix (<code>server.log</code>, <code>diagnostics.log</code>). Row counts were taken by this author from those files.</td>
+</tr>
+<tr>
+<td><strong>SUPPORTED</strong></td>
+<td>Read in the source at <code>path:line</code> (relative to the 3f7f431 source root), or covered by a named offline test. It shows what the code says, not that it works in a game.</td>
+</tr>
+<tr>
+<td><strong>ASSUMED</strong></td>
+<td>Asserted in team documents without evidence this author could find.</td>
+</tr>
+<tr>
+<td><strong>UNKNOWN</strong></td>
+<td>No evidence either way.</td>
+</tr>
+</tbody></table>
+</div><div><p>Terms in <code>code font</code> are identifiers. Project terms (leash, persona, seat, executor, receipt and others) are defined at first use and collected in the <a href="../reference/D35_01_glossary.md" data-document-number="35">D35_glossary</a>. Every production type is listed in the <a href="../reference/D37_03_class-inventory.md" data-document-number="37">D37_class inventory</a>. Environment switches are listed in <a href="../reference/D38_04_flags-and-modes.md" data-document-number="38">D38_flags and modes</a>.</p>
+</div><div><p>This chapter uses the vocabulary of <a href="D26_01_system-architecture.md#10-valves-code-and-valves-brain" data-document-number="26">D26_chapter 1, section 1.0</a>: <strong>Valve's brain</strong> is Valve's decision layer; <strong>Valve's execution code</strong> is the navigator, movement, aim, fire, cast and purchase routines. The design goal is that our engine decides, the brain is off, and Valve's execution code is used where our code, not the brain, invokes it. After the 2026.11.28 replica directive, the brain running and deciding for bots our code controls is <strong>DRIFT</strong>; the brain as a benchmark is permitted (same section). How each execution piece can run with the brain off is the subject of <a href="D24_00a_brain-off-movement.md" data-document-number="24">D24_brain-off movement</a> and <a href="D25_00b_brain-off-aim-fire-abilities-purchases.md" data-document-number="25">D25_brain-off aim, fire, abilities and purchases</a>.</p>
+</div><div><h2 id="1-the-short-version">1. The short version</h2>
+</div><div><ol>
+<li>Our code is one Deadworks plugin assembly, <code>FirstBot.dll</code> (267 files, 22.2k lines), plus four small libraries under <code>src/</code>. Deadworks is the third-party framework that hosts .NET inside the Deadlock dedicated server and exposes engine and bot-brain functions to C#. <strong>SUPPORTED</strong> (<code>FirstBot/FirstBot.csproj</code>, <code>src/*/*.csproj</code>).</li>
+<li><code>FirstBot.dll</code> contains <strong>19 separate Deadworks plugin classes</strong>, not one. Each receives its own engine callbacks. The bot is driven by two of them, <code>FirstBot</code> and <code>NativeBrainObserver</code>. Their relative call order inside a frame is not set by our code. <strong>SUPPORTED</strong> (19 classes derive from <code>N5PluginBase</code>, <code>FirstBot/N5PluginBase.cs:4</code>); load order <strong>DEMONSTRATED</strong> (run 183 <code>server.log</code>, <code>[PluginLoader] Loaded plugin:</code> lines); per-frame dispatch order <strong>UNKNOWN</strong>.</li>
+<li>Almost all bot behaviour lives in one static partial class, <code>LeashingNativeController</code>: <strong>73 files, 8,800 lines</strong>, with <strong>147 distinct environment variables</strong> read directly in those files. The name comes from "leashing", the team's term for keeping a bot tethered to its lane (section 6). <strong>SUPPORTED</strong>.</li>
+<li>Behaviour is selected at process start by environment variables. Production code reads <strong>214 distinct variable names</strong>. With none set, the leash controller, the replica and every fixture are off, and no bot is created unless an operator types the <code>probe_bots</code> console command. <strong>SUPPORTED</strong> (<code>LeashingNativeController.cs:26</code>, <code>FirstBot.cs:405</code>).</li>
+<li>The modular architecture of the team's design documents exists only as declarations. <code>Bot.Contracts</code> declares 27 module interfaces (<code>IPerceptionSession</code>, <code>IBotBrain</code>, <code>IMovementAdapter</code>, <code>IAimAdapter</code> and their factories). <strong>None has an implementation or a call site</strong> in production or test code. <code>Bot.Host</code> forwards exactly four calls (<code>Pump</code>, <code>EndFrame</code>, <code>Finish</code>, <code>Reset</code>) to the static controller. <strong>SUPPORTED</strong> (<code>src/Contracts/Types.cs:198-271</code>, <code>src/Host/LegacyControllerHost.cs:7-20</code>; grep over <code>FirstBot</code>, <code>src</code>, <code>tests</code>).</li>
+<li>In the run-183 configuration (the newest run, called CONTROL by the team), the replica of Valve's brain chooses a schedule and a goal for each team-2 bot. Our code then turns that into at most three native requests: <code>brain.MoveTo(goal)</code>, <code>brain.Stop()</code> and <code>brain.SetEnemy(enemy)</code>. <strong>Valve's brain is on for every bot.</strong> For team 2, Valve's navigator executes path finding and steering toward our goals, invoked by our <code>MoveTo</code> through the brain's schedule machinery, and the brain itself decides view, aim, firing, abilities and buying. Run 183 is post-directive, so the brain deciding for team 2 is <strong>DRIFT</strong>. Team 3 is decided entirely by Valve's brain, apart from one global ConVar our guard changes (section 3). <strong>SUPPORTED</strong> (<code>FirstBot/ReplicaControl.cs:4-11</code>, <code>LeashingNativeController.Delegation.cs:54,57</code>, <code>ValveAimResearchAdapter.cs:41,73</code>); <strong>DEMONSTRATED</strong> (run 183 <code>diagnostics.log</code>: <code>N5_REPLICA_CONTROL_SEATED</code> with <code>"nativeAi":"ON for everyone"</code>, six actors on <code>Delegation</code>).</li>
+<li>By order count in run 183, 1,155 of 1,916 applied replica orders (60%) were <strong>Yield</strong> and 129 (7%) were <strong>Hold</strong>, both of which hand the decision back to Valve's brain (<strong>DRIFT</strong>: the brain decides for a controlled bot); 632 (33%) were <strong>Move</strong>. Order counts are not time shares. <strong>DEMONSTRATED</strong> (run 183 <code>diagnostics.log</code>, <code>N5_REPLICA_CONTROL_ORDER</code> rows, <code>applied</code> and <code>action</code> fields).</li>
+<li>Under CONTROL, our own utility policy (the persona planner) still runs in full for every team-2 bot, about five times a second, and its output is then discarded at the command seam. <strong>SUPPORTED</strong> (<code>LeashingNativeController.cs:169-186</code>, <code>LeashingNativeController.NativeAim.cs:116-118</code>); <strong>DEMONSTRATED</strong> (run 183: 17,733 <code>N5_UTILITY_WINNER</code> rows and 53,199 <code>N5_TARGET_UTILITY</code> rows, exactly three per plan).</li>
+</ol>
+</div><div><h2 id="2-projects-and-assemblies">2. Projects and assemblies</h2>
+</div><div><p><img src="../diagrams/c-assemblies.svg" alt="Assemblies and compile-time references"></p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Project (assembly)</th>
+<th>Path</th>
+<th>Files / lines</th>
+<th>References</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FirstBot (<code>FirstBot.dll</code>)</td>
+<td><code>FirstBot/</code></td>
+<td>267 / 22,167</td>
+<td>DeadworksManaged.Api, DeadworksManaged.Game, Google.Protobuf (from the Deadworks managed directory, <code>Private=false</code>); Host, Perception, Utility</td>
+<td>All engine-facing code: plugins, fixtures, perception, decision, execution, evidence. Embeds persona and map JSON as resources (<code>FirstBot.csproj:12-20</code>).</td>
+</tr>
+<tr>
+<td>Bot.Host</td>
+<td><code>src/Host/</code></td>
+<td>1 / 40</td>
+<td>Contracts; Microsoft.Extensions.DependencyInjection</td>
+<td>A dependency-injection seam that forwards four lifecycle calls. Comment at <code>LegacyControllerHost.cs:5</code>: "Temporary step-1 boundary."</td>
+</tr>
+<tr>
+<td>Bot.Contracts</td>
+<td><code>src/Contracts/</code></td>
+<td>18 / 597</td>
+<td>none</td>
+<td>Identifiers, data records and interfaces. Some records are used by FirstBot and Utility (for example <code>BotId</code>, <code>PhaseGateObservation</code>, <code>TowerTradeDecision</code>); the module interfaces are not.</td>
+</tr>
+<tr>
+<td>Bot.Diagnostics.Contracts</td>
+<td><code>src/Diagnostics.Contracts/</code></td>
+<td>1 / 7</td>
+<td>Contracts</td>
+<td>Three research types. Referenced only by <code>tests/Step1.Tests</code>; FirstBot does not reference it.</td>
+</tr>
+<tr>
+<td>Bot.Perception</td>
+<td><code>src/Perception/</code></td>
+<td>18 / 733</td>
+<td>Contracts</td>
+<td>Pure geometry, memory and forecast helpers (ranges, tower damage limits, structure-health memory, sustained-fire geometry). No game references.</td>
+</tr>
+<tr>
+<td>Bot.Utility</td>
+<td><code>src/Utility/</code></td>
+<td>122 / 8,489</td>
+<td>Contracts</td>
+<td>Our policies (71 files at the top level) and <code>ValveReplica/</code> (51 files, 4,398 lines), the C# replica of Valve's bot brain. No game references; <code>TreatWarningsAsErrors</code> is on.</td>
+</tr>
+</tbody></table>
+</div><div><p><strong>SUPPORTED</strong> for every row (csproj files; counts by this author with <code>find</code> and <code>wc</code>).</p>
+</div><div><p>Two build details matter for evaluation. The plugin stamps the git commit it was built from into assembly metadata (<code>FirstBot.csproj</code> target <code>N5BuildTip</code>), and <code>ConfigReceipt</code> logs it at load; run 183 logged <code>"buildTip":"3f7f4319af..."</code> and <code>"buildDirty":"false"</code> (<strong>DEMONSTRATED</strong>, run 183 <code>diagnostics.log</code> first row). A native purchase hook is compiled only when MSBuild property <code>NativePurchasePatch=true</code> defines <code>N5_NATIVE_PURCHASE_PATCH</code> (<code>FirstBot.csproj:7</code>, <code>LeashingNativeController.Purchases.NativeHook.cs:1</code>, <code>PurchasePortIntegration.Patched.cs:1</code>); whether the run-183 binary was built with it is <strong>UNKNOWN</strong>, and the matching runtime switch <code>N5_NATIVE_PURCHASE_HOOK</code> was <code>0</code>.</p>
+</div><div><h3 id="namespaces">Namespaces</h3>
+</div><div><p>FirstBot puts its plugin classes, <code>LeashingNativeController</code> and the <code>Native*</code> readers in the global namespace, and its decision and model code in <code>MetaBot.*</code> namespaces. The libraries use <code>Bot.*</code>.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Namespace</th>
+<th>Where</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>(global)</td>
+<td><code>FirstBot/*.cs</code></td>
+<td>Plugins, <code>LeashingNativeController</code>, native readers and adapters, evidence services.</td>
+</tr>
+<tr>
+<td><code>MetaBot</code></td>
+<td><code>FirstBot/ReplicaControl.cs</code>, <code>ValveReplicaFlag.cs</code></td>
+<td>Replica control host side and flags.</td>
+</tr>
+<tr>
+<td><code>MetaBot.Model</code></td>
+<td><code>FirstBot/Model/</code> (67 files)</td>
+<td>Small records and rules: perception records, lane geometry, samplers, budgets.</td>
+</tr>
+<tr>
+<td><code>MetaBot.Decision.*</code></td>
+<td><code>FirstBot/Decision/</code></td>
+<td><code>Activities</code> (activity runner, leash activities), <code>Selection</code> (utility selector), <code>Positioning</code>, <code>Motor</code> (aim motors, delegation adapter), <code>Parameters</code>, <code>Scheduling</code>, <code>Trace</code>, <code>Travel</code>, <code>Assessments</code>, <code>Fixtures</code>.</td>
+</tr>
+<tr>
+<td><code>MetaBot.Perception.Legacy</code>, <code>MetaBot.Movement.Legacy</code></td>
+<td><code>FirstBot/Perception/Legacy/</code>, <code>FirstBot/Movement/Legacy/</code></td>
+<td>Code extracted from the controller during the team's "step 2 to 4" refactor; used only by <code>LeashingNativeController</code> and by each other.</td>
+</tr>
+<tr>
+<td><code>Bot.Contracts</code>, <code>Bot.Host</code>, <code>Bot.Perception</code>, <code>Bot.Utility</code>, <code>Bot.Utility.ValveReplica</code></td>
+<td><code>src/</code></td>
+<td>Libraries described above.</td>
+</tr>
+</tbody></table>
+</div><div><h2 id="3-the-plugin-layer">3. The plugin layer</h2>
+</div><div><p><img src="../diagrams/c-plugin-core.svg" alt="FirstBot plugin core"></p>
+</div><div><p>Deadworks loads every class in the assembly that derives from its <code>DeadworksPluginBase</code> and calls its virtual methods from the engine thread: <code>OnGameFrame</code>, <code>OnProcessUsercmds</code> (each bot's input command before the engine applies it), <code>OnModifierEvent</code> (damage and ability events), <code>OnAbilityAttempt</code>, <code>OnCheckTransmit</code>, entity lifecycle events, and attributed console commands and game events. This is <strong>DEADWORKS-PROVIDED</strong>.</p>
+</div><div><p>Our abstract base <code>N5PluginBase</code> (<code>FirstBot/N5PluginBase.cs:4-83</code>) seals every override it uses and wraps it in <code>PluginFrameCosts.Measure</code>, so each callback's wall time is charged to the plugin. It also attaches the evidence writer on load and drains it on unload (<code>:35</code>, <code>:81</code>). <code>OnGameFrame</code> returns early after the measurement window ends (<code>:27</code>). <strong>SUPPORTED</strong>.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Plugin class</th>
+<th>File</th>
+<th>What it does</th>
+<th>Gate</th>
+<th>Run 183</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>FirstBot</code></td>
+<td><code>FirstBot.cs</code> and three partial files</td>
+<td>Fixtures (adds bots), per-frame composition of commands, usercmd hook, entity and damage forwarding, autostart and shutdown. The only plugin that writes commands.</td>
+<td>always loaded; actions gated by flags</td>
+<td>active (<strong>DEMONSTRATED</strong>: 3,773 <code>N5_PROBE</code> rows)</td>
+</tr>
+<tr>
+<td><code>NativeBrainObserver</code></td>
+<td><code>NativeBrainObserver.cs</code></td>
+<td>Reads Valve's brain state every frame, runs the replica think, and under CONTROL selects replica orders.</td>
+<td><code>N5_NATIVE_BRAIN_OBSERVE</code></td>
+<td>active (73,579 <code>N5_NATIVE_BRAIN_OBSERVE</code> rows)</td>
+</tr>
+<tr>
+<td><code>PolicyPerception</code></td>
+<td><code>PolicyPerception.cs</code></td>
+<td>Owns the perception boundary (section 7); its own callbacks only flush audits and record network-transmission diagnostics.</td>
+<td>always</td>
+<td>active</td>
+</tr>
+<tr>
+<td><code>WorldSnapshot</code></td>
+<td><code>WorldSnapshot.cs</code></td>
+<td>Full-server diagnostic snapshot stream; explicitly "not a team-visible policy input" (<code>:10</code>).</td>
+<td>needs <code>N5_SNAPSHOT_FILE</code></td>
+<td>active (15,786 <code>N5_STRUCTURE_STATE</code>, 7,464 <code>N5_WAVE</code>)</td>
+</tr>
+<tr>
+<td><code>CombatController</code></td>
+<td><code>CombatController.cs</code></td>
+<td>Opt-in ordinary-input combat probe (console <code>meta_combat</code>); also logs native ability events.</td>
+<td>console opt-in</td>
+<td>logging only (14,315 <code>N5_COMBAT</code> rows, kind <code>native-ability-event</code>)</td>
+</tr>
+<tr>
+<td><code>LaningController</code></td>
+<td><code>LaningController.cs</code></td>
+<td>AI-off lane fixture controller with its own path follower; also maintains the structure and candidate identity indexes on entity create and delete (<code>:540-541</code>).</td>
+<td><code>N5_LANE_AUTOSTART</code> for control</td>
+<td>index upkeep only</td>
+</tr>
+<tr>
+<td><code>PhaseController</code>, <code>PhaseCampProducer</code></td>
+<td></td>
+<td>Phase bookkeeping from public objective deaths; weak-camp rosters; forwards damage to the controller.</td>
+<td>various</td>
+<td>passive</td>
+</tr>
+<tr>
+<td><code>EngagementObserver</code>, <code>ReadinessObserver</code>, <code>RuneObserver</code>, <code>SoulObserver</code>, <code>StructureSafetyObserver</code></td>
+<td></td>
+<td>Diagnostic observers; some publish facts other code reads (for example <code>StructureSafetyObserver.RuntimeGuardianRange</code>).</td>
+<td>various</td>
+<td>passive</td>
+</tr>
+<tr>
+<td><code>GuardianNavProbe</code>, <code>LaneRouteDiagnostic</code>, <code>NativeShopProbe</code></td>
+<td></td>
+<td>One-off read-only probes.</td>
+<td>flags</td>
+<td>off or idle</td>
+</tr>
+<tr>
+<td><code>PurchasePortIntegration</code></td>
+<td></td>
+<td>Our purchase port (console command route and optional native hook).</td>
+<td><code>N5_BUY</code>, <code>N5_BUY_INTERCEPT</code>; forced off by <code>REPLICA_DISABLE_BUY</code></td>
+<td>off</td>
+</tr>
+<tr>
+<td><code>ConfigReceipt</code></td>
+<td><code>ConfigReceipt.cs</code></td>
+<td>Logs build tip and every effective <code>N5_*</code> value at load.</td>
+<td>always</td>
+<td>active (1 row)</td>
+</tr>
+<tr>
+<td><code>FrameCostReporter</code></td>
+<td><code>PluginFrameCosts.cs:104</code></td>
+<td>Flushes per-tick callback costs.</td>
+<td>needs <code>N5_FRAME_COST_FILE</code></td>
+<td>active</td>
+</tr>
+</tbody></table>
+</div><div><p><strong>SUPPORTED</strong> for roles (source files); run-183 activity is <strong>DEMONSTRATED</strong> by the row counts given, from run 183 <code>diagnostics.log</code>.</p>
+</div><div><p>Run 183 loaded these plugins in this order: Admin (Deadworks' own), CombatController, ConfigReceipt, EngagementObserver, FirstBot, GuardianNavProbe, LaneRouteDiagnostic, LaningController, NativeBrainObserver, NativeShopProbe, PhaseCampProducer, PhaseController, FrameCostReporter, PolicyPerception, PurchasePortIntegration, ReadinessObserver, RuneObserver, SoulObserver, StructureSafetyObserver, WorldSnapshot (<strong>DEMONSTRATED</strong>, run 183 <code>server.log</code>). If Deadworks dispatches <code>OnGameFrame</code> in load order, <code>FirstBot</code> composes commands before <code>NativeBrainObserver</code> selects replica orders in the same frame, so a new order would first be applied one frame later. Nothing in our source fixes or measures that order; it is <strong>UNKNOWN</strong>.</p>
+</div><div><h3 id="composition-root">Composition root</h3>
+</div><div><p><code>FirstBot</code>'s constructor builds a <code>ServiceProvider</code> with <code>AddBotHost(new ExistingController())</code> and resolves <code>LegacyControllerHost</code> (<code>FirstBot.Composition.cs:7-11</code>). <code>ExistingController</code> implements <code>ILegacyControllerLifecycle</code> by calling the static <code>LeashingNativeController.Pump/EndFrame/Finish/Reset</code> (<code>:13-19</code>). <code>LegacyControllerHost</code> forwards the same four calls (<code>src/Host/LegacyControllerHost.cs:14-20</code>). This seam adds a container and two forwarding hops; it decouples nothing, because every other call into the controller (<code>Register</code>, <code>Apply</code>, <code>ApplyNativeInput</code>, <code>Damage</code>, <code>Deleted</code>, seven ability-attempt ports, two game-event handlers) is a direct static call from <code>FirstBot</code> (<code>FirstBot.cs:79,244,275,461,503,504,533,536</code>). The team's own session note says the interfaces "are declarations only" (<code>docs/2026.11.26-18.39_session_step1-contracts-host.md</code>). <strong>SUPPORTED</strong>.</p>
+</div><div><p><img src="../diagrams/c-contracts.svg" alt="Bot.Contracts module interfaces"></p>
+</div><div><h3 id="shared-static-services">Shared static services</h3>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Service</th>
+<th>File</th>
+<th>Role</th>
+<th>Category</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BotOwnership</code></td>
+<td><code>BotOwnership.cs</code></td>
+<td>The set of bot handles we created ("owned"), with initialization state; removal cascades to seven other static stores (<code>:13</code>).</td>
+<td>INFRASTRUCTURE</td>
+</tr>
+<tr>
+<td><code>LeashAiGuard</code></td>
+<td><code>LeashAiGuard.cs</code></td>
+<td>Checks native AI and brain ConVars every 5 s of wall time; on a mismatch invalidates evidence, restores settings and quits the server (<code>:13-48</code>). In native-aim mode it <strong>writes two global ConVars</strong>: <code>citadel_solo_bot_match=false</code> and <code>citadel_bot_brain_stop_shooting_los_time=0</code> (<code>:31</code>), restored at shutdown (<code>:49-60</code>).</td>
+<td>INFRASTRUCTURE</td>
+</tr>
+<tr>
+<td><code>EvidenceJournalWorker</code></td>
+<td><code>EvidenceJournalWorker.cs</code></td>
+<td>Bounded queues drained by one background thread to the completions file and <code>.diagnostics.log</code>; callbacks never block on disk (<code>:10-66</code>).</td>
+<td>DIAGNOSTIC</td>
+</tr>
+<tr>
+<td><code>PluginFrameCosts</code>, <code>PerfStages</code>, <code>ObserverProfile</code></td>
+<td></td>
+<td>Callback, planning-stage and observer timing.</td>
+<td>DIAGNOSTIC</td>
+</tr>
+<tr>
+<td><code>NativeCandidateInventory</code>, <code>StructureIdentityInventory</code></td>
+<td></td>
+<td>Identity-only indexes of entities by category, maintained from entity create and delete events.</td>
+<td>INFRASTRUCTURE</td>
+</tr>
+<tr>
+<td><code>GlobalNav</code></td>
+<td><code>GlobalNav.cs</code></td>
+<td>Budgeted wrapper over Deadworks <code>Nav.FindPath</code>.</td>
+<td>DEADWORKS-PROVIDED (path search)</td>
+</tr>
+</tbody></table>
+</div><div><p>The ConVar write in <code>LeashAiGuard</code> deserves attention. It is global, so it also changes the "untouched" Valve reference team. Run 183 started with <code>PreviousLos 0.5</code> and ran with <code>losGrace 0</code> in all 126 guard rows (<strong>DEMONSTRATED</strong>, run 183 <code>server.log</code>, <code>N5_LEASH_RESEARCH_INITIAL</code> and <code>N5_LEASH_AI_GUARD</code>). What the 0.5 s grace does inside Valve's brain was not traced for this page (<strong>UNKNOWN</strong>).</p>
+</div><div><h2 id="4-operating-modes-and-how-they-are-gated">4. Operating modes and how they are gated</h2>
+</div><div><p>Every switch is a <code>static readonly</code> field initialised from <code>Environment.GetEnvironmentVariable</code> when its class is first touched, almost always compared with <code>"1"</code>. Nothing re-reads them at run time. The full table is in <a href="../reference/D38_04_flags-and-modes.md" data-document-number="38">D38_flags and modes</a>; the modes that matter for the architecture are these.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Mode</th>
+<th>Main switches</th>
+<th>Brain</th>
+<th>Who decides</th>
+<th>Who executes movement</th>
+<th>Who decides and executes aim and fire</th>
+<th>Brain use after the directive</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Flags off</td>
+<td>none</td>
+<td>n/a</td>
+<td>nobody; no bot is added</td>
+<td>none</td>
+<td>none</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Movement probe</td>
+<td>console <code>probe_bots path|brain|both</code></td>
+<td><strong>UNKNOWN</strong> here</td>
+<td>fixed random goal</td>
+<td>our <code>NavPathFollower</code> + <code>Bots.SetMoveInput</code>, or Valve's navigator invoked by our <code>brain.MoveTo</code> + <code>ApplyMovement</code> (<code>FirstBot.cs:284-336</code>)</td>
+<td>none</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Lane fixture</td>
+<td><code>N5_LANE_AUTOSTART=1</code></td>
+<td>off</td>
+<td><code>LaningController</code> / <code>CombatController</code></td>
+<td>ours (AI off)</td>
+<td>ours</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Leash, AI off</td>
+<td><code>N5_LEASHING_SLICE=1</code></td>
+<td>off</td>
+<td>our persona utility</td>
+<td>Valve's navigator, invoked by our code through <code>brain.MoveTo</code> + <code>brain.ApplyMovement</code>, with AI off (<code>LeashingNativeController.cs:577-593</code>)</td>
+<td>decides and executes: ours (<code>CoupledMotor</code>, or <code>ValveAimMotor</code> with <code>N5_B_AIM=1</code>, gated by our per-shot perception proof)</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Leash, native aim ("F17 research exception")</td>
+<td><code>+ N5_LEASH_NATIVE_AIM=1</code>, <code>N5_LEASH_TEAM2/3_EXECUTOR</code></td>
+<td>on</td>
+<td>our persona utility (goals, optional enemy); the brain decides the rest</td>
+<td>per team: <code>ours</code> (our path follower, axes injected into the brain's command), <code>valve</code> (goal handed to Valve's navigator through <code>MoveTo</code>), <code>delegation</code> (goal handed to <code>MoveTo</code> through <code>GoalDelegationAdapter</code>)</td>
+<td>decides: Valve's brain; executes: Valve's aim and fire code, invoked by the brain</td>
+<td><strong>DRIFT</strong> for owned bots when run after the directive</td>
+</tr>
+<tr>
+<td>Observe fixture</td>
+<td><code>N5_OBSERVE_FIXTURE=1</code></td>
+<td>on</td>
+<td>Valve's brain; our replica runs as a shadow and is only logged</td>
+<td>Valve's navigator, invoked by the brain</td>
+<td>Valve's brain and its execution code</td>
+<td>benchmark (permitted)</td>
+</tr>
+<tr>
+<td>Replica CONTROL (run 183)</td>
+<td><code>+ N5_REPLICA_CONTROL=1</code>, <code>N5_VALVE_REPLICA=1</code>, <code>N7_VALVE_PICK_LOS=1</code>, <code>N5_NATIVE_BRAIN_OBSERVE=1</code>, team 2 <code>delegation</code></td>
+<td>on (seating requires it)</td>
+<td>replica of Valve's brain for team 2 (schedule, goal, enemy), which is our code; Valve's brain on Hold, Yield and re-selection, and for team 3</td>
+<td>Valve's navigator, invoked by our <code>MoveTo</code> with the replica goal on Move orders</td>
+<td>decides: Valve's brain; executes: Valve's aim and fire code, invoked by the brain</td>
+<td><strong>DRIFT</strong> for team 2</td>
+</tr>
+</tbody></table>
+</div><div><p><strong>SUPPORTED</strong> (<code>FirstBot.cs:90-162,165-221</code>, <code>FirstBot.LeashingFixture.cs:45-109</code>, <code>FirstBot.ObserveFixture.cs:6-36</code>, <code>ReplicaControl.cs:12-20</code>, <code>LeashingNativeController.cs:138-139</code>).</p>
+</div><div><p>Two gating facts surprise readers. First, the AI-off leash mode does not use our own path follower: its locomotion is Valve's navigator, invoked by our code through the Deadworks bindings with the brain off, and our code decides everything and executes view and attack buttons. This is the split the design goal asks for in movement; whether <code>MoveTo</code> with AI off re-engages any brain decision-making is <strong>UNKNOWN</strong> (see the questions at the end of this chapter). Our own follower (<code>Walk</code>, <code>LeashingNativeController.cs:634-683</code>) is reached only from the native-aim path with the <code>ours</code> executor (<code>LeashingNativeController.NativeAim.cs:194-197</code>). <strong>SUPPORTED</strong>. Second, the CONTROL launch guard refuses to seat team 2 unless native aim is on (<code>src/Utility/ValveReplica/ReplicaSeating.cs:9</code>, with the native-aim condition at <code>:12</code>: "native AI stays ON; Delegation requires it"; called from <code>ReplicaControl.cs:229-230</code>), so in every CONTROL run the brain is on and decides aim and fire. <strong>SUPPORTED</strong>. Every CONTROL run is post-directive, so this coupling makes every CONTROL run <strong>DRIFT</strong> for team 2.</p>
+</div><div><h3 id="run-183s-configuration">Run 183's configuration</h3>
+</div><div><p>Run 183's effective non-zero switches, from its <code>N5_CONFIG_RECEIPT</code> (<strong>DEMONSTRATED</strong>, run 183 <code>diagnostics.log</code> row 1) and its plan file (<code>_scratch/n5-run183/attempt-REF-6v6-2026.11.30-11.00.56/plan.json</code>):</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Group</th>
+<th>Switches set</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fixture</td>
+<td><code>N5_LEASHING_SLICE=1</code>, <code>N5_M1_SIX_V_SIX=1</code> (12 seats), <code>N5_PROBE_AUTOSTART=1</code>, <code>N5_LEASH_TEAM2_EXECUTOR=delegation</code>, <code>N5_LEASH_TEAM3_EXECUTOR=valve</code>, personas <code>leash-aggressive</code> / <code>leash-cautious</code>, <code>N5_RUN_SECONDS=3000</code></td>
+</tr>
+<tr>
+<td>Native aim</td>
+<td><code>N5_LEASH_NATIVE_AIM=1</code></td>
+</tr>
+<tr>
+<td>Replica</td>
+<td><code>N5_NATIVE_BRAIN_OBSERVE=1</code>, <code>N5_VALVE_REPLICA=1</code>, <code>N5_REPLICA_CONTROL=1</code>, <code>N7_VALVE_PICK_LOS=1</code>, <code>N5_REPLICA_GOAL_NAV_SNAP=1</code>, <code>N5_REPLICA_ARRIVAL_COMPLETES=1</code>, <code>N5_REPLICA_WORKING_LANE=1</code>, <code>N5_REPLICA_YIELD_ENDS=1</code>, <code>N5_REPLICA_ASSUMED20_ZIPLINE=1</code>, <code>N5_VALVE_REPLICA_NATIVE_FRONT_DROP=1</code>, <code>N5_VALVE_REPLICA_FRONT_DROP_UP_TRACE=1</code></td>
+</tr>
+<tr>
+<td>Kill switches</td>
+<td><code>REPLICA_DISABLE_BUY=1</code>, <code>REPLICA_DISABLE_ABILITIES=1</code></td>
+</tr>
+<tr>
+<td>Evidence only</td>
+<td><code>N5_EVIDENCE_PRIORITY</code>, <code>N5_ADMISSION_RECEIPT</code>, <code>N5_WALKER_DAMAGE_EVIDENCE</code>, <code>N5_ZIPLINE_OBSERVE</code>, <code>N5_ZIPLINE_METRICS</code>, <code>N5_NATIVE_OBSERVE_EXTRA</code>, <code>N5_NATIVE_LANE_MARKERS</code>, <code>N5_PERF_PROFILE</code>, <code>N5_RUN60_OBSERVATIONS</code>, <code>N5_OUTCOME_DEMO</code> (=1), file paths</td>
+</tr>
+</tbody></table>
+</div><div><p>The plan sets 186 variables; 151 of them are <code>0</code>, including every persona feature flag (phase gate, roaming, camps, runes, ending content, tower trade, target choice, hold delivery, our own zipline, unstick, reload and aim).</p>
+</div><div><h2 id="5-where-functionality-comes-from">5. Where functionality comes from</h2>
+</div><div><p>The category <strong>DELEGATED</strong> in this table means "executed by Valve's code". It does not by itself say who decides. Each DELEGATED row therefore states whether our code invokes the Valve routine (the arrangement the design goal welcomes) or whether Valve's brain decides and invokes it (a violation, and <strong>DRIFT</strong> in post-directive control runs).</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Function</th>
+<th>Category</th>
+<th>Where</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hosting .NET in the server, plugin callbacks, entity wrappers, typed schema views, traces, nav queries, bot creation, ConVars, usercmd protobufs</td>
+<td>DEADWORKS-PROVIDED</td>
+<td><code>DeadworksManaged.Api</code>, <code>DeadworksManaged.Game</code></td>
+<td>SUPPORTED (references in <code>FirstBot.csproj</code>)</td>
+</tr>
+<tr>
+<td>Bindings into Valve's brain: <code>MoveTo</code>, <code>Stop</code>, <code>SetEnemy</code>, <code>SetSchedule</code>, <code>ApplyMovement</code>, <code>Schedule</code>, <code>Enemy</code></td>
+<td>DEADWORKS-PROVIDED access to DELEGATED behaviour</td>
+<td>used at <code>ValveAimResearchAdapter.cs:41,73</code>, <code>StopSeam.cs:16</code>, <code>Delegation.cs:60</code>, <code>LeashingNativeController.cs:585,591</code></td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>Path finding, steering, traversal, stuck recovery in every mode with native aim, and locomotion in the AI-off leash mode</td>
+<td>DELEGATED execution: Valve's navigator, invoked by our code via <code>MoveTo</code> / <code>ApplyMovement</code>. With native aim the brain is on, so the order passes through its schedule machinery and the brain may override it; in the AI-off leash mode the brain is off</td>
+<td>Valve navigator via <code>MoveTo</code> / <code>ApplyMovement</code></td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>Aim, firing, ability casting, item buying, ability level-up in native-aim and CONTROL modes</td>
+<td>DELEGATED decision and execution: Valve's brain decides and invokes its own execution code (brain on; <strong>DRIFT</strong> in post-directive control runs)</td>
+<td>Valve brain; our ports are off (<code>REPLICA_DISABLE_*</code>, flags <code>0</code>)</td>
+<td>SUPPORTED; DEMONSTRATED that abilities fired (548 <code>N5_NATIVE_ABILITY_COUNTS</code> rows)</td>
+</tr>
+<tr>
+<td>Fixtures (seat planning, bot creation, lane assignment), AI guard, evidence journal, decision trace, config receipt</td>
+<td>INFRASTRUCTURE / DIAGNOSTIC (ours)</td>
+<td><code>FirstBot.*</code>, <code>LeashAiGuard</code>, <code>EvidenceJournalWorker</code>, <code>Decision/Trace</code></td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>Per-bot perception with observer range, FOV, LOS traces, field admission</td>
+<td>INDEPENDENT</td>
+<td><code>PolicyPerception</code>, <code>TeamKnowledge</code>, <code>DeveloperPerception</code>, <code>Model/Perception.cs</code></td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>Persona utility: candidate targets, threat fields, position scoring, three leash activities, phase content, and the 71 policy files of <code>Bot.Utility</code></td>
+<td>INDEPENDENT</td>
+<td><code>LeashingNativeController.*</code>, <code>Decision/*</code>, <code>src/Utility/*.cs</code>, <code>src/Perception/*</code></td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>Our aim motors</td>
+<td>INDEPENDENT (<code>CoupledMotor</code>) and REPLICATED from a written decode (<code>ValveAimMotor</code>)</td>
+<td><code>Decision/Motor/</code></td>
+<td>SUPPORTED; not used in run 183</td>
+</tr>
+<tr>
+<td>Movement request cadence (legs, arrival, stall retry, reassert) on top of Valve's <code>MoveTo</code></td>
+<td>INDEPENDENT logic around DELEGATED execution (our code invokes Valve's navigator)</td>
+<td><code>Decision/Motor/GoalDelegationAdapter.cs</code></td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>Schedule selection ladder, scheduler, director front, push-lane stand, retreat, zipline gate, enemy pick and retention</td>
+<td>REPLICATED</td>
+<td><code>src/Utility/ValveReplica/*</code>, hosted by <code>NativeBrainObserver</code> and <code>ReplicaControl</code></td>
+<td>SUPPORTED; in-game behaviour is the subject of <a href="D30_05_replica-side-by-side.md" data-document-number="30">D30_chapter 5</a> and <a href="D32_07_status-and-evidence.md" data-document-number="32">D32_chapter 7</a></td>
+</tr>
+<tr>
+<td>Replica aim model (<code>ValveAim</code>), gun and reload (<code>ValveGun</code>, <code>ValveReload</code>), shop and ability choosers (<code>ValveShop</code>, <code>ValveAbilityChooser</code>), enemy chooser (<code>ValveEnemyChooser</code>), steering and traversal (<code>ReplicaSteering</code>, <code>ReplicaTraversal</code>), zipline tasks (<code>ValveZiplineTasks</code>)</td>
+<td>REPLICATED, <strong>not wired</strong></td>
+<td><code>src/Utility/ValveReplica/</code></td>
+<td>SUPPORTED: no FirstBot file references these types; only tests do</td>
+</tr>
+<tr>
+<td>Raw native field reads (brain words, enemy memory, game rules) at decoded offsets, version-guarded to builds 6882 and 6883</td>
+<td>INDEPENDENT code over REPLICATED knowledge</td>
+<td><code>NativeFieldReader.cs</code>, <code>src/Utility/ValveReplica/ValveNativeFields.cs</code></td>
+<td>SUPPORTED; build guard DEMONSTRATED (run 183 <code>N5_VERSION_PROBE</code> <code>"allowed":[6882,6883]</code>)</td>
+</tr>
+</tbody></table>
+</div><div><h2 id="6-leashingnativecontroller">6. LeashingNativeController</h2>
+</div><div><p><img src="../diagrams/c-leash-controller.svg" alt="LeashingNativeController and collaborators"></p>
+</div><div><h3 id="what-it-is">What it is</h3>
+</div><div><p><code>LeashingNativeController</code> is an <code>internal static partial class</code> (<code>LeashingNativeController.cs:22</code>). Its state is a set of static dictionaries: <code>Actors</code> (one <code>Actor</code> per owned bot, <code>:120</code>), <code>Controllers</code> (controller handle to team, lane and life), a <code>WorkScheduler</code> and a <code>DecisionTraceWriter</code> (<code>:129-130</code>). The nested <code>Actor</code> class (<code>:31-119</code>) holds about 150 fields: persona JSON, the <code>LeashScene</code> (what the activity sees), the <code>Belief</code> store, option arrays, the activity runner, the delegation adapter, aim motors, hot-stove state, hold, zipline, rune and many per-feature counters. Every partial file adds fields and static methods to the same class, so any feature can read and write any other feature's state. There is no interface between features. <strong>SUPPORTED</strong>.</p>
+</div><div><p>"Leash" is the team's word for the scope of this slice: keep a bot near its lane and behind its wave front, pressure structures when safe, and retreat to heal (<code>Decision/Activities/LeashingActivities.cs:143-147</code>, <code>LeashingScope</code>). A <strong>persona</strong> is an embedded JSON profile (<code>config/personas/leash-*.json</code>, two exist: aggressive and cautious) that sets standoff distance, target weights, health and danger profiles, hot-stove thresholds and motor parameters. Each team gets one persona (<code>Decision/Fixtures/LeashingFixture.cs:35-41</code>). A <strong>seat</strong> is one fixture slot: team, lane, ordinal (<code>LeashingSeat</code>, <code>Decision/Fixtures/LeashingFixture.cs:6-21</code>); with <code>N5_M1_SIX_V_SIX=1</code> there are two seats per lane per team, 12 in total. An <strong>executor</strong> is the movement mechanism chosen per team: <code>Ours</code>, <code>Valve</code> or <code>Delegation</code> (<code>LeashMovementExecutor</code>, same file <code>:4</code>). <strong>SUPPORTED</strong>.</p>
+</div><div><h3 id="lifecycle">Lifecycle</h3>
+</div><div><ol>
+<li><code>Register</code> (<code>LeashingNativeController.cs:131-155</code>) creates an <code>Actor</code> the first time <code>FirstBot.ComposeForFrame</code> passes an owned pawn with an intended lane (<code>FirstBot.cs:275</code>, just before <code>Apply</code>). It loads the persona resource, resolves the executor (with CONTROL, team 2's comes from <code>ReplicaSeating.Team2Executor</code>, <code>:138</code>), refuses <code>Delegation</code> without native aim (<code>:139</code>) and logs <code>N5_PERSONA_LOADED</code> and <code>N5_LEASH_REGISTER</code>. Run 183 registered six actors, all team 2 with executor <code>Delegation</code> (<strong>DEMONSTRATED</strong>, 6 <code>N5_PERSONA_LOADED</code> rows, 6 <code>N5_LEASH_REGISTER</code> lines). Team-3 seats were added natively and never registered (<code>FirstBot.LeashingFixture.cs:77-84</code>).</li>
+<li><code>Pump</code> (<code>:169-186</code>) runs once per tick: marks each actor dirty every 0.2 s and lets <code>WorkScheduler.TryRun</code> hand out one actor per tick to <code>Plan</code>. In AI-off mode, if native AI is found on, all activities are yielded instead (<code>:172</code>).</li>
+<li><code>Plan</code> (<code>:204-425</code>) is the decision step (section 8).</li>
+<li><code>Apply</code> (<code>:494-632</code>) runs per bot per frame from <code>FirstBot.ComposeForFrame</code> and executes the current decision (section 9).</li>
+<li><code>ApplyNativeInput</code> (<code>LeashingNativeController.NativeAim.cs:267-316</code>) runs inside the usercmd hook in native-aim mode.</li>
+<li><code>Damage</code> (<code>:723-749</code>) receives modifier events; <code>Deleted</code> and <code>Reset</code> clean up; <code>Finish</code> (<code>:722</code>) writes summaries at shutdown.</li>
+</ol>
+</div><div><h3 id="size-and-gating-by-area">Size and gating, by area</h3>
+</div><div><p>The 73 partial files group into nine areas. "Run 183" says whether the area's code did any work in run 183, judged from its switches and from rows in run 183 <code>diagnostics.log</code>.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Area</th>
+<th>Partial files (suffix after <code>LeashingNativeController.</code>)</th>
+<th>Example switches</th>
+<th>Run 183</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Core loop and trace</td>
+<td><code>cs</code> (750 lines)</td>
+<td><code>N5_LEASHING_SLICE</code>, executors, <code>N5_LEASH_TRACE_FILE</code>, <code>N5_LANE_TOWER_EDGE</code>, <code>N5_PRESSURE_NEEDS_TARGET</code></td>
+<td>live</td>
+</tr>
+<tr>
+<td>Native-aim execution and executors</td>
+<td><code>NativeAim</code>, <code>Delegation</code>, <code>StopSeam</code>, <code>NullLegDelegation</code>, <code>ValveRouteGuard</code>, <code>OwnArrival</code>, <code>HoldDelivery</code>, <code>HoldMantleBlock</code>, <code>HoldProgress</code></td>
+<td><code>N5_LEASH_NATIVE_AIM</code>, <code>N5_HOLD_DELIVERY</code>, <code>N5_OWN_ARRIVAL_INHIBIT</code>, <code>N5_OWN_NULL_LEG_DELEGATION</code>, <code>N5_VALVE_ROUTE_GUARD</code></td>
+<td><code>NativeAim</code>, <code>Delegation</code>, <code>StopSeam</code> live (9,167 <code>N5_DELEGATION_RECEIPT</code>); rest off</td>
+</tr>
+<tr>
+<td>Own execution on the AI-off path, and emergencies</td>
+<td><code>BAim</code>, <code>OwnReload</code>, <code>OwnUnstick</code>, <code>OwnZipline</code>, <code>PlinthClimb</code>, <code>GuardianGoalGuard</code>, <code>CurseWave</code>, <code>TowerAggro</code></td>
+<td><code>N5_B_AIM</code>, <code>N5_OWN_*</code>, <code>N5_PLINTH_CLIMB</code>, <code>N5_CURSE_WAVE_EMERGENCY</code>, <code>N5_TOWER_AGGRO_ESCAPE</code></td>
+<td>off (emergencies are also skipped under CONTROL, <code>:499-500</code>)</td>
+</tr>
+<tr>
+<td>Common utility and positioning</td>
+<td><code>CommonUtility</code>, <code>PositionValue</code>, <code>Structures</code>, <code>StructureReentry</code>, <code>HotStove</code>, <code>RetreatSafety</code>, <code>GuardianStand</code>, <code>SafeArea</code>, <code>Bearing</code>, <code>LaneEdge</code>, <code>LanePush</code>, <code>TankedTower</code>, <code>TowerWindow</code></td>
+<td><code>N5_HOT_STOVE_DPS_RELEASE</code>, <code>N5_RETREAT_*</code>, <code>N5_ESCAPE_*</code>, <code>N5_GUARDIAN_RAISED_STAND</code>, <code>N5_TANKED_TOWER_NOT_DIVE</code></td>
+<td><code>CommonUtility</code>, <code>PositionValue</code>, <code>Structures</code>, <code>HotStove</code>, <code>Bearing</code> live inside <code>Plan</code> (5,912 <code>N5_POSITION_VALUE</code>, 18,334 <code>N5_ADMITTED_BEARING</code>); hot-stove cancellation suppressed under CONTROL</td>
+</tr>
+<tr>
+<td>Selection adjustments</td>
+<td><code>AntiOscillation</code>, <code>KillPreference</code>, <code>SwitchCost</code>, <code>OpenSetHold</code>, <code>OneValue</code>, <code>OneValueEngagements</code>, <code>UtilityWinner</code>, <code>ChooserPriority</code></td>
+<td><code>N5_ANTI_OSCILLATION</code>, <code>N5_KILL_PREFERENCE</code>, <code>N5_SWITCH_COST*</code>, <code>N5_OPEN_SET_HOLD</code>, <code>N5_ONE_VALUE_UNIT</code>, <code>N5_CHOOSER_PRIORITY</code></td>
+<td>only the <code>UtilityWinner</code> diagnostic (17,733 rows)</td>
+</tr>
+<tr>
+<td>Targeting and fights</td>
+<td><code>TargetChoice</code>, <code>KillConfirmChase</code>, <code>HeroFinisher</code>, <code>LaningPlay</code>, <code>SustainedFire</code>, <code>TowerTrade</code>, <code>TowerDamageLimit</code>, <code>TowerDamageRange</code></td>
+<td><code>N5_TARGET_CHOICE</code>, <code>N5_CHASE_*</code>, <code>N5_FIGHT_*</code>, <code>N5_LANING_PLAY</code>, <code>N5_SUSTAINED_*</code>, <code>N5_TOWER_TRADE_FIX</code></td>
+<td>off</td>
+</tr>
+<tr>
+<td>Phase content (roam, camps, runes, souls, urn, mid boss, ending, base, zipline travel)</td>
+<td><code>PhaseGate</code>, <code>Roaming</code>, <code>Progression</code>, <code>Camps</code>, <code>CampNoHold</code>, <code>Runes</code>, <code>RunePlatform</code>, <code>RunePickupTelemetry</code>, <code>Souls</code>, <code>Urn</code>, <code>MidBoss</code>, <code>Ending</code>, <code>EndingFinish</code>, <code>EndingTuning</code>, <code>BaseAssault</code>, <code>BaseUnderAttack</code>, <code>ZiplineTravel</code></td>
+<td><code>N5_PHASE_GATE</code> and 52 more</td>
+<td>off (with <code>N5_PHASE_GATE=0</code> only the three legacy options are scored)</td>
+</tr>
+<tr>
+<td>Abilities and purchases</td>
+<td><code>AbilityPort</code>, <code>AbilityLevelUp</code>, <code>Purchases</code>, <code>Purchases.NativeHook</code></td>
+<td><code>N5_ABILITY_PORT</code>, <code>N5_ABILITY_LEVELUP</code>, <code>N5_BUY*</code>, <code>REPLICA_DISABLE_*</code></td>
+<td>off</td>
+</tr>
+<tr>
+<td>Evidence only</td>
+<td><code>AbilityEvidence</code>, <code>AdmissionReceipt</code>, <code>WalkerDamageEvidence</code>, <code>ZiplineWitness</code>, <code>ZiplineMetrics</code></td>
+<td><code>N5_EVIDENCE_PRIORITY</code>, <code>N5_ADMISSION_RECEIPT</code>, <code>N5_WALKER_DAMAGE_EVIDENCE</code>, <code>N5_ZIPLINE_OBSERVE</code>, <code>N5_ZIPLINE_METRICS</code></td>
+<td>live (548 <code>N5_NATIVE_ABILITY_COUNTS</code>, 578 <code>N5_WALKER_DAMAGE_COVERAGE</code>, 3,607 <code>N5_ZIPLINE_NATIVE</code>)</td>
+</tr>
+</tbody></table>
+</div><div><p>Area membership and switches are <strong>SUPPORTED</strong> (each file's <code>GetEnvironmentVariable</code> reads); run-183 activity is <strong>DEMONSTRATED</strong> where a row count is given and <strong>SUPPORTED</strong> (switch value <code>0</code>) otherwise.</p>
+</div><div><p>Gating is entangled. Three examples: <code>HotStoveDpsReleaseEnabled</code> also requires <code>!ReplicaDisable.Abilities</code> (<code>LeashingNativeController.HotStove.cs:11</code>), so the abilities kill switch changes hot-stove behaviour; <code>TradeCaptureEnabled</code> is true when either <code>N5_TOWER_TRADE_FIX</code> or the hero-finisher flag is on (<code>TowerTrade.cs:17</code>); and the order of score adjustments before selection is itself load-bearing, as comments at <code>LeashingNativeController.cs:393-400</code> record (for example "LAST score adjustment before Select (run 116: 0 lifts when applied before anti-oscillation)"). The number of reachable flag combinations is not bounded by any test. <strong>SUPPORTED</strong>.</p>
+</div><div><h2 id="7-how-our-code-observes-the-game">7. How our code observes the game</h2>
+</div><div><p><img src="../diagrams/c-perception.svg" alt="Perception layer"></p>
+</div><div><p>There are two separate observation paths, with different rules.</p>
+</div><div><p><strong>Our policy perception (fair-play model).</strong> <code>PolicyPerception.Capture</code> (<code>PolicyPerception.cs:90</code>) is documented as "the only native-entity -&gt; policy entry point" (<code>:8</code>). For one owned bot and a candidate list it builds a <code>PolicyFrame</code> (<code>Model/Perception.cs:119</code>): self, plus each candidate as an <code>ObservedEntity</code> whose fields are kept only if admitted. Admission goes through <code>TeamKnowledge.Observe</code> / <code>ObserveAction</code> and their common <code>Check</code> (<code>TeamKnowledge.cs:109-146</code>): an observer range of 2,500 units (<code>:62</code>), a configurable field of view (<code>DeveloperPerception</code>, <code>N5_DEV_FOV</code>), a per-actor line-of-sight trace budget, and a maximum native age of 0.25 s. The line-of-sight test is an engine trace through Deadworks (<code>DeveloperPerception.ObserveFrom</code> to <code>NativePlanningSight.Observe</code>, <code>DeveloperPerception.cs:26-36</code>). <code>PolicyFields.Scope</code> strips non-admitted fields (<code>Model/PolicyFields.cs:12</code>). Candidates come from identity indexes (<code>NativeCandidateInventory.For</code>), filtered to own team, structures, or within 2,500 units (<code>LeashingNativeController.cs:209-210</code>). <code>Belief.Capture</code> copies the frame into <code>Estimate</code> values carrying source, age and spread, behind a lease that expires on the next rebuild (<code>Decision/Belief.cs:11-51</code>). Firing uses a fresh, separate proof each frame: <code>PolicyPerception.CaptureFiring</code> returns a <code>FiringLease</code> (<code>PolicyPerception.cs:173</code>, <code>Decision/Motor/CoupledMotor.cs:71</code>). <strong>SUPPORTED</strong>; this path ran in run 183 (29 <code>N5_PERCEPTION_CAPTURE_COST</code> lines in <code>server.log</code>, <strong>DEMONSTRATED</strong>).</p>
+</div><div><p><strong>The observer and replica inputs (not fair-play).</strong> <code>NativeBrainObserver</code> reads Valve's brain directly: schedule name, task index and status, enemy, through the Deadworks schema views (<code>NativeBrainObserver.cs:759-765</code>), and many more fields by raw <code>Marshal.Read*</code> at offsets decoded from Valve's binary (<code>NativeFieldReader.cs</code>; <code>NativeBrainObserver.cs:55-56</code> is an example at <code>+0x2f1</code> and <code>+0xc40</code>). It builds unit lists of all live troopers and heroes on the map (<code>:539-551</code>), not limited to what the bot could see. The replica also uses its own line-of-sight probe (<code>NativePickLos</code>, <code>N7_VALVE_PICK_LOS</code>) and a ground-drop trace (<code>NativeFrontDrop</code>). Under CONTROL, <code>ReplicaControl.cs:8-9</code> states rule C4: "nothing Valve's brain WROTE ... feeds an order", and lists the brain reads that still do (<code>ValveBrainInputsStillRead</code>, <code>:119</code>). <strong>SUPPORTED</strong>.</p>
+</div><div><p><code>WorldSnapshot</code>, <code>SoulObserver</code> and similar observers read the full server state for evidence only; they are documented as not policy inputs (<code>WorldSnapshot.cs:10</code>, <code>SoulObserver.cs:7</code>). That they are never read by policy code was not verified call by call (<strong>UNKNOWN</strong> beyond the comments).</p>
+</div><div><h2 id="8-how-our-code-decides">8. How our code decides</h2>
+</div><div><h3 id="persona-utility-plan">Persona utility (<code>Plan</code>)</h3>
+</div><div><p><code>Plan(actor, pawn)</code> (<code>LeashingNativeController.cs:204-425</code>) runs at most once per tick for one actor, about every 0.2 s per actor:</p>
+</div><div><ol>
+<li><code>Own</code> refreshes self state, binds weapon range and damage from the weapon's VData once, and updates the hot-stove view (<code>:187-203</code>). "Hot stove" is a damage-rate trigger: if applied damage over a short window passes a fraction of max health, the bot treats its current spot as hot and prefers escape points (<code>Decision/Positioning/HotStove.cs</code>, thresholds validated at <code>:10</code>).</li>
+<li>Candidate gathering and sorting (<code>:207-233</code>), then <code>PolicyPerception.Capture</code> and <code>Belief.Capture</code> (<code>:234-235</code>).</li>
+<li>Lane facts: the grounded own-wave front along the lane, own and enemy guardian positions (<code>:236-242</code>). In Deadlock a Guardian is the first tower in a lane, a Walker the second, a Patron the base core; these are game structures, not code.</li>
+<li>Combatants and targets: each admitted hero, trooper or structure becomes a <code>Combatant</code> with prior DPS and range, and enemies in range become <code>LeashTarget</code>s (<code>:252-278</code>).</li>
+<li>Threat field at self (<code>Fields.At</code>, <code>:281</code>), lane reference point behind the front (<code>:283-314</code>), eight position proposals plus escape proposals (<code>:315-316</code>).</li>
+<li><code>PreparePoints</code> snaps proposals to the navmesh with <code>Nav.GetNearestPoint</code> and scores structure danger (<code>:426-450</code>); <code>ChoosePoint</code> picks a lane point, a tower point and a retreat point with <code>PositionalScorer</code> (<code>:451-492</code>).</li>
+<li>Three options are scored, one per activity: LanePresence, PressureStructure, RetreatHeal (<code>:329-390</code>), each from position value, target opportunity, health and threat terms (<code>LeashActivityScoring.Score</code>).</li>
+<li>Flag-gated phase offers and score adjustments (<code>:392-400</code>), then <code>UtilitySelector.Select</code> (<code>:401</code>).</li>
+<li>The winner is committed: either a phase plan (<code>:405-409</code>) or one of the three activities through <code>ActivityRunner.Select</code> (<code>:422</code>); a decision trace and receipts are written (<code>:424</code>).</li>
+</ol>
+</div><div><p>The activity itself is thin: <code>LanePresence</code>, <code>PressureStructure</code> and <code>RetreatHeal</code> all delegate to <code>LeashExecutionPort.Tick</code>, which turns the scene's chosen point and target into a <code>LeashCommand</code> (stand point, face point, target, move and fire requests) each frame (<code>Decision/Activities/LeashingActivities.cs:88-147</code>). <strong>SUPPORTED</strong>.</p>
+</div><div><p>All of this is <strong>INDEPENDENT</strong> work. Its quality in game is outside this chapter; see <a href="D32_07_status-and-evidence.md" data-document-number="32">D32_chapter 7</a>.</p>
+</div><div><h3 id="replica-of-valves-brain">Replica of Valve's brain</h3>
+</div><div><p><img src="../diagrams/c-replica-host.svg" alt="Replica host and pure library"></p>
+</div><div><p>The replica's decision runs inside <code>NativeBrainObserver.Observe</code>, not inside <code>LeashingNativeController</code>:</p>
+</div><div><ol>
+<li>Every frame, for every owned bot and every observe or reference seat, the observer reads Valve's state, captures the replica's input state (<code>CaptureC</code>), steps the replica's own enemy choice (<code>ReplicaControl.StepEnemy</code>, <code>ReplicaControl.cs:130-143</code>) and tallies control statistics (<code>Tally</code>, <code>:86-116</code>) (<code>NativeBrainObserver.cs:752-793</code>).</li>
+<li><code>ReplicaControl.Due</code> asks the replica's own <code>ValveScheduler</code> whether the current schedule would end on this frame (<code>ReplicaControl.cs:155-164</code>). Valve's CAI reselects only when a schedule ends, by completion, failure or an interrupt; the replica copies that (<code>src/Utility/ValveReplica/ValveScheduler.cs:2-14</code>).</li>
+<li>On an emitted row or a due frame, <code>ValveHostedThink.Think</code> hosts the director facts (lane front, push-lane goal, defend-base dispatch, lane flags) through <code>ValveReplayHost</code> and evaluates the ladder through <code>ValveShadow</code> (<code>NativeBrainObserver.cs:865</code>, <code>ValveHostedThink.cs:26-45</code>).</li>
+<li>If due, <code>ReplicaControl.Select</code> ticks the scheduler, which reselects through <code>ValveScheduleLadder</code> (rules 01 to 18 as decoded; rule 06 is the director pre-pass), and maps the new schedule with <code>ValveControlPlan.Plan</code> to one order: <strong>Move</strong> with a goal (PUSH_LANE or RETREAT_WALK with a hosted goal), <strong>Hold</strong> (idle, wait, fail) or <strong>Yield</strong> (anything the replica does not host). Hold and Yield issue no move, so Valve's brain, which is on, decides for the bot until the next order (section 1, item 7). It stores the order and writes <code>N5_REPLICA_CONTROL_ORDER</code> (<code>ReplicaControl.cs:192-212</code>; <code>src/Utility/ValveReplica/ValveControlPlan.cs:19-37</code>).</li>
+</ol>
+</div><div><p>Several declared host assumptions shape these orders and are not Valve behaviour: Hold and Yield re-check after 2.0 s, a Move times out after 120 s, retreat home is a substitute point, and the re-evaluate flag is declared false (<code>ReplicaControl.cs:48-57</code>). <strong>SUPPORTED</strong>.</p>
+</div><div><h2 id="9-how-decisions-become-actions">9. How decisions become actions</h2>
+</div><div><h3 id="native-aim-path-as-in-run-183">Native-aim path, as in run 183</h3>
+</div><div><p><code>Apply</code> checks the two emergencies (skipped under CONTROL, <code>LeashingNativeController.cs:499-500</code>) and, with native aim on, calls <code>ApplyNativeAim</code> (<code>:501</code>). In order (<code>LeashingNativeController.NativeAim.cs:95-266</code>):</p>
+</div><div><ol>
+<li>Ability, level-up, rune-melee and mid-boss planners run and return early when their switches are off (<code>:97-98</code>).</li>
+<li>Utility and hot-stove cancellations are skipped under CONTROL (<code>:100</code>, <code>:109</code>).</li>
+<li><code>SetNativeEnemy</code> (<code>:58-92</code>) picks the enemy to impose. Without CONTROL it is our focus (or a rune or soul orb). Under CONTROL on a Delegation actor it is the replica's enemy, or none (<code>:67-72</code>). With a choice, <code>ValveAimResearchAdapter.TickTarget</code> reads Valve's current enemy and calls <code>brain.SetEnemy</code> only when they differ (<code>ValveAimResearchAdapter.cs:19-60</code>, call at <code>:41</code>). With no choice, nothing is written and Valve's brain picks ("native free"). Run 183 wrote 10,221 <code>N5_NATIVE_TARGET_RECEIPT</code> rows (<strong>DEMONSTRATED</strong>).</li>
+<li><code>ActivityRunner.Tick</code> produces the persona's <code>LeashCommand</code>; under CONTROL it is replaced by <code>ReplicaControl.Command</code> (Move: stand = replica goal, move requested; Hold or Yield: no stand, no move) or by <code>NoOrderCommand</code> before the first order of a life (<code>:116-118</code>; <code>ReplicaControl.cs:266-273</code>).</li>
+<li>Rune-platform, urn, hold and zipline-travel interceptions are checked (<code>:127-171</code>); all are off in run 183.</li>
+<li>For a Delegation actor, <code>ApplyDelegatedMovement</code> (<code>LeashingNativeController.Delegation.cs:17-106</code>) asks <code>GoalDelegationAdapter.Update</code> for an action. A <code>MoveTo</code> order goes through <code>ReplicaGoalSnap.Resolve</code> (navmesh snap of the goal when <code>N5_REPLICA_GOAL_NAV_SNAP=1</code>) and <code>ValveAimResearchAdapter.RequestValveMove</code>, which calls <code>brain.MoveTo(goal, run, tolerance)</code> (<code>:51-54</code>; <code>ValveAimResearchAdapter.cs:66-75</code>). A <code>Stop</code> order calls <code>brain.Stop()</code> through <code>CancelNativeOrder</code> (<code>:56-58</code>; <code>StopSeam.cs:16,46-48</code>). The adapter's <code>Arrived</code> and <code>NativeRefused</code> outcomes are fed back to the replica (<code>:38-39</code>). In run 183 the six actors issued between 328 and 804 <code>MoveTo</code> and between 48 and 106 Stop requests each, 31.7 to 77.7 <code>MoveTo</code> per minute (<strong>DEMONSTRATED</strong>, <code>N5_MOVE_REQUEST_SUMMARY</code> rows).</li>
+<li>For the <code>ours</code> and <code>valve</code> executors (not used in run 183), <code>:177-265</code> either runs our own path follower and injects axes into Valve's command, or hands the goal to <code>MoveTo</code> with debounce.</li>
+</ol>
+</div><div><p>In the usercmd hook, <code>ApplyNativeInput</code> (<code>:267-316</code>) repeats <code>SetNativeEnemy</code> in the "command" phase (<code>:275</code>) and, for Delegation, only observes the command (<code>ValveAimResearchAdapter.ObserveCommand</code>, <code>:114-121</code>), writing nothing to it. The comment at <code>:315</code> states it: no view write, no <code>ApplyMovement</code>, no custom aim, no firing veto. <strong>SUPPORTED</strong>.</p>
+</div><div><h3 id="ai-off-path-leash-without-native-aim">AI-off path (leash without native aim)</h3>
+</div><div><p><img src="../diagrams/c-dataflow-leash-aioff.svg" alt="AI-off leash data flow"></p>
+</div><div><p><code>Apply</code> (<code>LeashingNativeController.cs:502-631</code>) takes a fresh firing proof for the focus, ticks the activity, optionally routes through our own zipline trip and hold delivery, computes view and fire readiness with <code>CoupledMotor</code> (or <code>ValveAimMotor</code> when <code>N5_B_AIM=1</code>), then asks Valve's navigator to move (<code>brain.MoveTo</code>, <code>:585</code>) and to fill locomotion axes (<code>brain.ApplyMovement</code>, <code>:591</code>). Here our code is the caller of Valve's execution code and native AI is off. It then overwrites view angles with ours (<code>:596</code>), adds optional climb and unstick inputs, and sets Attack only when the fresh intent, the firing proof and the motor's readiness agree (<code>:603-611</code>). <code>FirstBot</code> stores the result as a <code>ScalarCommandIntent</code> valid for two ticks (<code>FirstBot.cs:362-364</code>) and writes it into the bot's real usercmd in <code>OnProcessUsercmdsCore</code> (<code>FirstBot.cs:247-269</code>). <strong>SUPPORTED</strong>. No run of this mode was examined for this page.</p>
+</div><div><h3 id="who-controls-each-channel-in-run-183">Who controls each channel in run 183</h3>
+</div><div><p>Each cell says who decides and who executes. <strong>DRIFT</strong> marks team-2 channels where Valve's brain decided for a bot our code controls (run 183 is post-directive). Team 3 is Valve's side and is not labelled drift.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Channel</th>
+<th>Team 2 (seated on Delegation)</th>
+<th>Team 3 (reference)</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Schedule selection</td>
+<td>Decides: the replica (our code) on Move orders; Valve's brain otherwise. The brain's scheduler keeps running. A <code>MoveTo</code> puts the brain into a forced-go schedule (<code>SCHED_FORCED_GO</code>, seen in delegation receipts), which the brain can end by re-selecting; the adapter then re-sends the goal (<code>DelegationReason.ForcedGoEndedNativeReselect</code>, the team's "reason 17"). The replica runs its own parallel schedule. <strong>DRIFT</strong> (brain re-selection)</td>
+<td>Valve's brain</td>
+<td>SUPPORTED (<code>ReplicaControl.cs:6-7</code>; <code>Delegation.cs:33</code>; <code>GoalDelegationAdapter.cs:6</code>)</td>
+</tr>
+<tr>
+<td>Goal point</td>
+<td>Decides: replica goal on Move; Valve's brain's own goal on Hold, Yield and before the first order (<strong>DRIFT</strong>)</td>
+<td>Valve's brain</td>
+<td>SUPPORTED; order mix DEMONSTRATED (section 1, item 7)</td>
+</tr>
+<tr>
+<td>Path finding and steering</td>
+<td>Executes: Valve's navigator, invoked by our <code>MoveTo</code> on Move orders and by the brain otherwise</td>
+<td>Valve's navigator, invoked by the brain</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>Enemy</td>
+<td>Decides: replica pick via <code>SetEnemy</code> when it differs, else Valve's brain (<strong>DRIFT</strong> where the brain picks)</td>
+<td>Valve's brain</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>View, aim, firing, reload</td>
+<td>Decides: Valve's brain (<strong>DRIFT</strong>). Executes: Valve's aim and fire code, invoked by the brain</td>
+<td>Valve's brain and its execution code</td>
+<td>SUPPORTED (<code>NativeAim.cs:315</code>)</td>
+</tr>
+<tr>
+<td>Abilities, level-up, buying</td>
+<td>Decides: Valve's brain, our ports off (<strong>DRIFT</strong>). Executes: Valve's cast and purchase code, invoked by the brain</td>
+<td>Valve's brain and its execution code</td>
+<td>SUPPORTED; ability events DEMONSTRATED</td>
+</tr>
+<tr>
+<td>Global brain ConVars</td>
+<td><code>stop_shooting_los_time</code> set to 0 by our guard</td>
+<td>same (global)</td>
+<td>DEMONSTRATED (section 3)</td>
+</tr>
+</tbody></table>
+</div><div><h2 id="10-the-complete-per-frame-trace">10. The complete per-frame trace</h2>
+</div><div><p><img src="../diagrams/c-callgraph-gameframe.svg" alt="Call graph from the per-frame entry"></p>
+</div><div><p>The hops below follow one game frame in the run-183 configuration. Each is <strong>SUPPORTED</strong> by the cited line.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>#</th>
+<th>Hop</th>
+<th>Location</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Deadworks calls <code>OnGameFrame</code> on each plugin; <code>N5PluginBase</code> measures and forwards</td>
+<td><code>N5PluginBase.cs:25-30</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>FirstBot.OnGameFrameCore</code>: recording control, run-length stop, AI guard every 5 s</td>
+<td><code>FirstBot.cs:370-403</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Autostart adds the 12-seat fixture once (team 3 natively, team 2 owned)</td>
+<td><code>FirstBot.cs:405-411</code>; <code>FirstBot.LeashingFixture.cs:45-109</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>PlanCommandIntents</code></td>
+<td><code>FirstBot.cs:340</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>ControllerHost.Pump</code> to <code>LeashingNativeController.Pump</code> to <code>Plan</code> for one actor</td>
+<td><code>FirstBot.cs:343</code>; <code>src/Host/LegacyControllerHost.cs:16</code>; <code>FirstBot.Composition.cs:15</code>; <code>LeashingNativeController.cs:169-186</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Perception capture and belief inside <code>Plan</code></td>
+<td><code>LeashingNativeController.cs:234-235</code>; <code>PolicyPerception.cs:90</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Scoring, selection, activity commit</td>
+<td><code>LeashingNativeController.cs:281-424</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>ReplicaControl.CheckSeating</code> (once per run writes <code>N5_REPLICA_CONTROL_SEATED</code>)</td>
+<td><code>FirstBot.cs:344</code>; <code>ReplicaControl.cs:234-254</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>For each owned, ready pawn: <code>ComposeForFrame</code> to <code>LeashingNativeController.Apply</code></td>
+<td><code>FirstBot.cs:346-360,271-275</code>; <code>LeashingNativeController.cs:494</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>ApplyNativeAim</code>: <code>SetNativeEnemy</code> to <code>brain.SetEnemy</code> when needed</td>
+<td><code>NativeAim.cs:116,58-92</code>; <code>ValveAimResearchAdapter.cs:41</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Persona command replaced by the replica order</td>
+<td><code>NativeAim.cs:117-118</code>; <code>ReplicaControl.cs:266-273</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>ApplyDelegatedMovement</code>: <code>GoalDelegationAdapter.Update</code>, then <code>brain.MoveTo</code> or <code>brain.Stop</code></td>
+<td><code>NativeAim.cs:172-175</code>; <code>Delegation.cs:36-58</code>; <code>ValveAimResearchAdapter.cs:73</code>; <code>StopSeam.cs:16</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td>A <code>ScalarCommandIntent</code> is stored per controller slot</td>
+<td><code>FirstBot.cs:362-364</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>ControllerHost.EndFrame</code> flushes the decision trace</td>
+<td><code>FirstBot.cs:367</code>; <code>LeashingNativeController.cs:721</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td>(separate plugin) <code>NativeBrainObserver.OnGameFrameCore</code> observes each bot; on a due frame the replica selects the next order</td>
+<td><code>NativeBrainObserver.cs:505-528,752-866</code>; <code>ReplicaControl.cs:192-212</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td>(usercmd hook) <code>ApplyNativeInput</code>: <code>SetNativeEnemy</code> again; command observed, not changed</td>
+<td><code>FirstBot.cs:238-245</code>; <code>NativeAim.cs:267-316</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td>(modifier events) damage feeds hot stove, structure memory and the parameter budget</td>
+<td><code>FirstBot.cs:504</code>; <code>LeashingNativeController.cs:723-749</code></td>
+</tr>
+</tbody></table>
+</div><div><p><img src="../diagrams/c-callgraph-observer.svg" alt="Observer call graph"></p>
+</div><div><p><img src="../diagrams/c-callgraph-callbacks.svg" alt="Other callbacks"></p>
+</div><div><p><img src="../diagrams/c-dataflow-control.svg" alt="Run-183 data flow"></p>
+</div><div><p>The two halves of CONTROL meet only through <code>ReplicaControl</code>'s static <code>State</code> dictionary: the observer writes <code>Order</code> in step 15, and the controller reads it with <code>TryOrder</code> in steps 10 and 11. There is no queue, revision check or frame stamp on the order itself; the controller stamps the actor, tick and epoch when it builds the command (<code>ReplicaControl.cs:262-273</code>).</p>
+</div><div><h2 id="11-tests-and-what-they-reach">11. Tests and what they reach</h2>
+</div><div><p>No test project references <code>FirstBot.csproj</code>, and no test loads <code>FirstBot.dll</code>, because it needs the Deadworks runtime. Tests reach FirstBot code in two ways: by linking individual <code>.cs</code> files that compile without Deadworks (for example <code>GoalDelegationAdapter.cs</code>, <code>ValveAimMotor.cs</code>, <code>HoldDeliveryState.cs</code>, the <code>Decision/**</code> and <code>Model/*</code> trees), and by reading FirstBot source files as text and asserting on their content. About 50 of the 166 files in <code>tests/TargetChoice.Tests</code> call <code>File.ReadAllText</code> or <code>ReadAllLines</code>, and <code>FirstBot.cs</code>, <code>FirstBot.LeashingFixture.cs</code>, <code>FirstBot.ObserveFixture.cs</code>, <code>NativeBrainObserver.cs</code> and <code>ValveReplicaFlag.cs</code> are among the paths read. A third route is a generated extract: a script copies exact production methods into <code>Subject.Generated.cs</code> and compiles them against stubs (<code>tests/Replay</code>, <code>tests/ExecutorIndependence</code>, <code>tests/PerceptionParity</code>, <code>tests/CombinedHoldArrival</code>). Source-text tests confirm that a line exists, not that it runs, and they go stale silently: <code>tests/Step2.Tests</code> asserts that <code>LeashingNativeController.cs</code> contains <code>RefreshStructureHazards(a,frame,pawn,CaptureMovementRoute(a));</code>, but at 3f7f431 line 250 reads <code>RefreshStructureHazards(a,frame,pawn);</code>, so that test cannot pass as written. The pure libraries (<code>Bot.Utility</code>, <code>Bot.Perception</code>) are referenced as projects and tested as code. <strong>SUPPORTED</strong> (csproj <code>Include</code> items and test sources). The team reports 1,865 passing test cases on 3f7f431 (<strong>ASSUMED</strong> here: the count is from team mail; no test was run for this page). The <a href="../reference/D37_03_class-inventory.md" data-document-number="37">D37_class inventory</a> lists every test project.</p>
+</div><div><h2 id="12-where-team-documents-and-the-source-disagree">12. Where team documents and the source disagree</h2>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Team statement</th>
+<th>Source at 3f7f431</th>
+<th>Label</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Feature matrix, section 2: movement executes through <code>GoalDelegationAdapter.cs</code> and <code>LeashingNativeController.Delegation.cs</code>, "our homebrew pathing". Row 4.2: "our homebrew nav / pathing stands in ... no Valve code runs on team 2".</td>
+<td>The Delegation executor hands goals to Valve's <code>brain.MoveTo</code>; Valve's navigator finds paths and steers. <code>ReplicaControl.cs:6-7</code>: "Valve's own brain keeps running underneath and still owns path finding, steering, view, aim and fire." The movement-delegation reference says the same: "Valve's movement executor driven by our utility's goals, not a reimplementation" (<code>docs/2026.11.26-04.44_reference_movement-goal-delegation.md</code>). Run 183 logged <code>"nativeAi":"ON for everyone"</code>. The contradiction is a misdescription of the execution route. Under the design goal, Valve's navigator executing our goals is acceptable. The real defect is that the brain is running underneath: it decides view, aim, fire, abilities and buying, and re-selects its own schedules over our orders (<strong>DRIFT</strong>, post-directive).</td>
+<td>Matrix claim contradicted: SUPPORTED and DEMONSTRATED</td>
+</tr>
+<tr>
+<td>Feature matrix, section 2: aim goes through <code>ValveAimMotor.cs</code>, <code>BAim.cs</code>, <code>NativeAim.cs</code>.</td>
+<td><code>ValveAimMotor</code> runs only on the AI-off path with <code>N5_B_AIM=1</code>. <code>NativeAim.cs</code> does not aim; it sets the enemy and observes the command (<code>:315</code>), so in native-aim modes the brain decides aim and fire. The replica's own aim model <code>ValveAim</code> is not called by FirstBot at all.</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>Modular plan (2026.11.26-17.39): Perception, Reactive Utility, Movement and Aim modules behind contracts, with Valve and homebrew backends and a Deadworks engine project.</td>
+<td>Only <code>Bot.Contracts</code>, <code>Bot.Perception</code>, <code>Bot.Utility</code> and a four-call <code>Bot.Host</code> exist. No Movement, Aim, backend or engine project exists. The 27 module interfaces have no implementations. The live control flow is the static controller.</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>Modular plan, code-read table: net-value positioning is enabled only for Delegation.</td>
+<td>Now enabled for every executor whenever own pose is known (<code>LeashingNativeController.PositionValue.cs:10</code>). The plan's table is stale.</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>Run reports describe team 3 as Valve's untouched reference.</td>
+<td>Team 3's bots are unowned and receive no commands, but our guard changes the global <code>citadel_bot_brain_stop_shooting_los_time</code> from 0.5 to 0 for the whole server in native-aim runs.</td>
+<td>SUPPORTED and DEMONSTRATED (run 183)</td>
+</tr>
+<tr>
+<td>Code-path guide v2 (written at 53595ef) cites line numbers such as <code>ReplicaControl.cs:194</code>, <code>:197</code>, <code>NativeBrainObserver.cs:789</code>.</td>
+<td>Many have moved at 3f7f431 (for example <code>SeatingRefusal</code> is now <code>ReplicaControl.cs:229</code>, <code>CheckSeating</code> <code>:234</code>); the described logic is still present.</td>
+<td>SUPPORTED</td>
+</tr>
+</tbody></table>
+</div><div><h2 id="13-open-questions">13. Open questions</h2>
+</div><div><ol>
+<li>Deadworks' per-frame dispatch order between <code>FirstBot</code> and <code>NativeBrainObserver</code>, and therefore the latency from a replica selection to its first <code>MoveTo</code>. <strong>UNKNOWN</strong>.</li>
+<li>What <code>brain.MoveTo</code> does to Valve's schedule (the team's own note says the native behind it is not decoded; 2026.11.30-07.23 guide, "Not yet proven"). <strong>UNKNOWN</strong>.</li>
+<li>Whether any diagnostic observer's full-state data reaches policy code. Comments say no; not verified call by call. <strong>UNKNOWN</strong>.</li>
+<li>The effect on Valve's bots of the global LOS-grace ConVar change. <strong>UNKNOWN</strong>.</li>
+<li>Whether the run-183 binary was built with <code>N5_NATIVE_PURCHASE_PATCH</code>. <strong>UNKNOWN</strong> (not material with buying disabled).</li>
+<li>Which test projects the team runs before a launch. The reported 1,865 cases cannot include a passing <code>Step2.Tests</code> (see section 11). <strong>UNKNOWN</strong>.</li>
+</ol>
+</div><div><h2 id="questions-for-the-brain-off-chapter">Questions for the brain-off chapter</h2>
+</div><div><ol>
+<li>With native AI off, does <code>brain.MoveTo</code> followed by <code>brain.ApplyMovement</code> (the AI-off leash path, <code>LeashingNativeController.cs:585, 591</code>) run any brain decision-making, such as the forced-go schedule's interrupts or a re-selection? <strong>UNKNOWN</strong>; no run of this mode was examined for this page.</li>
+<li>Can Delegation's request cadence (<code>GoalDelegationAdapter</code>: legs, arrival, stall retry, reassert) run on the AI-off path, given that <code>Register</code> refuses <code>Delegation</code> without native aim (<code>LeashingNativeController.cs:139</code>)? The refusal is <strong>SUPPORTED</strong>; whether it reflects a technical need or a policy choice is <strong>UNKNOWN</strong>.</li>
+<li>Under CONTROL, what would Hold and Yield do with the brain off? Today they hand the bot to the brain; a brain-off equivalent for "idle", "wait" and unhosted schedules is <strong>UNKNOWN</strong>.</li>
+<li>The replica's aim, gun, reload, ability and shop models (<code>ValveAim</code>, <code>ValveGun</code>, <code>ValveReload</code>, <code>ValveAbilityChooser</code>, <code>ValveShop</code>) are not wired. Which Valve or Deadworks execution route would carry their decisions with the brain off? <strong>UNKNOWN</strong> in this chapter.</li>
+<li>With <code>REPLICA_DISABLE_BUY</code> and <code>REPLICA_DISABLE_ABILITIES</code> off and the brain off, do our ability and purchase ports execute through <code>OnAbilityAttempt</code> force and <code>buyitem</code> alone? <strong>UNKNOWN</strong>.</li>
+</ol>
+</div></main><nav class="pn" aria-hidden="true"><a class="pv" href="/.super/system-docs-r2/docs-r2/chapters/D28_03_interfaces-and-interop.md" data-document-number="28">D28_← Interfaces and interoperability</a><a class="ct" href="/.super/system-docs-r2/docs-r2/D16_00_README.md" data-document-number="16">D16_Contents</a><a class="nx" href="/.super/system-docs-r2/docs-r2/chapters/D30_05_replica-side-by-side.md" data-document-number="30">D30_Valve and the replica, side by side →</a></nav>
+<script id="markdown-source" type="application/json">"**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)\n**Author:** /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1\n**Created:** 2026.11.30-12.45\n**Updated:** 2026.11.30-14.12\n**Purpose:** Describe our C# implementation as the source at commit 3f7f431 actually builds it: assemblies, classes, gating, the per-frame path from game state to native action, and which functions are ours, replicated, delegated to Valve or provided by Deadworks.\n**Audience:** The lead developer evaluating the bot system's architecture.\n**PII Exposure:** 0\n**Machine Exposure:** 0\n\n```tags\nRM.doc.kind: helper\nRM.lifecycle.stage: draft\nRM.prov.author: docs agent C for n1\nRM.prov.supersedes: docs/chapters/04_our-implementation.md (2026.11.30 first edition)\nRM.prov.grounding: frozen source .super/source-3f7f431 (FirstBot, src, tests, *Checks, csproj files), run 183 plan.json, N5_CONFIG_RECEIPT and diagnostics/server logs of run 183; team docs 2026.11.26-17.39 plan and reference, 2026.11.30-05.33 plan, 2026.11.30-07.23 code-path guide v2, 2026.11.30-11.08 runs report, 2026.11.30-11.09 feature matrix, source docs/2026.11.26-04.44 and 18.39\n```\n\n# Our implementation\n\n## Evidence labels\n\n| Label | Meaning in this chapter |\n|---|---|\n| **DEMONSTRATED** | Observed in a game run. Run 183 is the run cited; its files are `bot/logs/run183-CONTROL-6v6-3f7f431-6883-1x-*` under the workspace root, named below by suffix (`server.log`, `diagnostics.log`). Row counts were taken by this author from those files. |\n| **SUPPORTED** | Read in the source at `path:line` (relative to the 3f7f431 source root), or covered by a named offline test. It shows what the code says, not that it works in a game. |\n| **ASSUMED** | Asserted in team documents without evidence this author could find. |\n| **UNKNOWN** | No evidence either way. |\n\nTerms in `code font` are identifiers. Project terms (leash, persona, seat, executor, receipt and others) are defined at first use and collected in the [glossary](../reference/D35_01_glossary.md). Every production type is listed in the [class inventory](../reference/D37_03_class-inventory.md). Environment switches are listed in [flags and modes](../reference/D38_04_flags-and-modes.md).\n\nThis chapter uses the vocabulary of [chapter 1, section 1.0](D26_01_system-architecture.md#10-valves-code-and-valves-brain): **Valve's brain** is Valve's decision layer; **Valve's execution code** is the navigator, movement, aim, fire, cast and purchase routines. The design goal is that our engine decides, the brain is off, and Valve's execution code is used where our code, not the brain, invokes it. After the 2026.11.28 replica directive, the brain running and deciding for bots our code controls is **DRIFT**; the brain as a benchmark is permitted (same section). How each execution piece can run with the brain off is the subject of [brain-off movement](D24_00a_brain-off-movement.md) and [brain-off aim, fire, abilities and purchases](D25_00b_brain-off-aim-fire-abilities-purchases.md).\n\n## 1. The short version\n\n1. Our code is one Deadworks plugin assembly, `FirstBot.dll` (267 files, 22.2k lines), plus four small libraries under `src/`. Deadworks is the third-party framework that hosts .NET inside the Deadlock dedicated server and exposes engine and bot-brain functions to C#. **SUPPORTED** (`FirstBot/FirstBot.csproj`, `src/*/*.csproj`).\n2. `FirstBot.dll` contains **19 separate Deadworks plugin classes**, not one. Each receives its own engine callbacks. The bot is driven by two of them, `FirstBot` and `NativeBrainObserver`. Their relative call order inside a frame is not set by our code. **SUPPORTED** (19 classes derive from `N5PluginBase`, `FirstBot/N5PluginBase.cs:4`); load order **DEMONSTRATED** (run 183 `server.log`, `[PluginLoader] Loaded plugin:` lines); per-frame dispatch order **UNKNOWN**.\n3. Almost all bot behaviour lives in one static partial class, `LeashingNativeController`: **73 files, 8,800 lines**, with **147 distinct environment variables** read directly in those files. The name comes from \"leashing\", the team's term for keeping a bot tethered to its lane (section 6). **SUPPORTED**.\n4. Behaviour is selected at process start by environment variables. Production code reads **214 distinct variable names**. With none set, the leash controller, the replica and every fixture are off, and no bot is created unless an operator types the `probe_bots` console command. **SUPPORTED** (`LeashingNativeController.cs:26`, `FirstBot.cs:405`).\n5. The modular architecture of the team's design documents exists only as declarations. `Bot.Contracts` declares 27 module interfaces (`IPerceptionSession`, `IBotBrain`, `IMovementAdapter`, `IAimAdapter` and their factories). **None has an implementation or a call site** in production or test code. `Bot.Host` forwards exactly four calls (`Pump`, `EndFrame`, `Finish`, `Reset`) to the static controller. **SUPPORTED** (`src/Contracts/Types.cs:198-271`, `src/Host/LegacyControllerHost.cs:7-20`; grep over `FirstBot`, `src`, `tests`).\n6. In the run-183 configuration (the newest run, called CONTROL by the team), the replica of Valve's brain chooses a schedule and a goal for each team-2 bot. Our code then turns that into at most three native requests: `brain.MoveTo(goal)`, `brain.Stop()` and `brain.SetEnemy(enemy)`. **Valve's brain is on for every bot.** For team 2, Valve's navigator executes path finding and steering toward our goals, invoked by our `MoveTo` through the brain's schedule machinery, and the brain itself decides view, aim, firing, abilities and buying. Run 183 is post-directive, so the brain deciding for team 2 is **DRIFT**. Team 3 is decided entirely by Valve's brain, apart from one global ConVar our guard changes (section 3). **SUPPORTED** (`FirstBot/ReplicaControl.cs:4-11`, `LeashingNativeController.Delegation.cs:54,57`, `ValveAimResearchAdapter.cs:41,73`); **DEMONSTRATED** (run 183 `diagnostics.log`: `N5_REPLICA_CONTROL_SEATED` with `\"nativeAi\":\"ON for everyone\"`, six actors on `Delegation`).\n7. By order count in run 183, 1,155 of 1,916 applied replica orders (60%) were **Yield** and 129 (7%) were **Hold**, both of which hand the decision back to Valve's brain (**DRIFT**: the brain decides for a controlled bot); 632 (33%) were **Move**. Order counts are not time shares. **DEMONSTRATED** (run 183 `diagnostics.log`, `N5_REPLICA_CONTROL_ORDER` rows, `applied` and `action` fields).\n8. Under CONTROL, our own utility policy (the persona planner) still runs in full for every team-2 bot, about five times a second, and its output is then discarded at the command seam. **SUPPORTED** (`LeashingNativeController.cs:169-186`, `LeashingNativeController.NativeAim.cs:116-118`); **DEMONSTRATED** (run 183: 17,733 `N5_UTILITY_WINNER` rows and 53,199 `N5_TARGET_UTILITY` rows, exactly three per plan).\n\n## 2. Projects and assemblies\n\n![Assemblies and compile-time references](../diagrams/c-assemblies.svg)\n\n| Project (assembly) | Path | Files / lines | References | Role |\n|---|---|---|---|---|\n| FirstBot (`FirstBot.dll`) | `FirstBot/` | 267 / 22,167 | DeadworksManaged.Api, DeadworksManaged.Game, Google.Protobuf (from the Deadworks managed directory, `Private=false`); Host, Perception, Utility | All engine-facing code: plugins, fixtures, perception, decision, execution, evidence. Embeds persona and map JSON as resources (`FirstBot.csproj:12-20`). |\n| Bot.Host | `src/Host/` | 1 / 40 | Contracts; Microsoft.Extensions.DependencyInjection | A dependency-injection seam that forwards four lifecycle calls. Comment at `LegacyControllerHost.cs:5`: \"Temporary step-1 boundary.\" |\n| Bot.Contracts | `src/Contracts/` | 18 / 597 | none | Identifiers, data records and interfaces. Some records are used by FirstBot and Utility (for example `BotId`, `PhaseGateObservation`, `TowerTradeDecision`); the module interfaces are not. |\n| Bot.Diagnostics.Contracts | `src/Diagnostics.Contracts/` | 1 / 7 | Contracts | Three research types. Referenced only by `tests/Step1.Tests`; FirstBot does not reference it. |\n| Bot.Perception | `src/Perception/` | 18 / 733 | Contracts | Pure geometry, memory and forecast helpers (ranges, tower damage limits, structure-health memory, sustained-fire geometry). No game references. |\n| Bot.Utility | `src/Utility/` | 122 / 8,489 | Contracts | Our policies (71 files at the top level) and `ValveReplica/` (51 files, 4,398 lines), the C# replica of Valve's bot brain. No game references; `TreatWarningsAsErrors` is on. |\n\n**SUPPORTED** for every row (csproj files; counts by this author with `find` and `wc`).\n\nTwo build details matter for evaluation. The plugin stamps the git commit it was built from into assembly metadata (`FirstBot.csproj` target `N5BuildTip`), and `ConfigReceipt` logs it at load; run 183 logged `\"buildTip\":\"3f7f4319af...\"` and `\"buildDirty\":\"false\"` (**DEMONSTRATED**, run 183 `diagnostics.log` first row). A native purchase hook is compiled only when MSBuild property `NativePurchasePatch=true` defines `N5_NATIVE_PURCHASE_PATCH` (`FirstBot.csproj:7`, `LeashingNativeController.Purchases.NativeHook.cs:1`, `PurchasePortIntegration.Patched.cs:1`); whether the run-183 binary was built with it is **UNKNOWN**, and the matching runtime switch `N5_NATIVE_PURCHASE_HOOK` was `0`.\n\n### Namespaces\n\nFirstBot puts its plugin classes, `LeashingNativeController` and the `Native*` readers in the global namespace, and its decision and model code in `MetaBot.*` namespaces. The libraries use `Bot.*`.\n\n| Namespace | Where | Content |\n|---|---|---|\n| (global) | `FirstBot/*.cs` | Plugins, `LeashingNativeController`, native readers and adapters, evidence services. |\n| `MetaBot` | `FirstBot/ReplicaControl.cs`, `ValveReplicaFlag.cs` | Replica control host side and flags. |\n| `MetaBot.Model` | `FirstBot/Model/` (67 files) | Small records and rules: perception records, lane geometry, samplers, budgets. |\n| `MetaBot.Decision.*` | `FirstBot/Decision/` | `Activities` (activity runner, leash activities), `Selection` (utility selector), `Positioning`, `Motor` (aim motors, delegation adapter), `Parameters`, `Scheduling`, `Trace`, `Travel`, `Assessments`, `Fixtures`. |\n| `MetaBot.Perception.Legacy`, `MetaBot.Movement.Legacy` | `FirstBot/Perception/Legacy/`, `FirstBot/Movement/Legacy/` | Code extracted from the controller during the team's \"step 2 to 4\" refactor; used only by `LeashingNativeController` and by each other. |\n| `Bot.Contracts`, `Bot.Host`, `Bot.Perception`, `Bot.Utility`, `Bot.Utility.ValveReplica` | `src/` | Libraries described above. |\n\n## 3. The plugin layer\n\n![FirstBot plugin core](../diagrams/c-plugin-core.svg)\n\nDeadworks loads every class in the assembly that derives from its `DeadworksPluginBase` and calls its virtual methods from the engine thread: `OnGameFrame`, `OnProcessUsercmds` (each bot's input command before the engine applies it), `OnModifierEvent` (damage and ability events), `OnAbilityAttempt`, `OnCheckTransmit`, entity lifecycle events, and attributed console commands and game events. This is **DEADWORKS-PROVIDED**.\n\nOur abstract base `N5PluginBase` (`FirstBot/N5PluginBase.cs:4-83`) seals every override it uses and wraps it in `PluginFrameCosts.Measure`, so each callback's wall time is charged to the plugin. It also attaches the evidence writer on load and drains it on unload (`:35`, `:81`). `OnGameFrame` returns early after the measurement window ends (`:27`). **SUPPORTED**.\n\n| Plugin class | File | What it does | Gate | Run 183 |\n|---|---|---|---|---|\n| `FirstBot` | `FirstBot.cs` and three partial files | Fixtures (adds bots), per-frame composition of commands, usercmd hook, entity and damage forwarding, autostart and shutdown. The only plugin that writes commands. | always loaded; actions gated by flags | active (**DEMONSTRATED**: 3,773 `N5_PROBE` rows) |\n| `NativeBrainObserver` | `NativeBrainObserver.cs` | Reads Valve's brain state every frame, runs the replica think, and under CONTROL selects replica orders. | `N5_NATIVE_BRAIN_OBSERVE` | active (73,579 `N5_NATIVE_BRAIN_OBSERVE` rows) |\n| `PolicyPerception` | `PolicyPerception.cs` | Owns the perception boundary (section 7); its own callbacks only flush audits and record network-transmission diagnostics. | always | active |\n| `WorldSnapshot` | `WorldSnapshot.cs` | Full-server diagnostic snapshot stream; explicitly \"not a team-visible policy input\" (`:10`). | needs `N5_SNAPSHOT_FILE` | active (15,786 `N5_STRUCTURE_STATE`, 7,464 `N5_WAVE`) |\n| `CombatController` | `CombatController.cs` | Opt-in ordinary-input combat probe (console `meta_combat`); also logs native ability events. | console opt-in | logging only (14,315 `N5_COMBAT` rows, kind `native-ability-event`) |\n| `LaningController` | `LaningController.cs` | AI-off lane fixture controller with its own path follower; also maintains the structure and candidate identity indexes on entity create and delete (`:540-541`). | `N5_LANE_AUTOSTART` for control | index upkeep only |\n| `PhaseController`, `PhaseCampProducer` | | Phase bookkeeping from public objective deaths; weak-camp rosters; forwards damage to the controller. | various | passive |\n| `EngagementObserver`, `ReadinessObserver`, `RuneObserver`, `SoulObserver`, `StructureSafetyObserver` | | Diagnostic observers; some publish facts other code reads (for example `StructureSafetyObserver.RuntimeGuardianRange`). | various | passive |\n| `GuardianNavProbe`, `LaneRouteDiagnostic`, `NativeShopProbe` | | One-off read-only probes. | flags | off or idle |\n| `PurchasePortIntegration` | | Our purchase port (console command route and optional native hook). | `N5_BUY`, `N5_BUY_INTERCEPT`; forced off by `REPLICA_DISABLE_BUY` | off |\n| `ConfigReceipt` | `ConfigReceipt.cs` | Logs build tip and every effective `N5_*` value at load. | always | active (1 row) |\n| `FrameCostReporter` | `PluginFrameCosts.cs:104` | Flushes per-tick callback costs. | needs `N5_FRAME_COST_FILE` | active |\n\n**SUPPORTED** for roles (source files); run-183 activity is **DEMONSTRATED** by the row counts given, from run 183 `diagnostics.log`.\n\nRun 183 loaded these plugins in this order: Admin (Deadworks' own), CombatController, ConfigReceipt, EngagementObserver, FirstBot, GuardianNavProbe, LaneRouteDiagnostic, LaningController, NativeBrainObserver, NativeShopProbe, PhaseCampProducer, PhaseController, FrameCostReporter, PolicyPerception, PurchasePortIntegration, ReadinessObserver, RuneObserver, SoulObserver, StructureSafetyObserver, WorldSnapshot (**DEMONSTRATED**, run 183 `server.log`). If Deadworks dispatches `OnGameFrame` in load order, `FirstBot` composes commands before `NativeBrainObserver` selects replica orders in the same frame, so a new order would first be applied one frame later. Nothing in our source fixes or measures that order; it is **UNKNOWN**.\n\n### Composition root\n\n`FirstBot`'s constructor builds a `ServiceProvider` with `AddBotHost(new ExistingController())` and resolves `LegacyControllerHost` (`FirstBot.Composition.cs:7-11`). `ExistingController` implements `ILegacyControllerLifecycle` by calling the static `LeashingNativeController.Pump/EndFrame/Finish/Reset` (`:13-19`). `LegacyControllerHost` forwards the same four calls (`src/Host/LegacyControllerHost.cs:14-20`). This seam adds a container and two forwarding hops; it decouples nothing, because every other call into the controller (`Register`, `Apply`, `ApplyNativeInput`, `Damage`, `Deleted`, seven ability-attempt ports, two game-event handlers) is a direct static call from `FirstBot` (`FirstBot.cs:79,244,275,461,503,504,533,536`). The team's own session note says the interfaces \"are declarations only\" (`docs/2026.11.26-18.39_session_step1-contracts-host.md`). **SUPPORTED**.\n\n![Bot.Contracts module interfaces](../diagrams/c-contracts.svg)\n\n### Shared static services\n\n| Service | File | Role | Category |\n|---|---|---|---|\n| `BotOwnership` | `BotOwnership.cs` | The set of bot handles we created (\"owned\"), with initialization state; removal cascades to seven other static stores (`:13`). | INFRASTRUCTURE |\n| `LeashAiGuard` | `LeashAiGuard.cs` | Checks native AI and brain ConVars every 5 s of wall time; on a mismatch invalidates evidence, restores settings and quits the server (`:13-48`). In native-aim mode it **writes two global ConVars**: `citadel_solo_bot_match=false` and `citadel_bot_brain_stop_shooting_los_time=0` (`:31`), restored at shutdown (`:49-60`). | INFRASTRUCTURE |\n| `EvidenceJournalWorker` | `EvidenceJournalWorker.cs` | Bounded queues drained by one background thread to the completions file and `.diagnostics.log`; callbacks never block on disk (`:10-66`). | DIAGNOSTIC |\n| `PluginFrameCosts`, `PerfStages`, `ObserverProfile` | | Callback, planning-stage and observer timing. | DIAGNOSTIC |\n| `NativeCandidateInventory`, `StructureIdentityInventory` | | Identity-only indexes of entities by category, maintained from entity create and delete events. | INFRASTRUCTURE |\n| `GlobalNav` | `GlobalNav.cs` | Budgeted wrapper over Deadworks `Nav.FindPath`. | DEADWORKS-PROVIDED (path search) |\n\nThe ConVar write in `LeashAiGuard` deserves attention. It is global, so it also changes the \"untouched\" Valve reference team. Run 183 started with `PreviousLos 0.5` and ran with `losGrace 0` in all 126 guard rows (**DEMONSTRATED**, run 183 `server.log`, `N5_LEASH_RESEARCH_INITIAL` and `N5_LEASH_AI_GUARD`). What the 0.5 s grace does inside Valve's brain was not traced for this page (**UNKNOWN**).\n\n## 4. Operating modes and how they are gated\n\nEvery switch is a `static readonly` field initialised from `Environment.GetEnvironmentVariable` when its class is first touched, almost always compared with `\"1\"`. Nothing re-reads them at run time. The full table is in [flags and modes](../reference/D38_04_flags-and-modes.md); the modes that matter for the architecture are these.\n\n| Mode | Main switches | Brain | Who decides | Who executes movement | Who decides and executes aim and fire | Brain use after the directive |\n|---|---|---|---|---|---|---|\n| Flags off | none | n/a | nobody; no bot is added | none | none | n/a |\n| Movement probe | console `probe_bots path\\|brain\\|both` | **UNKNOWN** here | fixed random goal | our `NavPathFollower` + `Bots.SetMoveInput`, or Valve's navigator invoked by our `brain.MoveTo` + `ApplyMovement` (`FirstBot.cs:284-336`) | none | n/a |\n| Lane fixture | `N5_LANE_AUTOSTART=1` | off | `LaningController` / `CombatController` | ours (AI off) | ours | none |\n| Leash, AI off | `N5_LEASHING_SLICE=1` | off | our persona utility | Valve's navigator, invoked by our code through `brain.MoveTo` + `brain.ApplyMovement`, with AI off (`LeashingNativeController.cs:577-593`) | decides and executes: ours (`CoupledMotor`, or `ValveAimMotor` with `N5_B_AIM=1`, gated by our per-shot perception proof) | none |\n| Leash, native aim (\"F17 research exception\") | `+ N5_LEASH_NATIVE_AIM=1`, `N5_LEASH_TEAM2/3_EXECUTOR` | on | our persona utility (goals, optional enemy); the brain decides the rest | per team: `ours` (our path follower, axes injected into the brain's command), `valve` (goal handed to Valve's navigator through `MoveTo`), `delegation` (goal handed to `MoveTo` through `GoalDelegationAdapter`) | decides: Valve's brain; executes: Valve's aim and fire code, invoked by the brain | **DRIFT** for owned bots when run after the directive |\n| Observe fixture | `N5_OBSERVE_FIXTURE=1` | on | Valve's brain; our replica runs as a shadow and is only logged | Valve's navigator, invoked by the brain | Valve's brain and its execution code | benchmark (permitted) |\n| Replica CONTROL (run 183) | `+ N5_REPLICA_CONTROL=1`, `N5_VALVE_REPLICA=1`, `N7_VALVE_PICK_LOS=1`, `N5_NATIVE_BRAIN_OBSERVE=1`, team 2 `delegation` | on (seating requires it) | replica of Valve's brain for team 2 (schedule, goal, enemy), which is our code; Valve's brain on Hold, Yield and re-selection, and for team 3 | Valve's navigator, invoked by our `MoveTo` with the replica goal on Move orders | decides: Valve's brain; executes: Valve's aim and fire code, invoked by the brain | **DRIFT** for team 2 |\n\n**SUPPORTED** (`FirstBot.cs:90-162,165-221`, `FirstBot.LeashingFixture.cs:45-109`, `FirstBot.ObserveFixture.cs:6-36`, `ReplicaControl.cs:12-20`, `LeashingNativeController.cs:138-139`).\n\nTwo gating facts surprise readers. First, the AI-off leash mode does not use our own path follower: its locomotion is Valve's navigator, invoked by our code through the Deadworks bindings with the brain off, and our code decides everything and executes view and attack buttons. This is the split the design goal asks for in movement; whether `MoveTo` with AI off re-engages any brain decision-making is **UNKNOWN** (see the questions at the end of this chapter). Our own follower (`Walk`, `LeashingNativeController.cs:634-683`) is reached only from the native-aim path with the `ours` executor (`LeashingNativeController.NativeAim.cs:194-197`). **SUPPORTED**. Second, the CONTROL launch guard refuses to seat team 2 unless native aim is on (`src/Utility/ValveReplica/ReplicaSeating.cs:9`, with the native-aim condition at `:12`: \"native AI stays ON; Delegation requires it\"; called from `ReplicaControl.cs:229-230`), so in every CONTROL run the brain is on and decides aim and fire. **SUPPORTED**. Every CONTROL run is post-directive, so this coupling makes every CONTROL run **DRIFT** for team 2.\n\n### Run 183's configuration\n\nRun 183's effective non-zero switches, from its `N5_CONFIG_RECEIPT` (**DEMONSTRATED**, run 183 `diagnostics.log` row 1) and its plan file (`_scratch/n5-run183/attempt-REF-6v6-2026.11.30-11.00.56/plan.json`):\n\n| Group | Switches set |\n|---|---|\n| Fixture | `N5_LEASHING_SLICE=1`, `N5_M1_SIX_V_SIX=1` (12 seats), `N5_PROBE_AUTOSTART=1`, `N5_LEASH_TEAM2_EXECUTOR=delegation`, `N5_LEASH_TEAM3_EXECUTOR=valve`, personas `leash-aggressive` / `leash-cautious`, `N5_RUN_SECONDS=3000` |\n| Native aim | `N5_LEASH_NATIVE_AIM=1` |\n| Replica | `N5_NATIVE_BRAIN_OBSERVE=1`, `N5_VALVE_REPLICA=1`, `N5_REPLICA_CONTROL=1`, `N7_VALVE_PICK_LOS=1`, `N5_REPLICA_GOAL_NAV_SNAP=1`, `N5_REPLICA_ARRIVAL_COMPLETES=1`, `N5_REPLICA_WORKING_LANE=1`, `N5_REPLICA_YIELD_ENDS=1`, `N5_REPLICA_ASSUMED20_ZIPLINE=1`, `N5_VALVE_REPLICA_NATIVE_FRONT_DROP=1`, `N5_VALVE_REPLICA_FRONT_DROP_UP_TRACE=1` |\n| Kill switches | `REPLICA_DISABLE_BUY=1`, `REPLICA_DISABLE_ABILITIES=1` |\n| Evidence only | `N5_EVIDENCE_PRIORITY`, `N5_ADMISSION_RECEIPT`, `N5_WALKER_DAMAGE_EVIDENCE`, `N5_ZIPLINE_OBSERVE`, `N5_ZIPLINE_METRICS`, `N5_NATIVE_OBSERVE_EXTRA`, `N5_NATIVE_LANE_MARKERS`, `N5_PERF_PROFILE`, `N5_RUN60_OBSERVATIONS`, `N5_OUTCOME_DEMO` (=1), file paths |\n\nThe plan sets 186 variables; 151 of them are `0`, including every persona feature flag (phase gate, roaming, camps, runes, ending content, tower trade, target choice, hold delivery, our own zipline, unstick, reload and aim).\n\n## 5. Where functionality comes from\n\nThe category **DELEGATED** in this table means \"executed by Valve's code\". It does not by itself say who decides. Each DELEGATED row therefore states whether our code invokes the Valve routine (the arrangement the design goal welcomes) or whether Valve's brain decides and invokes it (a violation, and **DRIFT** in post-directive control runs).\n\n| Function | Category | Where | Evidence |\n|---|---|---|---|\n| Hosting .NET in the server, plugin callbacks, entity wrappers, typed schema views, traces, nav queries, bot creation, ConVars, usercmd protobufs | DEADWORKS-PROVIDED | `DeadworksManaged.Api`, `DeadworksManaged.Game` | SUPPORTED (references in `FirstBot.csproj`) |\n| Bindings into Valve's brain: `MoveTo`, `Stop`, `SetEnemy`, `SetSchedule`, `ApplyMovement`, `Schedule`, `Enemy` | DEADWORKS-PROVIDED access to DELEGATED behaviour | used at `ValveAimResearchAdapter.cs:41,73`, `StopSeam.cs:16`, `Delegation.cs:60`, `LeashingNativeController.cs:585,591` | SUPPORTED |\n| Path finding, steering, traversal, stuck recovery in every mode with native aim, and locomotion in the AI-off leash mode | DELEGATED execution: Valve's navigator, invoked by our code via `MoveTo` / `ApplyMovement`. With native aim the brain is on, so the order passes through its schedule machinery and the brain may override it; in the AI-off leash mode the brain is off | Valve navigator via `MoveTo` / `ApplyMovement` | SUPPORTED |\n| Aim, firing, ability casting, item buying, ability level-up in native-aim and CONTROL modes | DELEGATED decision and execution: Valve's brain decides and invokes its own execution code (brain on; **DRIFT** in post-directive control runs) | Valve brain; our ports are off (`REPLICA_DISABLE_*`, flags `0`) | SUPPORTED; DEMONSTRATED that abilities fired (548 `N5_NATIVE_ABILITY_COUNTS` rows) |\n| Fixtures (seat planning, bot creation, lane assignment), AI guard, evidence journal, decision trace, config receipt | INFRASTRUCTURE / DIAGNOSTIC (ours) | `FirstBot.*`, `LeashAiGuard`, `EvidenceJournalWorker`, `Decision/Trace` | SUPPORTED |\n| Per-bot perception with observer range, FOV, LOS traces, field admission | INDEPENDENT | `PolicyPerception`, `TeamKnowledge`, `DeveloperPerception`, `Model/Perception.cs` | SUPPORTED |\n| Persona utility: candidate targets, threat fields, position scoring, three leash activities, phase content, and the 71 policy files of `Bot.Utility` | INDEPENDENT | `LeashingNativeController.*`, `Decision/*`, `src/Utility/*.cs`, `src/Perception/*` | SUPPORTED |\n| Our aim motors | INDEPENDENT (`CoupledMotor`) and REPLICATED from a written decode (`ValveAimMotor`) | `Decision/Motor/` | SUPPORTED; not used in run 183 |\n| Movement request cadence (legs, arrival, stall retry, reassert) on top of Valve's `MoveTo` | INDEPENDENT logic around DELEGATED execution (our code invokes Valve's navigator) | `Decision/Motor/GoalDelegationAdapter.cs` | SUPPORTED |\n| Schedule selection ladder, scheduler, director front, push-lane stand, retreat, zipline gate, enemy pick and retention | REPLICATED | `src/Utility/ValveReplica/*`, hosted by `NativeBrainObserver` and `ReplicaControl` | SUPPORTED; in-game behaviour is the subject of [chapter 5](D30_05_replica-side-by-side.md) and [chapter 7](D32_07_status-and-evidence.md) |\n| Replica aim model (`ValveAim`), gun and reload (`ValveGun`, `ValveReload`), shop and ability choosers (`ValveShop`, `ValveAbilityChooser`), enemy chooser (`ValveEnemyChooser`), steering and traversal (`ReplicaSteering`, `ReplicaTraversal`), zipline tasks (`ValveZiplineTasks`) | REPLICATED, **not wired** | `src/Utility/ValveReplica/` | SUPPORTED: no FirstBot file references these types; only tests do |\n| Raw native field reads (brain words, enemy memory, game rules) at decoded offsets, version-guarded to builds 6882 and 6883 | INDEPENDENT code over REPLICATED knowledge | `NativeFieldReader.cs`, `src/Utility/ValveReplica/ValveNativeFields.cs` | SUPPORTED; build guard DEMONSTRATED (run 183 `N5_VERSION_PROBE` `\"allowed\":[6882,6883]`) |\n\n## 6. LeashingNativeController\n\n![LeashingNativeController and collaborators](../diagrams/c-leash-controller.svg)\n\n### What it is\n\n`LeashingNativeController` is an `internal static partial class` (`LeashingNativeController.cs:22`). Its state is a set of static dictionaries: `Actors` (one `Actor` per owned bot, `:120`), `Controllers` (controller handle to team, lane and life), a `WorkScheduler` and a `DecisionTraceWriter` (`:129-130`). The nested `Actor` class (`:31-119`) holds about 150 fields: persona JSON, the `LeashScene` (what the activity sees), the `Belief` store, option arrays, the activity runner, the delegation adapter, aim motors, hot-stove state, hold, zipline, rune and many per-feature counters. Every partial file adds fields and static methods to the same class, so any feature can read and write any other feature's state. There is no interface between features. **SUPPORTED**.\n\n\"Leash\" is the team's word for the scope of this slice: keep a bot near its lane and behind its wave front, pressure structures when safe, and retreat to heal (`Decision/Activities/LeashingActivities.cs:143-147`, `LeashingScope`). A **persona** is an embedded JSON profile (`config/personas/leash-*.json`, two exist: aggressive and cautious) that sets standoff distance, target weights, health and danger profiles, hot-stove thresholds and motor parameters. Each team gets one persona (`Decision/Fixtures/LeashingFixture.cs:35-41`). A **seat** is one fixture slot: team, lane, ordinal (`LeashingSeat`, `Decision/Fixtures/LeashingFixture.cs:6-21`); with `N5_M1_SIX_V_SIX=1` there are two seats per lane per team, 12 in total. An **executor** is the movement mechanism chosen per team: `Ours`, `Valve` or `Delegation` (`LeashMovementExecutor`, same file `:4`). **SUPPORTED**.\n\n### Lifecycle\n\n1. `Register` (`LeashingNativeController.cs:131-155`) creates an `Actor` the first time `FirstBot.ComposeForFrame` passes an owned pawn with an intended lane (`FirstBot.cs:275`, just before `Apply`). It loads the persona resource, resolves the executor (with CONTROL, team 2's comes from `ReplicaSeating.Team2Executor`, `:138`), refuses `Delegation` without native aim (`:139`) and logs `N5_PERSONA_LOADED` and `N5_LEASH_REGISTER`. Run 183 registered six actors, all team 2 with executor `Delegation` (**DEMONSTRATED**, 6 `N5_PERSONA_LOADED` rows, 6 `N5_LEASH_REGISTER` lines). Team-3 seats were added natively and never registered (`FirstBot.LeashingFixture.cs:77-84`).\n2. `Pump` (`:169-186`) runs once per tick: marks each actor dirty every 0.2 s and lets `WorkScheduler.TryRun` hand out one actor per tick to `Plan`. In AI-off mode, if native AI is found on, all activities are yielded instead (`:172`).\n3. `Plan` (`:204-425`) is the decision step (section 8).\n4. `Apply` (`:494-632`) runs per bot per frame from `FirstBot.ComposeForFrame` and executes the current decision (section 9).\n5. `ApplyNativeInput` (`LeashingNativeController.NativeAim.cs:267-316`) runs inside the usercmd hook in native-aim mode.\n6. `Damage` (`:723-749`) receives modifier events; `Deleted` and `Reset` clean up; `Finish` (`:722`) writes summaries at shutdown.\n\n### Size and gating, by area\n\nThe 73 partial files group into nine areas. \"Run 183\" says whether the area's code did any work in run 183, judged from its switches and from rows in run 183 `diagnostics.log`.\n\n| Area | Partial files (suffix after `LeashingNativeController.`) | Example switches | Run 183 |\n|---|---|---|---|\n| Core loop and trace | `cs` (750 lines) | `N5_LEASHING_SLICE`, executors, `N5_LEASH_TRACE_FILE`, `N5_LANE_TOWER_EDGE`, `N5_PRESSURE_NEEDS_TARGET` | live |\n| Native-aim execution and executors | `NativeAim`, `Delegation`, `StopSeam`, `NullLegDelegation`, `ValveRouteGuard`, `OwnArrival`, `HoldDelivery`, `HoldMantleBlock`, `HoldProgress` | `N5_LEASH_NATIVE_AIM`, `N5_HOLD_DELIVERY`, `N5_OWN_ARRIVAL_INHIBIT`, `N5_OWN_NULL_LEG_DELEGATION`, `N5_VALVE_ROUTE_GUARD` | `NativeAim`, `Delegation`, `StopSeam` live (9,167 `N5_DELEGATION_RECEIPT`); rest off |\n| Own execution on the AI-off path, and emergencies | `BAim`, `OwnReload`, `OwnUnstick`, `OwnZipline`, `PlinthClimb`, `GuardianGoalGuard`, `CurseWave`, `TowerAggro` | `N5_B_AIM`, `N5_OWN_*`, `N5_PLINTH_CLIMB`, `N5_CURSE_WAVE_EMERGENCY`, `N5_TOWER_AGGRO_ESCAPE` | off (emergencies are also skipped under CONTROL, `:499-500`) |\n| Common utility and positioning | `CommonUtility`, `PositionValue`, `Structures`, `StructureReentry`, `HotStove`, `RetreatSafety`, `GuardianStand`, `SafeArea`, `Bearing`, `LaneEdge`, `LanePush`, `TankedTower`, `TowerWindow` | `N5_HOT_STOVE_DPS_RELEASE`, `N5_RETREAT_*`, `N5_ESCAPE_*`, `N5_GUARDIAN_RAISED_STAND`, `N5_TANKED_TOWER_NOT_DIVE` | `CommonUtility`, `PositionValue`, `Structures`, `HotStove`, `Bearing` live inside `Plan` (5,912 `N5_POSITION_VALUE`, 18,334 `N5_ADMITTED_BEARING`); hot-stove cancellation suppressed under CONTROL |\n| Selection adjustments | `AntiOscillation`, `KillPreference`, `SwitchCost`, `OpenSetHold`, `OneValue`, `OneValueEngagements`, `UtilityWinner`, `ChooserPriority` | `N5_ANTI_OSCILLATION`, `N5_KILL_PREFERENCE`, `N5_SWITCH_COST*`, `N5_OPEN_SET_HOLD`, `N5_ONE_VALUE_UNIT`, `N5_CHOOSER_PRIORITY` | only the `UtilityWinner` diagnostic (17,733 rows) |\n| Targeting and fights | `TargetChoice`, `KillConfirmChase`, `HeroFinisher`, `LaningPlay`, `SustainedFire`, `TowerTrade`, `TowerDamageLimit`, `TowerDamageRange` | `N5_TARGET_CHOICE`, `N5_CHASE_*`, `N5_FIGHT_*`, `N5_LANING_PLAY`, `N5_SUSTAINED_*`, `N5_TOWER_TRADE_FIX` | off |\n| Phase content (roam, camps, runes, souls, urn, mid boss, ending, base, zipline travel) | `PhaseGate`, `Roaming`, `Progression`, `Camps`, `CampNoHold`, `Runes`, `RunePlatform`, `RunePickupTelemetry`, `Souls`, `Urn`, `MidBoss`, `Ending`, `EndingFinish`, `EndingTuning`, `BaseAssault`, `BaseUnderAttack`, `ZiplineTravel` | `N5_PHASE_GATE` and 52 more | off (with `N5_PHASE_GATE=0` only the three legacy options are scored) |\n| Abilities and purchases | `AbilityPort`, `AbilityLevelUp`, `Purchases`, `Purchases.NativeHook` | `N5_ABILITY_PORT`, `N5_ABILITY_LEVELUP`, `N5_BUY*`, `REPLICA_DISABLE_*` | off |\n| Evidence only | `AbilityEvidence`, `AdmissionReceipt`, `WalkerDamageEvidence`, `ZiplineWitness`, `ZiplineMetrics` | `N5_EVIDENCE_PRIORITY`, `N5_ADMISSION_RECEIPT`, `N5_WALKER_DAMAGE_EVIDENCE`, `N5_ZIPLINE_OBSERVE`, `N5_ZIPLINE_METRICS` | live (548 `N5_NATIVE_ABILITY_COUNTS`, 578 `N5_WALKER_DAMAGE_COVERAGE`, 3,607 `N5_ZIPLINE_NATIVE`) |\n\nArea membership and switches are **SUPPORTED** (each file's `GetEnvironmentVariable` reads); run-183 activity is **DEMONSTRATED** where a row count is given and **SUPPORTED** (switch value `0`) otherwise.\n\nGating is entangled. Three examples: `HotStoveDpsReleaseEnabled` also requires `!ReplicaDisable.Abilities` (`LeashingNativeController.HotStove.cs:11`), so the abilities kill switch changes hot-stove behaviour; `TradeCaptureEnabled` is true when either `N5_TOWER_TRADE_FIX` or the hero-finisher flag is on (`TowerTrade.cs:17`); and the order of score adjustments before selection is itself load-bearing, as comments at `LeashingNativeController.cs:393-400` record (for example \"LAST score adjustment before Select (run 116: 0 lifts when applied before anti-oscillation)\"). The number of reachable flag combinations is not bounded by any test. **SUPPORTED**.\n\n## 7. How our code observes the game\n\n![Perception layer](../diagrams/c-perception.svg)\n\nThere are two separate observation paths, with different rules.\n\n**Our policy perception (fair-play model).** `PolicyPerception.Capture` (`PolicyPerception.cs:90`) is documented as \"the only native-entity -\u003e policy entry point\" (`:8`). For one owned bot and a candidate list it builds a `PolicyFrame` (`Model/Perception.cs:119`): self, plus each candidate as an `ObservedEntity` whose fields are kept only if admitted. Admission goes through `TeamKnowledge.Observe` / `ObserveAction` and their common `Check` (`TeamKnowledge.cs:109-146`): an observer range of 2,500 units (`:62`), a configurable field of view (`DeveloperPerception`, `N5_DEV_FOV`), a per-actor line-of-sight trace budget, and a maximum native age of 0.25 s. The line-of-sight test is an engine trace through Deadworks (`DeveloperPerception.ObserveFrom` to `NativePlanningSight.Observe`, `DeveloperPerception.cs:26-36`). `PolicyFields.Scope` strips non-admitted fields (`Model/PolicyFields.cs:12`). Candidates come from identity indexes (`NativeCandidateInventory.For`), filtered to own team, structures, or within 2,500 units (`LeashingNativeController.cs:209-210`). `Belief.Capture` copies the frame into `Estimate` values carrying source, age and spread, behind a lease that expires on the next rebuild (`Decision/Belief.cs:11-51`). Firing uses a fresh, separate proof each frame: `PolicyPerception.CaptureFiring` returns a `FiringLease` (`PolicyPerception.cs:173`, `Decision/Motor/CoupledMotor.cs:71`). **SUPPORTED**; this path ran in run 183 (29 `N5_PERCEPTION_CAPTURE_COST` lines in `server.log`, **DEMONSTRATED**).\n\n**The observer and replica inputs (not fair-play).** `NativeBrainObserver` reads Valve's brain directly: schedule name, task index and status, enemy, through the Deadworks schema views (`NativeBrainObserver.cs:759-765`), and many more fields by raw `Marshal.Read*` at offsets decoded from Valve's binary (`NativeFieldReader.cs`; `NativeBrainObserver.cs:55-56` is an example at `+0x2f1` and `+0xc40`). It builds unit lists of all live troopers and heroes on the map (`:539-551`), not limited to what the bot could see. The replica also uses its own line-of-sight probe (`NativePickLos`, `N7_VALVE_PICK_LOS`) and a ground-drop trace (`NativeFrontDrop`). Under CONTROL, `ReplicaControl.cs:8-9` states rule C4: \"nothing Valve's brain WROTE ... feeds an order\", and lists the brain reads that still do (`ValveBrainInputsStillRead`, `:119`). **SUPPORTED**.\n\n`WorldSnapshot`, `SoulObserver` and similar observers read the full server state for evidence only; they are documented as not policy inputs (`WorldSnapshot.cs:10`, `SoulObserver.cs:7`). That they are never read by policy code was not verified call by call (**UNKNOWN** beyond the comments).\n\n## 8. How our code decides\n\n### Persona utility (`Plan`)\n\n`Plan(actor, pawn)` (`LeashingNativeController.cs:204-425`) runs at most once per tick for one actor, about every 0.2 s per actor:\n\n1. `Own` refreshes self state, binds weapon range and damage from the weapon's VData once, and updates the hot-stove view (`:187-203`). \"Hot stove\" is a damage-rate trigger: if applied damage over a short window passes a fraction of max health, the bot treats its current spot as hot and prefers escape points (`Decision/Positioning/HotStove.cs`, thresholds validated at `:10`).\n2. Candidate gathering and sorting (`:207-233`), then `PolicyPerception.Capture` and `Belief.Capture` (`:234-235`).\n3. Lane facts: the grounded own-wave front along the lane, own and enemy guardian positions (`:236-242`). In Deadlock a Guardian is the first tower in a lane, a Walker the second, a Patron the base core; these are game structures, not code.\n4. Combatants and targets: each admitted hero, trooper or structure becomes a `Combatant` with prior DPS and range, and enemies in range become `LeashTarget`s (`:252-278`).\n5. Threat field at self (`Fields.At`, `:281`), lane reference point behind the front (`:283-314`), eight position proposals plus escape proposals (`:315-316`).\n6. `PreparePoints` snaps proposals to the navmesh with `Nav.GetNearestPoint` and scores structure danger (`:426-450`); `ChoosePoint` picks a lane point, a tower point and a retreat point with `PositionalScorer` (`:451-492`).\n7. Three options are scored, one per activity: LanePresence, PressureStructure, RetreatHeal (`:329-390`), each from position value, target opportunity, health and threat terms (`LeashActivityScoring.Score`).\n8. Flag-gated phase offers and score adjustments (`:392-400`), then `UtilitySelector.Select` (`:401`).\n9. The winner is committed: either a phase plan (`:405-409`) or one of the three activities through `ActivityRunner.Select` (`:422`); a decision trace and receipts are written (`:424`).\n\nThe activity itself is thin: `LanePresence`, `PressureStructure` and `RetreatHeal` all delegate to `LeashExecutionPort.Tick`, which turns the scene's chosen point and target into a `LeashCommand` (stand point, face point, target, move and fire requests) each frame (`Decision/Activities/LeashingActivities.cs:88-147`). **SUPPORTED**.\n\nAll of this is **INDEPENDENT** work. Its quality in game is outside this chapter; see [chapter 7](D32_07_status-and-evidence.md).\n\n### Replica of Valve's brain\n\n![Replica host and pure library](../diagrams/c-replica-host.svg)\n\nThe replica's decision runs inside `NativeBrainObserver.Observe`, not inside `LeashingNativeController`:\n\n1. Every frame, for every owned bot and every observe or reference seat, the observer reads Valve's state, captures the replica's input state (`CaptureC`), steps the replica's own enemy choice (`ReplicaControl.StepEnemy`, `ReplicaControl.cs:130-143`) and tallies control statistics (`Tally`, `:86-116`) (`NativeBrainObserver.cs:752-793`).\n2. `ReplicaControl.Due` asks the replica's own `ValveScheduler` whether the current schedule would end on this frame (`ReplicaControl.cs:155-164`). Valve's CAI reselects only when a schedule ends, by completion, failure or an interrupt; the replica copies that (`src/Utility/ValveReplica/ValveScheduler.cs:2-14`).\n3. On an emitted row or a due frame, `ValveHostedThink.Think` hosts the director facts (lane front, push-lane goal, defend-base dispatch, lane flags) through `ValveReplayHost` and evaluates the ladder through `ValveShadow` (`NativeBrainObserver.cs:865`, `ValveHostedThink.cs:26-45`).\n4. If due, `ReplicaControl.Select` ticks the scheduler, which reselects through `ValveScheduleLadder` (rules 01 to 18 as decoded; rule 06 is the director pre-pass), and maps the new schedule with `ValveControlPlan.Plan` to one order: **Move** with a goal (PUSH_LANE or RETREAT_WALK with a hosted goal), **Hold** (idle, wait, fail) or **Yield** (anything the replica does not host). Hold and Yield issue no move, so Valve's brain, which is on, decides for the bot until the next order (section 1, item 7). It stores the order and writes `N5_REPLICA_CONTROL_ORDER` (`ReplicaControl.cs:192-212`; `src/Utility/ValveReplica/ValveControlPlan.cs:19-37`).\n\nSeveral declared host assumptions shape these orders and are not Valve behaviour: Hold and Yield re-check after 2.0 s, a Move times out after 120 s, retreat home is a substitute point, and the re-evaluate flag is declared false (`ReplicaControl.cs:48-57`). **SUPPORTED**.\n\n## 9. How decisions become actions\n\n### Native-aim path, as in run 183\n\n`Apply` checks the two emergencies (skipped under CONTROL, `LeashingNativeController.cs:499-500`) and, with native aim on, calls `ApplyNativeAim` (`:501`). In order (`LeashingNativeController.NativeAim.cs:95-266`):\n\n1. Ability, level-up, rune-melee and mid-boss planners run and return early when their switches are off (`:97-98`).\n2. Utility and hot-stove cancellations are skipped under CONTROL (`:100`, `:109`).\n3. `SetNativeEnemy` (`:58-92`) picks the enemy to impose. Without CONTROL it is our focus (or a rune or soul orb). Under CONTROL on a Delegation actor it is the replica's enemy, or none (`:67-72`). With a choice, `ValveAimResearchAdapter.TickTarget` reads Valve's current enemy and calls `brain.SetEnemy` only when they differ (`ValveAimResearchAdapter.cs:19-60`, call at `:41`). With no choice, nothing is written and Valve's brain picks (\"native free\"). Run 183 wrote 10,221 `N5_NATIVE_TARGET_RECEIPT` rows (**DEMONSTRATED**).\n4. `ActivityRunner.Tick` produces the persona's `LeashCommand`; under CONTROL it is replaced by `ReplicaControl.Command` (Move: stand = replica goal, move requested; Hold or Yield: no stand, no move) or by `NoOrderCommand` before the first order of a life (`:116-118`; `ReplicaControl.cs:266-273`).\n5. Rune-platform, urn, hold and zipline-travel interceptions are checked (`:127-171`); all are off in run 183.\n6. For a Delegation actor, `ApplyDelegatedMovement` (`LeashingNativeController.Delegation.cs:17-106`) asks `GoalDelegationAdapter.Update` for an action. A `MoveTo` order goes through `ReplicaGoalSnap.Resolve` (navmesh snap of the goal when `N5_REPLICA_GOAL_NAV_SNAP=1`) and `ValveAimResearchAdapter.RequestValveMove`, which calls `brain.MoveTo(goal, run, tolerance)` (`:51-54`; `ValveAimResearchAdapter.cs:66-75`). A `Stop` order calls `brain.Stop()` through `CancelNativeOrder` (`:56-58`; `StopSeam.cs:16,46-48`). The adapter's `Arrived` and `NativeRefused` outcomes are fed back to the replica (`:38-39`). In run 183 the six actors issued between 328 and 804 `MoveTo` and between 48 and 106 Stop requests each, 31.7 to 77.7 `MoveTo` per minute (**DEMONSTRATED**, `N5_MOVE_REQUEST_SUMMARY` rows).\n7. For the `ours` and `valve` executors (not used in run 183), `:177-265` either runs our own path follower and injects axes into Valve's command, or hands the goal to `MoveTo` with debounce.\n\nIn the usercmd hook, `ApplyNativeInput` (`:267-316`) repeats `SetNativeEnemy` in the \"command\" phase (`:275`) and, for Delegation, only observes the command (`ValveAimResearchAdapter.ObserveCommand`, `:114-121`), writing nothing to it. The comment at `:315` states it: no view write, no `ApplyMovement`, no custom aim, no firing veto. **SUPPORTED**.\n\n### AI-off path (leash without native aim)\n\n![AI-off leash data flow](../diagrams/c-dataflow-leash-aioff.svg)\n\n`Apply` (`LeashingNativeController.cs:502-631`) takes a fresh firing proof for the focus, ticks the activity, optionally routes through our own zipline trip and hold delivery, computes view and fire readiness with `CoupledMotor` (or `ValveAimMotor` when `N5_B_AIM=1`), then asks Valve's navigator to move (`brain.MoveTo`, `:585`) and to fill locomotion axes (`brain.ApplyMovement`, `:591`). Here our code is the caller of Valve's execution code and native AI is off. It then overwrites view angles with ours (`:596`), adds optional climb and unstick inputs, and sets Attack only when the fresh intent, the firing proof and the motor's readiness agree (`:603-611`). `FirstBot` stores the result as a `ScalarCommandIntent` valid for two ticks (`FirstBot.cs:362-364`) and writes it into the bot's real usercmd in `OnProcessUsercmdsCore` (`FirstBot.cs:247-269`). **SUPPORTED**. No run of this mode was examined for this page.\n\n### Who controls each channel in run 183\n\nEach cell says who decides and who executes. **DRIFT** marks team-2 channels where Valve's brain decided for a bot our code controls (run 183 is post-directive). Team 3 is Valve's side and is not labelled drift.\n\n| Channel | Team 2 (seated on Delegation) | Team 3 (reference) | Evidence |\n|---|---|---|---|\n| Schedule selection | Decides: the replica (our code) on Move orders; Valve's brain otherwise. The brain's scheduler keeps running. A `MoveTo` puts the brain into a forced-go schedule (`SCHED_FORCED_GO`, seen in delegation receipts), which the brain can end by re-selecting; the adapter then re-sends the goal (`DelegationReason.ForcedGoEndedNativeReselect`, the team's \"reason 17\"). The replica runs its own parallel schedule. **DRIFT** (brain re-selection) | Valve's brain | SUPPORTED (`ReplicaControl.cs:6-7`; `Delegation.cs:33`; `GoalDelegationAdapter.cs:6`) |\n| Goal point | Decides: replica goal on Move; Valve's brain's own goal on Hold, Yield and before the first order (**DRIFT**) | Valve's brain | SUPPORTED; order mix DEMONSTRATED (section 1, item 7) |\n| Path finding and steering | Executes: Valve's navigator, invoked by our `MoveTo` on Move orders and by the brain otherwise | Valve's navigator, invoked by the brain | SUPPORTED |\n| Enemy | Decides: replica pick via `SetEnemy` when it differs, else Valve's brain (**DRIFT** where the brain picks) | Valve's brain | SUPPORTED |\n| View, aim, firing, reload | Decides: Valve's brain (**DRIFT**). Executes: Valve's aim and fire code, invoked by the brain | Valve's brain and its execution code | SUPPORTED (`NativeAim.cs:315`) |\n| Abilities, level-up, buying | Decides: Valve's brain, our ports off (**DRIFT**). Executes: Valve's cast and purchase code, invoked by the brain | Valve's brain and its execution code | SUPPORTED; ability events DEMONSTRATED |\n| Global brain ConVars | `stop_shooting_los_time` set to 0 by our guard | same (global) | DEMONSTRATED (section 3) |\n\n## 10. The complete per-frame trace\n\n![Call graph from the per-frame entry](../diagrams/c-callgraph-gameframe.svg)\n\nThe hops below follow one game frame in the run-183 configuration. Each is **SUPPORTED** by the cited line.\n\n| # | Hop | Location |\n|---|---|---|\n| 1 | Deadworks calls `OnGameFrame` on each plugin; `N5PluginBase` measures and forwards | `N5PluginBase.cs:25-30` |\n| 2 | `FirstBot.OnGameFrameCore`: recording control, run-length stop, AI guard every 5 s | `FirstBot.cs:370-403` |\n| 3 | Autostart adds the 12-seat fixture once (team 3 natively, team 2 owned) | `FirstBot.cs:405-411`; `FirstBot.LeashingFixture.cs:45-109` |\n| 4 | `PlanCommandIntents` | `FirstBot.cs:340` |\n| 5 | `ControllerHost.Pump` to `LeashingNativeController.Pump` to `Plan` for one actor | `FirstBot.cs:343`; `src/Host/LegacyControllerHost.cs:16`; `FirstBot.Composition.cs:15`; `LeashingNativeController.cs:169-186` |\n| 6 | Perception capture and belief inside `Plan` | `LeashingNativeController.cs:234-235`; `PolicyPerception.cs:90` |\n| 7 | Scoring, selection, activity commit | `LeashingNativeController.cs:281-424` |\n| 8 | `ReplicaControl.CheckSeating` (once per run writes `N5_REPLICA_CONTROL_SEATED`) | `FirstBot.cs:344`; `ReplicaControl.cs:234-254` |\n| 9 | For each owned, ready pawn: `ComposeForFrame` to `LeashingNativeController.Apply` | `FirstBot.cs:346-360,271-275`; `LeashingNativeController.cs:494` |\n| 10 | `ApplyNativeAim`: `SetNativeEnemy` to `brain.SetEnemy` when needed | `NativeAim.cs:116,58-92`; `ValveAimResearchAdapter.cs:41` |\n| 11 | Persona command replaced by the replica order | `NativeAim.cs:117-118`; `ReplicaControl.cs:266-273` |\n| 12 | `ApplyDelegatedMovement`: `GoalDelegationAdapter.Update`, then `brain.MoveTo` or `brain.Stop` | `NativeAim.cs:172-175`; `Delegation.cs:36-58`; `ValveAimResearchAdapter.cs:73`; `StopSeam.cs:16` |\n| 13 | A `ScalarCommandIntent` is stored per controller slot | `FirstBot.cs:362-364` |\n| 14 | `ControllerHost.EndFrame` flushes the decision trace | `FirstBot.cs:367`; `LeashingNativeController.cs:721` |\n| 15 | (separate plugin) `NativeBrainObserver.OnGameFrameCore` observes each bot; on a due frame the replica selects the next order | `NativeBrainObserver.cs:505-528,752-866`; `ReplicaControl.cs:192-212` |\n| 16 | (usercmd hook) `ApplyNativeInput`: `SetNativeEnemy` again; command observed, not changed | `FirstBot.cs:238-245`; `NativeAim.cs:267-316` |\n| 17 | (modifier events) damage feeds hot stove, structure memory and the parameter budget | `FirstBot.cs:504`; `LeashingNativeController.cs:723-749` |\n\n![Observer call graph](../diagrams/c-callgraph-observer.svg)\n\n![Other callbacks](../diagrams/c-callgraph-callbacks.svg)\n\n![Run-183 data flow](../diagrams/c-dataflow-control.svg)\n\nThe two halves of CONTROL meet only through `ReplicaControl`'s static `State` dictionary: the observer writes `Order` in step 15, and the controller reads it with `TryOrder` in steps 10 and 11. There is no queue, revision check or frame stamp on the order itself; the controller stamps the actor, tick and epoch when it builds the command (`ReplicaControl.cs:262-273`).\n\n## 11. Tests and what they reach\n\nNo test project references `FirstBot.csproj`, and no test loads `FirstBot.dll`, because it needs the Deadworks runtime. Tests reach FirstBot code in two ways: by linking individual `.cs` files that compile without Deadworks (for example `GoalDelegationAdapter.cs`, `ValveAimMotor.cs`, `HoldDeliveryState.cs`, the `Decision/**` and `Model/*` trees), and by reading FirstBot source files as text and asserting on their content. About 50 of the 166 files in `tests/TargetChoice.Tests` call `File.ReadAllText` or `ReadAllLines`, and `FirstBot.cs`, `FirstBot.LeashingFixture.cs`, `FirstBot.ObserveFixture.cs`, `NativeBrainObserver.cs` and `ValveReplicaFlag.cs` are among the paths read. A third route is a generated extract: a script copies exact production methods into `Subject.Generated.cs` and compiles them against stubs (`tests/Replay`, `tests/ExecutorIndependence`, `tests/PerceptionParity`, `tests/CombinedHoldArrival`). Source-text tests confirm that a line exists, not that it runs, and they go stale silently: `tests/Step2.Tests` asserts that `LeashingNativeController.cs` contains `RefreshStructureHazards(a,frame,pawn,CaptureMovementRoute(a));`, but at 3f7f431 line 250 reads `RefreshStructureHazards(a,frame,pawn);`, so that test cannot pass as written. The pure libraries (`Bot.Utility`, `Bot.Perception`) are referenced as projects and tested as code. **SUPPORTED** (csproj `Include` items and test sources). The team reports 1,865 passing test cases on 3f7f431 (**ASSUMED** here: the count is from team mail; no test was run for this page). The [class inventory](../reference/D37_03_class-inventory.md) lists every test project.\n\n## 12. Where team documents and the source disagree\n\n| Team statement | Source at 3f7f431 | Label |\n|---|---|---|\n| Feature matrix, section 2: movement executes through `GoalDelegationAdapter.cs` and `LeashingNativeController.Delegation.cs`, \"our homebrew pathing\". Row 4.2: \"our homebrew nav / pathing stands in ... no Valve code runs on team 2\". | The Delegation executor hands goals to Valve's `brain.MoveTo`; Valve's navigator finds paths and steers. `ReplicaControl.cs:6-7`: \"Valve's own brain keeps running underneath and still owns path finding, steering, view, aim and fire.\" The movement-delegation reference says the same: \"Valve's movement executor driven by our utility's goals, not a reimplementation\" (`docs/2026.11.26-04.44_reference_movement-goal-delegation.md`). Run 183 logged `\"nativeAi\":\"ON for everyone\"`. The contradiction is a misdescription of the execution route. Under the design goal, Valve's navigator executing our goals is acceptable. The real defect is that the brain is running underneath: it decides view, aim, fire, abilities and buying, and re-selects its own schedules over our orders (**DRIFT**, post-directive). | Matrix claim contradicted: SUPPORTED and DEMONSTRATED |\n| Feature matrix, section 2: aim goes through `ValveAimMotor.cs`, `BAim.cs`, `NativeAim.cs`. | `ValveAimMotor` runs only on the AI-off path with `N5_B_AIM=1`. `NativeAim.cs` does not aim; it sets the enemy and observes the command (`:315`), so in native-aim modes the brain decides aim and fire. The replica's own aim model `ValveAim` is not called by FirstBot at all. | SUPPORTED |\n| Modular plan (2026.11.26-17.39): Perception, Reactive Utility, Movement and Aim modules behind contracts, with Valve and homebrew backends and a Deadworks engine project. | Only `Bot.Contracts`, `Bot.Perception`, `Bot.Utility` and a four-call `Bot.Host` exist. No Movement, Aim, backend or engine project exists. The 27 module interfaces have no implementations. The live control flow is the static controller. | SUPPORTED |\n| Modular plan, code-read table: net-value positioning is enabled only for Delegation. | Now enabled for every executor whenever own pose is known (`LeashingNativeController.PositionValue.cs:10`). The plan's table is stale. | SUPPORTED |\n| Run reports describe team 3 as Valve's untouched reference. | Team 3's bots are unowned and receive no commands, but our guard changes the global `citadel_bot_brain_stop_shooting_los_time` from 0.5 to 0 for the whole server in native-aim runs. | SUPPORTED and DEMONSTRATED (run 183) |\n| Code-path guide v2 (written at 53595ef) cites line numbers such as `ReplicaControl.cs:194`, `:197`, `NativeBrainObserver.cs:789`. | Many have moved at 3f7f431 (for example `SeatingRefusal` is now `ReplicaControl.cs:229`, `CheckSeating` `:234`); the described logic is still present. | SUPPORTED |\n\n## 13. Open questions\n\n1. Deadworks' per-frame dispatch order between `FirstBot` and `NativeBrainObserver`, and therefore the latency from a replica selection to its first `MoveTo`. **UNKNOWN**.\n2. What `brain.MoveTo` does to Valve's schedule (the team's own note says the native behind it is not decoded; 2026.11.30-07.23 guide, \"Not yet proven\"). **UNKNOWN**.\n3. Whether any diagnostic observer's full-state data reaches policy code. Comments say no; not verified call by call. **UNKNOWN**.\n4. The effect on Valve's bots of the global LOS-grace ConVar change. **UNKNOWN**.\n5. Whether the run-183 binary was built with `N5_NATIVE_PURCHASE_PATCH`. **UNKNOWN** (not material with buying disabled).\n6. Which test projects the team runs before a launch. The reported 1,865 cases cannot include a passing `Step2.Tests` (see section 11). **UNKNOWN**.\n\n## Questions for the brain-off chapter\n\n1. With native AI off, does `brain.MoveTo` followed by `brain.ApplyMovement` (the AI-off leash path, `LeashingNativeController.cs:585, 591`) run any brain decision-making, such as the forced-go schedule's interrupts or a re-selection? **UNKNOWN**; no run of this mode was examined for this page.\n2. Can Delegation's request cadence (`GoalDelegationAdapter`: legs, arrival, stall retry, reassert) run on the AI-off path, given that `Register` refuses `Delegation` without native aim (`LeashingNativeController.cs:139`)? The refusal is **SUPPORTED**; whether it reflects a technical need or a policy choice is **UNKNOWN**.\n3. Under CONTROL, what would Hold and Yield do with the brain off? Today they hand the bot to the brain; a brain-off equivalent for \"idle\", \"wait\" and unhosted schedules is **UNKNOWN**.\n4. The replica's aim, gun, reload, ability and shop models (`ValveAim`, `ValveGun`, `ValveReload`, `ValveAbilityChooser`, `ValveShop`) are not wired. Which Valve or Deadworks execution route would carry their decisions with the brain off? **UNKNOWN** in this chapter.\n5. With `REPLICA_DISABLE_BUY` and `REPLICA_DISABLE_ABILITIES` off and the brain off, do our ability and purchase ports execute through `OnAbilityAttempt` force and `buyitem` alone? **UNKNOWN**."</script>
+</body></html>

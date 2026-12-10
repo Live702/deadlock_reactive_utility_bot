@@ -1,0 +1,12 @@
+2026-11-26 00:42:16 INFO  SeedGraphBodies.java> SEEDED 0x84f6a0 BrainNPCThinkVirtual370 body=[[18084f6a0, 18084f6ba]] signature=undefined FUN_18084f6a0(void)  
+2026-11-26 00:42:16 INFO  SeedGraphBodies.java> SEEDED 0x6148f0 ThinkScheduleSuppressionPredicate body=[[1806148f0, 1806148f2]] signature=undefined FUN_1806148f0(void)  
+2026-11-26 00:42:16 INFO  SeedGraphBodies.java> SEEDED 0x836df0 PostGatherVirtual407 body=[[180836df0, 1808372dc]] signature=undefined FUN_180836df0(void)  
+2026-11-26 00:42:16 INFO  SeedGraphBodies.java> SEEDED 0x8040f0 TaskCallbackMap body=[[1808040f0, 18080415b]] signature=undefined FUN_1808040f0(void)  
+2026-11-26 00:42:16 INFO  SeedGraphBodies.java> SEEDED 0x60a330 TaskNameCallbackDispatcher body=[[18060a330, 18060a444]] signature=undefined FUN_18060a330(void)  
+2026-11-26 00:42:17 INFO  SeedGraphBodies.java> SEEDED 0x7febc0 PathEnemyGoalBuilder body=[[1807febc0, 1807ff42d]] signature=undefined FUN_1807febc0(void)  
+2026-11-26 00:42:17 INFO  ExportGraph.java> GRAPH EXPORT 0x84f6a0 BrainNPCThinkVirtual370 completed=true  
+2026-11-26 00:42:17 INFO  ExportGraph.java> GRAPH EXPORT 0x6148f0 ThinkScheduleSuppressionPredicate completed=true  
+2026-11-26 00:42:18 INFO  ExportGraph.java> GRAPH EXPORT 0x836df0 PostGatherVirtual407 completed=true  
+2026-11-26 00:42:18 INFO  ExportGraph.java> GRAPH EXPORT 0x8040f0 TaskCallbackMap completed=true  
+2026-11-26 00:42:18 INFO  ExportGraph.java> GRAPH EXPORT 0x60a330 TaskNameCallbackDispatcher completed=true  
+2026-11-26 00:42:18 INFO  ExportGraph.java> GRAPH EXPORT 0x7febc0 PathEnemyGoalBuilder completed=true  

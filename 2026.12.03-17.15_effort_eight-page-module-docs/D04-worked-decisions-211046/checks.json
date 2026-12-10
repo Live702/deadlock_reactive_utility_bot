@@ -1,0 +1,11 @@
+{
+  "arithmetic": "passed",
+  "score_orderings": "passed",
+  "local_links": "passed",
+  "browser": "passed",
+  "fight_scores": [
+    -0.4023797101449258,
+    25.319664199454614,
+    77.75956106040852
+  ]
+}

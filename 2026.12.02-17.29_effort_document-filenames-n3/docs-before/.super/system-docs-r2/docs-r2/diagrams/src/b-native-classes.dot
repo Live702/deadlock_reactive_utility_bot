@@ -1,0 +1,102 @@
+// UML-style class diagram of Valve's native bot objects, as reconstructed by the team.
+// Builds: RTTI and vtables from 6868 (tier2 RTTI json); offsets 6882 = 6883 unless stated.
+// Edge styles: solid = read in an artifact; dashed = UNKNOWN or inferred link.
+digraph native_classes {
+  graph [rankdir=BT, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.5,
+         label="Valve native bot: classes and object links (S = SUPPORTED static read; U = UNKNOWN). Offsets 6882/6883; RTTI 6868.", labelloc=t];
+  node  [shape=plaintext, fontname="Helvetica", fontsize=9];
+  edge  [fontname="Helvetica", fontsize=8];
+
+  CEntityInstance [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#f2f2f2"><tr><td><b>CEntityInstance</b></td></tr><tr><td>engine entity base</td></tr></table>>];
+  CBaseCombatCharacter [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#f2f2f2"><tr><td><b>CBaseCombatCharacter</b></td></tr><tr><td align="left">(via CBaseEntity, CBaseModelEntity,<br/>CBaseAnimGraph; RTTI chain, S)</td></tr></table>>];
+  CAI_BaseNPC [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#e8f0fa"><tr><td><b>CAI_BaseNPC</b> (Source CAI framework)</td></tr>
+    <tr><td align="left">vtable 0x2b02548, 501 slots (6868, S)</td></tr>
+    <tr><td align="left">+0xc50 m_pSenses; +0xd40 m_pEnemyServices</td></tr>
+    <tr><td align="left">+0xc58 m_Conditions; +0xca0 m_NonGatherConditions</td></tr>
+    <tr><td align="left">+0xcc4 m_CustomInterruptConditions</td></tr>
+    <tr><td align="left">+0xe08 m_Scheduler (state +0x48, task +0, status +4)</td></tr>
+    <tr><td align="left">PerformNPCThink, MaintainSchedule,<br/>GetNewSchedule, task dispatcher</td></tr></table>>];
+  CAI_CitadelNPC [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#e8f0fa"><tr><td><b>CAI_CitadelNPC</b></td></tr>
+    <tr><td align="left">vtable 0x2c22be8, 550 slots (6868, S)</td></tr>
+    <tr><td align="left">Citadel GatherConditions, ChooseEnemy</td></tr></table>>];
+  Brain [label=<<table border="2" cellborder="0" cellspacing="0" bgcolor="#fff4d6"><tr><td><b>CCitadelPlayerBotNPCBrain</b> (entity npc_player_bot_brain)</td></tr>
+    <tr><td align="left">vtable 0x2b52970, 553 slots (6868); 0x2b79ae0, 554 (6882) S</td></tr>
+    <tr><td align="left">+0x320 VData ptr; +0x1564 re-pick deadline</td></tr>
+    <tr><td align="left">+0x1710 pick LOS range; +0x1714 goal (target slot)</td></tr>
+    <tr><td align="left">+0x1724/+0x1728 move axes; +0x1730 held, +0x1738 pressed</td></tr>
+    <tr><td align="left">+0x176c aim target; +0x17a8..+0x17b0 view angles</td></tr>
+    <tr><td align="left">+0x1868 pawn; +0x1870 bot object</td></tr>
+    <tr><td align="left">+0x1880 last ability time; +0x1890 pending ability</td></tr>
+    <tr><td align="left">+0x1898 reevaluate flag; +0xed0 navigator</td></tr>
+    <tr><td align="left">SelectSchedule (vt +0xc48) 0x864390</td></tr>
+    <tr><td align="left">GatherConditions updater (vt +0xc00) 0x8256c0</td></tr>
+    <tr><td align="left">UpdateInputCommands 0x848440 (not virtual)</td></tr>
+    <tr><td align="left">Priority wrapper (vt +0x1058, slot 523) 0x828c90</td></tr></table>>];
+  VData [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#fff4d6"><tr><td><b>CCitadelPlayerBotNPCBrainVData</b></td></tr>
+    <tr><td align="left">npc_units: npc_player_bot_brain</td></tr>
+    <tr><td align="left">TurnRate 15; NavGoalTolerance 32; MaxPathDistance 1300</td></tr>
+    <tr><td align="left">MinLanePathDistance 250; sight ranges 1600 (+0x324/+0x328)</td></tr></table>>];
+  Senses [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#e8f0fa"><tr><td><b>CAI_CitadelSenses</b></td></tr>
+    <tr><td align="left">vtable 0x2c240e0 (6868, S)</td></tr>
+    <tr><td align="left">PerformSensing 0xd5eb70 (6882)</td></tr>
+    <tr><td align="left">+0x100 seen count; +0x108 handles; +0x118 last look</td></tr></table>>];
+  EnemySvc [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#e8f0fa"><tr><td><b>CAI_CitadelEnemyServices</b></td></tr>
+    <tr><td align="left">+0x50 count; +0x58 entries (0x18 each); +0x60 capacity</td></tr>
+    <tr><td align="left">+0x78 choice dirty; +0x7c seen grace 1.75 s</td></tr>
+    <tr><td align="left">no RTTI address recorded (U)</td></tr></table>>];
+  Navigator [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#eeeeee"><tr><td><b>navigator at brain +0xed0</b></td></tr>
+    <tr><td align="left">made by brain vfunc +0xb78 = 0xd4b200 (6883)</td></tr>
+    <tr><td align="left">size 0x9c0; request object at +0x4b8</td></tr>
+    <tr><td align="left">arrival test NOT located (U)</td></tr></table>>];
+  NavClass [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#eeeeee"><tr><td><b>CAI_CitadelPlayerBotNavigator</b></td></tr>
+    <tr><td align="left">vtable 0x2b52740, 23 entries (6868 RTTI, S)</td></tr>
+    <tr><td align="left">methods not identified (U)</td></tr></table>>];
+  Motor [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#eeeeee"><tr><td><b>CAI_CitadelPlayerBotMotor</b></td></tr>
+    <tr><td align="left">vtable 0x2b52878, 30 slots (6868, S)</td></tr>
+    <tr><td align="left">slot 28 0x8218b0 movement-plan dispatch</td></tr></table>>];
+  Bot [label=<<table border="2" cellborder="0" cellspacing="0" bgcolor="#fff4d6"><tr><td><b>CCitadelPlayerBot</b> (no schema fields)</td></tr>
+    <tr><td align="left">vtable 0x2b52650 (6868, S)</td></tr>
+    <tr><td align="left">+0x18 pawn; +0x4b90 brain; +0x4b98 difficulty</td></tr>
+    <tr><td align="left">+0x4988 last lane change; +0x4990 working lane</td></tr>
+    <tr><td align="left">+0x4994 assigned lane; +0x4998 lane objective</td></tr>
+    <tr><td align="left">+0x4a98 recent damage; +0x4aa0/+0x4aa1 unseen</td></tr>
+    <tr><td align="left">+0x4af8 orb target; +0x4ba0/+0x4ba4 takeover</td></tr>
+    <tr><td align="left">bot tick 0x856d10 (PhysicsSimulate per Deadworks)</td></tr></table>>];
+  Diff [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#fff4d6"><tr><td><b>CBotDifficultyDefinition</b></td></tr>
+    <tr><td align="left">bot_difficulty.vdata; ctor 0x73c1c0; serializer 0x751ef0</td></tr>
+    <tr><td align="left">+0x14 hero mult; +0x18 human mult; +0x1c last-hit thr</td></tr>
+    <tr><td align="left">+0x24 hero dist mult; +0x28 engage_distance</td></tr>
+    <tr><td align="left">+0x48 miss chance; +0x4c inaccuracy</td></tr></table>>];
+  Pawn [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#f2f2f2"><tr><td><b>CCitadelPlayerPawn</b></td></tr>
+    <tr><td align="left">+0x1f00 m_pBot (schema)</td></tr>
+    <tr><td align="left">+0x1370 spawned hero id (shop gate)</td></tr>
+    <tr><td align="left">vtable +0xb70 = 0x858330 calls bot tick</td></tr></table>>];
+  Rules [label=<<table border="1" cellborder="0" cellspacing="0" bgcolor="#f2f2f2"><tr><td><b>CCitadelGameRules</b></td></tr>
+    <tr><td align="left">+0xfc m_eGameState; +0x470 IsBotMatch byte</td></tr>
+    <tr><td align="left">+0x100/+0x104 m_hTowerAmber/Sapphire</td></tr>
+    <tr><td align="left">Think (vt +0x190) 0xa6cca0 (6883)</td></tr></table>>];
+  Director [label=<<table border="2" cellborder="0" cellspacing="0" bgcolor="#fff4d6"><tr><td><b>Bot Director</b> (global, not an entity)</td></tr>
+    <tr><td align="left">.data 0x183c9a590; Think 0x86cba0</td></tr>
+    <tr><td align="left">lane fronts, flag F, lane objectives,</td></tr>
+    <tr><td align="left">idol assignment, zipline values</td></tr>
+    <tr><td align="left">runs only when IsBotMatch is set</td></tr></table>>];
+
+  CBaseCombatCharacter -> CEntityInstance [arrowhead=empty];
+  CAI_BaseNPC -> CBaseCombatCharacter [arrowhead=empty];
+  CAI_CitadelNPC -> CAI_BaseNPC [arrowhead=empty];
+  Brain -> CAI_CitadelNPC [arrowhead=empty, label="inherits (RTTI, S)"];
+
+  Pawn -> Bot [arrowhead=vee, label="m_pBot +0x1f00"];
+  Bot -> Brain [arrowhead=vee, label="+0x4b90"];
+  Brain -> Bot [arrowhead=vee, label="+0x1870", constraint=false];
+  Brain -> Pawn [arrowhead=vee, label="+0x1868", constraint=false];
+  Bot -> Diff [arrowhead=vee, label="+0x4b98"];
+  Brain -> VData [arrowhead=vee, label="+0x320"];
+  Brain -> Senses [arrowhead=diamond, label="+0xc50"];
+  Brain -> EnemySvc [arrowhead=diamond, label="+0xd40"];
+  Brain -> Navigator [arrowhead=diamond, label="+0xed0"];
+  Navigator -> NavClass [style=dashed, arrowhead=empty, label="UNKNOWN: same class?"];
+  Brain -> Motor [style=dashed, arrowhead=diamond, label="UNKNOWN: owning offset"];
+  Rules -> Director [arrowhead=vee, label="Think drives (S)"];
+  Director -> Bot [style=dashed, arrowhead=vee, label="lane manager writes\n+0x4990/+0x4998 (S)"];
+}

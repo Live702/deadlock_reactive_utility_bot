@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D10_2026-12-01-18-24_helper_run-ledger.md</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/_viewer/assets/viewer.css">
+<script defer="" src="/_viewer/assets/marked-12.0.2.min.js"></script>
+<script defer="" src="/_viewer/assets/viewer.js"></script>
+</head><body data-document-number="10"><nav><a href="/" data-document-number="00">D00_bot docs</a> / <a href="/D10_2026-12-01-18-24_helper_run-ledger.md" data-document-number="10">D10_2026-12-01-18-24_helper_run-ledger.md</a></nav><main id="m"><div id="g" aria-hidden="true"><span style="top: 56.2344px; height: 46.5px;">17</span><span style="top: 122.828px; height: 23.25px;">19</span><span style="top: 278px; height: 23.25px;">21</span><span style="top: 362.75px; height: 23.25px;">24</span><span style="top: 660.422px; height: 34.875px;">26</span><span style="top: 713.969px; height: 23.25px;">28</span><span style="top: 895.391px; height: 34.875px;">30</span><span style="top: 983.812px; height: 23.25px;">32</span><span style="top: 1052.48px; height: 23.25px;">34</span><span style="top: 1109.98px; height: 23.25px;">36</span><span style="top: 1237.23px; height: 23.25px;">37</span><span style="top: 1317.98px; height: 23.25px;">38</span><span style="top: 1398.73px; height: 23.25px;">39</span><span style="top: 1479.48px; height: 23.25px;">40</span><span style="top: 1560.23px; height: 23.25px;">41</span><span style="top: 1617.73px; height: 23.25px;">42</span><span style="top: 1744.98px; height: 23.25px;">43</span><span style="top: 1881.73px; height: 23.25px;">45</span><span style="top: 1923.66px; height: 34.875px;">47</span><span style="top: 2012.08px; height: 23.25px;">49</span><span style="top: 2080.75px; height: 23.25px;">51</span><span style="top: 2138.25px; height: 23.25px;">53</span><span style="top: 2219px; height: 23.25px;">54</span><span style="top: 2299.75px; height: 23.25px;">55</span><span style="top: 2380.5px; height: 23.25px;">56</span><span style="top: 2461.25px; height: 23.25px;">57</span><span style="top: 2495.5px; height: 23.25px;">58</span><span style="top: 2576.25px; height: 23.25px;">59</span><span style="top: 2633.75px; height: 23.25px;">60</span><span style="top: 2691.92px; height: 23.25px;">61</span><span style="top: 2750.09px; height: 23.25px;">62</span><span style="top: 2808.27px; height: 23.25px;">63</span><span style="top: 2912.27px; height: 23.25px;">64</span><span style="top: 2946.52px; height: 23.25px;">65</span><span style="top: 3027.94px; height: 23.25px;">66</span><span style="top: 3155.19px; height: 23.25px;">67</span><span style="top: 3259.19px; height: 23.25px;">68</span><span style="top: 3422.86px; height: 34.875px;">70</span><span style="top: 3482.91px; height: 23.25px;">72</span><span style="top: 3517.16px; height: 23.25px;">74</span><span style="top: 3830.41px; height: 23.25px;">75</span><span style="top: 4004.16px; height: 23.25px;">76</span><span style="top: 4177.91px; height: 23.25px;">77</span><span style="top: 4295.08px; height: 34.875px;">79</span><span style="top: 4348.62px; height: 23.25px;">81</span><span style="top: 4410.12px; height: 23.25px;">83</span><span style="top: 4457.3px; height: 23.25px;">84</span><span style="top: 4504.47px; height: 23.25px;">85</span><span style="top: 4551.64px; height: 23.25px;">86</span><span style="top: 4637.06px; height: 23.25px;">88</span></div><details class="document-metadata" aria-hidden="true"><summary>Document metadata</summary><div aria-hidden="true"><p><strong>Interface:</strong> 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)<br><span></span><strong>Author:</strong> /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs<br><span></span><strong>Created:</strong> 2026.12.01-18.24<br><span></span><strong>Updated:</strong> 2026.12.02-18.52<br><span></span><strong>Purpose:</strong> Run ledger: each game run from the replica work (150 to 187), with its commit, flags, change, outcome and label, plus the parked candidate commits.<br><span></span><strong>Audience:</strong> The receiving developer.<br><span></span><strong>PII Exposure:</strong> 0<br><span></span><strong>Machine Exposure:</strong> 1 (Author root path, required by the header interface)</p>
+</div><div aria-hidden="true"><pre><code class="language-tags"><span>RM.doc.kind: helper</span>
+<span>RM.lifecycle.stage: draft</span>
+<span>RM.prov.author: n4 (Claude Sonnet 5.5, bound servitor) for n1; package reviewed by n2, as reported by n1</span>
+<span>RM.prov.grounding: run register detail (this package, .super), n9 and n7 scorers, n2 rulings, native-bridge run notes; figures not recomputed by n4 are SUPPORTED</span></code></pre>
+</div></details><div><h1 id="run-ledger" data-document-number="10">D10_Run ledger</h1>
+</div><div><p>This reference covers the later replica, delegated-control, native-adapter and reconstruction-observer runs on the isolated build 6883 server. Their modes differ and are identified by section; the replica-observer settings do not describe every run. The map was <code>dl_midtown</code>, with six bots per team where the run reached the configured match. Times are local, 2026-11-28 to 2026-11-30. The <a href=".super/D23_2026-12-01-18-24_helper_run-register-detail.md" data-document-number="23">D23_full run register</a> includes earlier milestone runs. For the high-level findings and recommended inspection points, use <a href=".super/reference/D147_runs-and-learnings.md" data-document-number="147">D147_Runs and learnings</a>.</p>
+</div><div><p><strong>Label per row.</strong> TESTED: the outcome or count was recomputed from the run's own logs by a scorer run on this team (n2, n7 or n9). SUPPORTED: taken from a team note or a commit subject and not recomputed. A run with no outcome in a column has none recorded.</p>
+</div><div><p><strong>Terms used in the tables.</strong> A replica predicts Valve's decisions; a shadow run lets Valve play while our code predicts. A schedule is the native bot's sequence of tasks. Rule A asks for the same choice from the same relevant inputs. VALID means a row qualified for that exact comparison; IDENTICAL means the qualifying choice matched. A commit identifies a source revision. Flags are configuration switches. Delegation means our code sends a goal to Valve's movement machinery. A front-drop check tries to project a lane-front position onto world geometry. Oscillation is repeated unnecessary switching between actions or positions. Jank refers to visibly erratic behavior such as jumping in place or repeatedly changing orders; the team's jank bars were numerical checks for particular symptoms. MoveTo is a movement order; Yield and Resume are log labels for handing control back and attempting to resume a move. Rate-based Resume checks below use counts per bot-minute; integer row totals are counts. Rows preserve lookup precision where the exact source value or comparison matters.</p>
+</div><div><h2 id="1-snapshot">1. Snapshot</h2>
+</div><div><p>USER's rule: the snapshot is the last completed run. Per the register, the last completed run overall is <strong>run 187</strong> (commit 6b57a8a, branch n1/move-reconstruct, 600 s, clean exit, movement copy observing pure-Valve bots, not our bot playing). The last completed <strong>control</strong> run, where our decision layer played team 2, is <strong>run 183 on commit 3f7f431</strong> (622.6 s, clean exit, scored, front-drop FAIL, no team score). The last control run with every jank bar scored and reviewed is <strong>run 182 on 40a1370</strong> (ended by the harness stop at 686 s, which overran its 540 s window). Runs 179, 180 and 181 were stopped and are not results. Section 4 says what each run after 182 was.</p>
+</div><div><h2 id="2-rule-a-scoring-runs-observe-and-shadow-valve-plays-both-teams-154-to-161">2. Rule A scoring runs (observe and shadow, Valve plays both teams), 154 to 161</h2>
+</div><div><p>Flags on all: <code>VALVE_REPLICA=1</code>, <code>NATIVE_BRAIN_OBSERVE=1</code>, <code>N5_VALVE_REPLICA_EXACT_INPUTS=1</code> (the replica is fed Valve's exact inputs).</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Run</th>
+<th>Commit and change</th>
+<th>Outcome</th>
+<th>Rule A result</th>
+<th>Label</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>154</td>
+<td>74bda43: rule 12 modifier inputs</td>
+<td>game 1,504 s, clean</td>
+<td>7,138 re-selections: VALID 0, IDENTICAL 0, FAIL 0; schedule mismatch 1,325 (18.6 %)</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>155</td>
+<td>74bda43, speed request 4x (1.66 achieved)</td>
+<td>game 1,327 s</td>
+<td>6,860 rows: VALID 0, all benefit-of-doubt-not-earned</td>
+<td>TESTED speed; SUPPORTED score</td>
+</tr>
+<tr>
+<td>156</td>
+<td>6bb4968: lane paths 1 and 3 marked not-earned</td>
+<td>game 1,965 s</td>
+<td>9,100 rows: VALID 0</td>
+<td>TESTED speed; SUPPORTED score</td>
+</tr>
+<tr>
+<td>157</td>
+<td>189398e: two more inputs read from Valve's data</td>
+<td>game 1,385 s</td>
+<td>7,162 rows: VALID 0; mismatch 1,266 (17.7 %)</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>158</td>
+<td>ad5abff</td>
+<td>stopped at 43 s (a row writer threw; fixed in bc9a64d)</td>
+<td>none</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>159</td>
+<td>189398e</td>
+<td>stopped, no game time</td>
+<td>none</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>160</td>
+<td>bc9a64d</td>
+<td>refused before launch (live build differed from isolated build; see build facts)</td>
+<td>none</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>161</td>
+<td>bc9a64d: record one more input; first run under the build-mismatch fallback</td>
+<td>stopped at game 884 s</td>
+<td>4,831 rows: VALID 0; mismatch 1,234 (25.5 %); 3,872 rows used circular enemy retention</td>
+<td>TESTED</td>
+</tr>
+</tbody></table>
+</div><div><p>Rows 149 and earlier were not scored for rule A (149: first run built for it, stopped at 62 s).</p>
+</div><div><h2 id="3-control-runs-control-team-2-on-our-decision-layer-through-delegation-team-3-valve-valve-aim-162-to-183">3. Control runs (CONTROL: team 2 on our decision layer through Delegation, team 3 Valve, Valve aim), 162 to 183</h2>
+</div><div><p>All 1x speed, <code>N5_REPLICA_CONTROL=1</code>, <code>LEASH_NATIVE_AIM=1</code>, <code>B_AIM=0</code>. "Steer" is the share of team-2 frames the replica's goal was steered, Valve overrode it inside our Move, or it was released.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Run</th>
+<th>Commit and change (flag)</th>
+<th>Outcome</th>
+<th>Notes</th>
+<th>Label</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>162 to 167</td>
+<td>12610ea, fb62e25, 8e030d8, 046933c, 53595ef</td>
+<td>25 to 557 s; plumbing runs</td>
+<td>order rows not applied until 168; 167 never started the fixture</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>168</td>
+<td>53595ef</td>
+<td>17 s</td>
+<td>first applied control: seated receipt, 24 applied order rows</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>169</td>
+<td>53595ef</td>
+<td>stopped before game clock</td>
+<td>network guard fired on an HTTPS endpoint</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>170</td>
+<td>53595ef</td>
+<td>567 s</td>
+<td>first full-length control; Valve overwrites our Move about 47 ms after each MoveTo</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>171</td>
+<td>none</td>
+<td>no files</td>
+<td>number unused or unlogged</td>
+<td>none</td>
+</tr>
+<tr>
+<td>172</td>
+<td>df10e53 (<code>GOAL_NAV_SNAP</code>)</td>
+<td>575 s</td>
+<td>steer 37 / 25 / 37 %; confounded by a seating change</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>173</td>
+<td>533ec7b (snap geometry)</td>
+<td>596 s</td>
+<td>arrive-stop and resume tug-of-war, 1,658 resumes</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>174</td>
+<td>d691c1e (<code>ARRIVE_RELEASE</code>)</td>
+<td>570 s</td>
+<td>hold gone; steer 37 / 30 / 34 %</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>175</td>
+<td>2bd3d3d (<code>ARRIVAL_COMPLETES</code>)</td>
+<td>590 s</td>
+<td>stuck Yield: 20 of 20 multi-task Yields last of their life</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>176</td>
+<td>70b0c94 (<code>WORKING_LANE</code>)</td>
+<td>563 s</td>
+<td>lane input equals Valve's on 2,276 of 2,276 rows</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>177</td>
+<td>b4e6ca2 (<code>YIELD_ENDS</code>)</td>
+<td>556 s</td>
+<td>stuck Yield fixed; new zipline retreat loop (2,816 applied Retreat Moves); steer 62 / 9 / 29 %</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>178</td>
+<td>none</td>
+<td>no files</td>
+<td></td>
+<td>none</td>
+</tr>
+<tr>
+<td>179</td>
+<td>77b287d (<code>NATIVE_FRONT_DROP</code> diagnostics)</td>
+<td>85 s, stopped by its own rule, not a result</td>
+<td>drop failures 96.7 % in the first live minute, 0.9 % after 61 s (26 s of data)</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>180</td>
+<td>40a1370 (<code>ASSUMED20_ZIPLINE</code>)</td>
+<td>255 s, stopped by a mis-specified stop rule, not a result</td>
+<td>zipline-interrupt retreat rows 186 (177, same window) to 0</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td>181</td>
+<td>40a1370</td>
+<td>1.3 s, network guard (from our own server process)</td>
+<td>cause unknown</td>
+<td>TESTED</td>
+</tr>
+<tr>
+<td><strong>182</strong></td>
+<td><strong>40a1370</strong></td>
+<td><strong>686 s; stop overran its 540 s window</strong></td>
+<td>zipline loop 12 rows (bar 20, PASS); Resume 2.15 (bar 1, FAIL); stuck-null snaps 29 (bar 5, FAIL); steer 50 / 17 / 32 %; hold 23 s; deaths team 2 8, team 3 32</td>
+<td>TESTED</td>
+</tr>
+</tbody></table>
+</div><div><h2 id="4-runs-183-to-187">4. Runs 183 to 187</h2>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Run</th>
+<th>Commit and change</th>
+<th>Outcome</th>
+<th>Label</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>183 (last completed control run)</td>
+<td>3f7f431: native front drop with up trace (<code>FRONT_DROP_UP_TRACE</code>)</td>
+<td>622.6 s, clean exit (runtimeExit 0 and gateExit 0). Front drop failed 6,408 of 35,454 (18.1 %) from 61 s (bar at most 10, FAIL) and 3,826 of 3,922 (97.6 %) in the first 60 s, recomputed by n2 (TESTED); stuck-null snaps 14 (FAIL); one actor held 261 s in a PushLane Move / failed-task loop; deaths 11 vs 35. No team score; demo not play-verified.</td>
+<td>TESTED (n2, n9, n7 scorers)</td>
+</tr>
+<tr>
+<td>184</td>
+<td>e6db99f, bridge on branch n1/native-bridge-3f7f431, AI switches disabled for all 12 seats; native brain update was not demonstrated stopped, and movement still used its forced-go scheduler</td>
+<td>600 s; Valve's aim routine ran 402,889 times with no fault and its yaw points at our target within 0.01 degrees (p90); server ran at half speed (0.50), cause inferred (console logging)</td>
+<td>SUPPORTED (team note, not recomputed here)</td>
+</tr>
+<tr>
+<td>185, 186</td>
+<td>e6db99f (185) and bb8d7f0 (186), pure-Valve benchmarks (186 records Valve's own aim output)</td>
+<td>600 s each; Valve's bots settle at the same aim height as the bridge (70.4 against 70.5 units); in motion Valve's median yaw error is 2.2 degrees with 15.9 % of samples settled</td>
+<td>SUPPORTED</td>
+</tr>
+<tr>
+<td>187 (last completed run overall)</td>
+<td>6b57a8a, branch n1/move-reconstruct; movement copy observing pure-Valve bots</td>
+<td>600 s; movement axes equal to Valve's on 427,636 of 428,152 commands (99.88 %); axes only, not full input parity</td>
+<td>SUPPORTED</td>
+</tr>
+</tbody></table>
+</div><div><h2 id="5-parked-candidates-built-never-accepted">5. Parked candidates (built, never accepted)</h2>
+</div><div><p>These were written as flag-gated candidates, default off, and were not accepted into any tested run. Do not assume they work.</p>
+</div><div><ol>
+<li><strong>37f2f35</strong>: front drop candidate A, the trace ignores the structure the front was built from (<code>FRONT_DROP_IGNORE_STRUCTURE</code>). INTERPRETED, not run.</li>
+<li><strong>6c35e24</strong>: front drop candidate B, start-in-solid counts as a hit at the start point (<code>FRONT_DROP_SOLID_IS_HIT</code>). Not run.</li>
+<li><strong>e2300ba</strong>: zipline condition align, raise ZiplineUsable only when usable and node and reachable (<code>ZIPLINE_CONDITION_ALIGN</code>). Ours, not run.</li>
+<li><strong>3bb9578</strong>: a new utility goal on a destination already travelled to sends no MoveTo (<code>SAME_GOAL_NO_RESEND</code>). It was planned as the next control run; the number 184 was then used by the native-bridge run, and this candidate was never run.</li>
+</ol>
+</div><div><p>Not accepted means no run exercised the flag and no one judged it. 3f7f431 was run (183) and failed its bar, so it is also not accepted.</p>
+</div></main><nav class="pn" aria-hidden="true"><a class="pv" href="/D09_2026-12-01-18-24_helper_handover-state.md" data-document-number="09">D09_← Handover state and unfinished capabilities</a><a class="ct" href="/D00_00_README.md" data-document-number="00">D00_Contents</a><a class="nx" href="/.super/reference/D11_2026-12-01-18-24_helper_build-facts-6883-live-moving.md" data-document-number="11">D11_Build facts and migration scope →</a></nav>
+<script id="markdown-source" type="application/json">"**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)\n**Author:** /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs\n**Created:** 2026.12.01-18.24\n**Updated:** 2026.12.02-18.52\n**Purpose:** Run ledger: each game run from the replica work (150 to 187), with its commit, flags, change, outcome and label, plus the parked candidate commits.\n**Audience:** The receiving developer.\n**PII Exposure:** 0\n**Machine Exposure:** 1 (Author root path, required by the header interface)\n\n```tags\nRM.doc.kind: helper\nRM.lifecycle.stage: draft\nRM.prov.author: n4 (Claude Sonnet 5.5, bound servitor) for n1; package reviewed by n2, as reported by n1\nRM.prov.grounding: run register detail (this package, .super), n9 and n7 scorers, n2 rulings, native-bridge run notes; figures not recomputed by n4 are SUPPORTED\n```\n\n# Run ledger\n\nThis reference covers the later replica, delegated-control, native-adapter and reconstruction-observer runs on the isolated build 6883 server. Their modes differ and are identified by section; the replica-observer settings do not describe every run. The map was `dl_midtown`, with six bots per team where the run reached the configured match. Times are local, 2026-11-28 to 2026-11-30. The [full run register](.super/D23_2026-12-01-18-24_helper_run-register-detail.md) includes earlier milestone runs. For the high-level findings and recommended inspection points, use [Runs and learnings](.super/reference/D147_runs-and-learnings.md).\n\n**Label per row.** TESTED: the outcome or count was recomputed from the run's own logs by a scorer run on this team (n2, n7 or n9). SUPPORTED: taken from a team note or a commit subject and not recomputed. A run with no outcome in a column has none recorded.\n\n\n**Terms used in the tables.** A replica predicts Valve's decisions; a shadow run lets Valve play while our code predicts. A schedule is the native bot's sequence of tasks. Rule A asks for the same choice from the same relevant inputs. VALID means a row qualified for that exact comparison; IDENTICAL means the qualifying choice matched. A commit identifies a source revision. Flags are configuration switches. Delegation means our code sends a goal to Valve's movement machinery. A front-drop check tries to project a lane-front position onto world geometry. Oscillation is repeated unnecessary switching between actions or positions. Jank refers to visibly erratic behavior such as jumping in place or repeatedly changing orders; the team's jank bars were numerical checks for particular symptoms. MoveTo is a movement order; Yield and Resume are log labels for handing control back and attempting to resume a move. Rate-based Resume checks below use counts per bot-minute; integer row totals are counts. Rows preserve lookup precision where the exact source value or comparison matters.\n\n## 1. Snapshot\n\nUSER's rule: the snapshot is the last completed run. Per the register, the last completed run overall is **run 187** (commit 6b57a8a, branch n1/move-reconstruct, 600 s, clean exit, movement copy observing pure-Valve bots, not our bot playing). The last completed **control** run, where our decision layer played team 2, is **run 183 on commit 3f7f431** (622.6 s, clean exit, scored, front-drop FAIL, no team score). The last control run with every jank bar scored and reviewed is **run 182 on 40a1370** (ended by the harness stop at 686 s, which overran its 540 s window). Runs 179, 180 and 181 were stopped and are not results. Section 4 says what each run after 182 was.\n\n## 2. Rule A scoring runs (observe and shadow, Valve plays both teams), 154 to 161\n\nFlags on all: `VALVE_REPLICA=1`, `NATIVE_BRAIN_OBSERVE=1`, `N5_VALVE_REPLICA_EXACT_INPUTS=1` (the replica is fed Valve's exact inputs).\n\n| Run | Commit and change | Outcome | Rule A result | Label |\n|---|---|---|---|---|\n| 154 | 74bda43: rule 12 modifier inputs | game 1,504 s, clean | 7,138 re-selections: VALID 0, IDENTICAL 0, FAIL 0; schedule mismatch 1,325 (18.6 %) | TESTED |\n| 155 | 74bda43, speed request 4x (1.66 achieved) | game 1,327 s | 6,860 rows: VALID 0, all benefit-of-doubt-not-earned | TESTED speed; SUPPORTED score |\n| 156 | 6bb4968: lane paths 1 and 3 marked not-earned | game 1,965 s | 9,100 rows: VALID 0 | TESTED speed; SUPPORTED score |\n| 157 | 189398e: two more inputs read from Valve's data | game 1,385 s | 7,162 rows: VALID 0; mismatch 1,266 (17.7 %) | TESTED |\n| 158 | ad5abff | stopped at 43 s (a row writer threw; fixed in bc9a64d) | none | TESTED |\n| 159 | 189398e | stopped, no game time | none | TESTED |\n| 160 | bc9a64d | refused before launch (live build differed from isolated build; see build facts) | none | TESTED |\n| 161 | bc9a64d: record one more input; first run under the build-mismatch fallback | stopped at game 884 s | 4,831 rows: VALID 0; mismatch 1,234 (25.5 %); 3,872 rows used circular enemy retention | TESTED |\n\nRows 149 and earlier were not scored for rule A (149: first run built for it, stopped at 62 s).\n\n## 3. Control runs (CONTROL: team 2 on our decision layer through Delegation, team 3 Valve, Valve aim), 162 to 183\n\nAll 1x speed, `N5_REPLICA_CONTROL=1`, `LEASH_NATIVE_AIM=1`, `B_AIM=0`. \"Steer\" is the share of team-2 frames the replica's goal was steered, Valve overrode it inside our Move, or it was released.\n\n| Run | Commit and change (flag) | Outcome | Notes | Label |\n|---|---|---|---|---|\n| 162 to 167 | 12610ea, fb62e25, 8e030d8, 046933c, 53595ef | 25 to 557 s; plumbing runs | order rows not applied until 168; 167 never started the fixture | TESTED |\n| 168 | 53595ef | 17 s | first applied control: seated receipt, 24 applied order rows | TESTED |\n| 169 | 53595ef | stopped before game clock | network guard fired on an HTTPS endpoint | TESTED |\n| 170 | 53595ef | 567 s | first full-length control; Valve overwrites our Move about 47 ms after each MoveTo | SUPPORTED |\n| 171 | none | no files | number unused or unlogged | none |\n| 172 | df10e53 (`GOAL_NAV_SNAP`) | 575 s | steer 37 / 25 / 37 %; confounded by a seating change | SUPPORTED |\n| 173 | 533ec7b (snap geometry) | 596 s | arrive-stop and resume tug-of-war, 1,658 resumes | SUPPORTED |\n| 174 | d691c1e (`ARRIVE_RELEASE`) | 570 s | hold gone; steer 37 / 30 / 34 % | SUPPORTED |\n| 175 | 2bd3d3d (`ARRIVAL_COMPLETES`) | 590 s | stuck Yield: 20 of 20 multi-task Yields last of their life | SUPPORTED |\n| 176 | 70b0c94 (`WORKING_LANE`) | 563 s | lane input equals Valve's on 2,276 of 2,276 rows | SUPPORTED |\n| 177 | b4e6ca2 (`YIELD_ENDS`) | 556 s | stuck Yield fixed; new zipline retreat loop (2,816 applied Retreat Moves); steer 62 / 9 / 29 % | TESTED |\n| 178 | none | no files | | none |\n| 179 | 77b287d (`NATIVE_FRONT_DROP` diagnostics) | 85 s, stopped by its own rule, not a result | drop failures 96.7 % in the first live minute, 0.9 % after 61 s (26 s of data) | TESTED |\n| 180 | 40a1370 (`ASSUMED20_ZIPLINE`) | 255 s, stopped by a mis-specified stop rule, not a result | zipline-interrupt retreat rows 186 (177, same window) to 0 | TESTED |\n| 181 | 40a1370 | 1.3 s, network guard (from our own server process) | cause unknown | TESTED |\n| **182** | **40a1370** | **686 s; stop overran its 540 s window** | zipline loop 12 rows (bar 20, PASS); Resume 2.15 (bar 1, FAIL); stuck-null snaps 29 (bar 5, FAIL); steer 50 / 17 / 32 %; hold 23 s; deaths team 2 8, team 3 32 | TESTED |\n\n## 4. Runs 183 to 187\n\n| Run | Commit and change | Outcome | Label |\n|---|---|---|---|\n| 183 (last completed control run) | 3f7f431: native front drop with up trace (`FRONT_DROP_UP_TRACE`) | 622.6 s, clean exit (runtimeExit 0 and gateExit 0). Front drop failed 6,408 of 35,454 (18.1 %) from 61 s (bar at most 10, FAIL) and 3,826 of 3,922 (97.6 %) in the first 60 s, recomputed by n2 (TESTED); stuck-null snaps 14 (FAIL); one actor held 261 s in a PushLane Move / failed-task loop; deaths 11 vs 35. No team score; demo not play-verified. | TESTED (n2, n9, n7 scorers) |\n| 184 | e6db99f, bridge on branch n1/native-bridge-3f7f431, AI switches disabled for all 12 seats; native brain update was not demonstrated stopped, and movement still used its forced-go scheduler | 600 s; Valve's aim routine ran 402,889 times with no fault and its yaw points at our target within 0.01 degrees (p90); server ran at half speed (0.50), cause inferred (console logging) | SUPPORTED (team note, not recomputed here) |\n| 185, 186 | e6db99f (185) and bb8d7f0 (186), pure-Valve benchmarks (186 records Valve's own aim output) | 600 s each; Valve's bots settle at the same aim height as the bridge (70.4 against 70.5 units); in motion Valve's median yaw error is 2.2 degrees with 15.9 % of samples settled | SUPPORTED |\n| 187 (last completed run overall) | 6b57a8a, branch n1/move-reconstruct; movement copy observing pure-Valve bots | 600 s; movement axes equal to Valve's on 427,636 of 428,152 commands (99.88 %); axes only, not full input parity | SUPPORTED |\n\n## 5. Parked candidates (built, never accepted)\n\nThese were written as flag-gated candidates, default off, and were not accepted into any tested run. Do not assume they work.\n\n1. **37f2f35**: front drop candidate A, the trace ignores the structure the front was built from (`FRONT_DROP_IGNORE_STRUCTURE`). INTERPRETED, not run.\n2. **6c35e24**: front drop candidate B, start-in-solid counts as a hit at the start point (`FRONT_DROP_SOLID_IS_HIT`). Not run.\n3. **e2300ba**: zipline condition align, raise ZiplineUsable only when usable and node and reachable (`ZIPLINE_CONDITION_ALIGN`). Ours, not run.\n4. **3bb9578**: a new utility goal on a destination already travelled to sends no MoveTo (`SAME_GOAL_NO_RESEND`). It was planned as the next control run; the number 184 was then used by the native-bridge run, and this candidate was never run.\n\nNot accepted means no run exercised the flag and no one judged it. 3f7f431 was run (183) and failed its bar, so it is also not accepted."</script>
+</body></html>

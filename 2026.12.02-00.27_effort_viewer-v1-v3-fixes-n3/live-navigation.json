@@ -1,0 +1,58 @@
+{
+  "checked_at": "2026-12-02T00:28:22.155383{tz}",
+  "url": "http://127.0.0.1:8021/",
+  "root_redirect": "302 to /00_README.md",
+  "story_pages": [
+    {
+      "label": "The goal: a reactive utility bot that follows the meta",
+      "target": "2026.12.02-00.25_helper_ch01-goal-and-reactive-utility.md",
+      "status": 200,
+      "navigation": "passed"
+    },
+    {
+      "label": "What the utility brain achieved before Valve code came in",
+      "target": "2026.12.02-00.25_helper_ch02-what-the-utility-brain-did.md",
+      "status": 200,
+      "navigation": "passed"
+    },
+    {
+      "label": "Our own pathing and movement, 3a: what we built, the attempts, and why they were set aside",
+      "target": "2026.12.02-00.25_helper_ch03a-homebrew-pathing-and-movement.md",
+      "status": 200,
+      "navigation": "passed"
+    },
+    {
+      "label": "Our own pathing and movement, 3b: the run-by-run history",
+      "target": "2026.12.02-00.25_helper_ch03b-homebrew-pathing-and-movement-run-history.md",
+      "status": 200,
+      "navigation": "passed"
+    },
+    {
+      "label": "Our own aim: how far it got and why it stalled",
+      "target": "2026.12.02-00.25_helper_ch05-homebrew-aim.md",
+      "status": 200,
+      "navigation": "passed"
+    },
+    {
+      "label": "Why Valve's code is used at all",
+      "target": "2026.12.02-00.25_helper_ch06-why-valve-code.md",
+      "status": 200,
+      "navigation": "passed"
+    },
+    {
+      "label": "The exposed layer: Deadworks and the native bridge",
+      "target": "2026.12.02-00.25_helper-stub_ch07-exposed-api-layer.md",
+      "status": 200,
+      "navigation": "passed"
+    },
+    {
+      "label": "What the decompilation work gave us",
+      "target": "2026.12.02-00.25_helper_ch08-what-the-decompilation-gave-us.md",
+      "status": 200,
+      "navigation": "passed"
+    }
+  ],
+  "occupied_port_error": "suggests 8022 when 8021 is occupied",
+  "mit_and_vendor_notices": "unchanged",
+  "docs_readme_final": false
+}

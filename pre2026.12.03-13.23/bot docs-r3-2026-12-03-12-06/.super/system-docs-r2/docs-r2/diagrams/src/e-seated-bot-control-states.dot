@@ -1,0 +1,32 @@
+// State diagram: control state of one seated (registered) team-2 bot, source 3f7f431.
+// States are host-side bookkeeping, not native states. Labels cite the deciding code.
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.4, ranksep=0.7, labelloc=t,
+         label="Control states of a seated bot (Delegation executor; AI-off and ours/valve executors shown as entry branches)"];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a5568"];
+  start [shape=point];
+  unreg [label="UNOWNED / NATIVE\n(team 3 reference, observe seats:\nnot registered, Valve only)", fillcolor="#fde8c8"];
+  owned [label="OWNED (AI OFF)\nour usercmd is final\n(axes from brain.ApplyMovement)"];
+  deleg [label="DELEGATED\nMoveTo(goal) issued;\nValve executes FORCED_GO"];
+  yield [label="YIELDED TO VALVE\nno request / Stop sent;\nValve schedule free", fillcolor="#fde8c8"];
+  held  [label="HELD\nDelegationMode.Hold, or\nhold-delivery zero translation,\nor SCHED_BOT_IDLE experiment"];
+  refused [label="REFUSED\nadapter NativeRefused after\n3 failed reasserts; replica MOVE Failed"];
+  dead  [label="DEAD\nRunner.Yield; new life resets\nto NoOrder (Yield form)"];
+  stopped [label="GUARD STOPPED\nLeashAiGuard failed ->\nrestore cvars + quit", fillcolor="#f8d7da"];
+  start -> unreg [label="Bots.Add, not registered"];
+  start -> owned [label="AI off fixture\n(SetAiEnabled(false))"];
+  start -> yield [label="Register (AI on)\nno order yet"];
+  yield -> deleg [label="Move order /\nutility stand"];
+  deleg -> yield [label="Hold/Yield order, invalid intent,\nForcedGo ended (native reselect),\nArrived (+ARRIVAL_COMPLETES)"];
+  deleg -> held  [label="arrived within 50u\nor HoldOnly"];
+  held  -> deleg [label="goal changed, urgent, threat,\nhold expired (<=20s)"];
+  held  -> yield [label="de facto: Valve moves bot >100u\n(measured as framesHoldMoved;\nno state change in code)", style=dashed];
+  deleg -> refused [label="no progress x3\n(declared, not a Valve signal)"];
+  refused -> deleg [label="goal changes >40u\nor urgent revision"];
+  refused -> yield [label="request dropped"];
+  deleg -> dead; yield -> dead; held -> dead;
+  dead -> yield [label="respawn"];
+  owned -> stopped [label="AI byte true\nor solo match true"];
+  deleg -> stopped [label="cvar guard fails"];
+}

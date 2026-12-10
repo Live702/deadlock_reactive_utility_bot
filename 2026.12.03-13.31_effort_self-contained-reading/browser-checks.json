@@ -1,0 +1,26 @@
+[
+  {
+    "page": "D00_00_README.md",
+    "status": "passed",
+    "rendered_characters": 4264,
+    "links": 24
+  },
+  {
+    "page": "D01_2026-12-02-00-25_helper_ch01-goal-and-reactive-utility.md",
+    "status": "passed",
+    "rendered_characters": 16291,
+    "links": 10
+  },
+  {
+    "page": "D05_2026-12-02-00-25_helper_ch05-homebrew-aim.md",
+    "status": "passed",
+    "rendered_characters": 11681,
+    "links": 10
+  },
+  {
+    "page": ".super/reference/D145_alphalisk-and-handover.md",
+    "status": "passed",
+    "rendered_characters": 6903,
+    "links": 4
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "manifest_entries": 57,
+  "tables": 7,
+  "diagrams": [
+    "diagrams/development-flow.svg",
+    "diagrams/project-mailbox.svg"
+  ],
+  "status": "passed"
+}

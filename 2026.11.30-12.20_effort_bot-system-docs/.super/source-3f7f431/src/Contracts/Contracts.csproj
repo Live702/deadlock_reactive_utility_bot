@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><Import Project="Version.props"/><PropertyGroup><TargetFramework>net10.0</TargetFramework><AssemblyName>Bot.Contracts</AssemblyName><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup></Project>

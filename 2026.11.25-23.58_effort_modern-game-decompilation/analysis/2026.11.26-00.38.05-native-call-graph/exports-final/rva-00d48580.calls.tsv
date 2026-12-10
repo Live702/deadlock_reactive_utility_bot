@@ -1,0 +1,3 @@
+site	kind	target	instruction
+180d485a6	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0x1028]
+180d485d4	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0x1030]

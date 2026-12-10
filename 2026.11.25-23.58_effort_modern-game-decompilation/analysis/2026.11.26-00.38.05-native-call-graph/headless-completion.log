@@ -1,0 +1,58 @@
+2026-11-26 00:47:11 INFO  (LoggingInitialization) Using log config file: jar:file:/home/{username}/tools/ghidra-12.2/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml  
+2026-11-26 00:47:11 INFO  (LoggingInitialization) Using log file: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/headless-completion.log  
+2026-11-26 00:47:11 DEBUG (GhidraObjectInputFilter) Including serial input filter: FileSystem/data/client.rmi.serial.filter  
+2026-11-26 00:47:11 INFO  (Preferences) Loading user preferences: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile/config/ghidra/ghidra_12.2_PUBLIC/preferences  
+2026-11-26 00:47:11 INFO  (ClassSearcher) Searching for classes...  
+2026-11-26 00:47:12 INFO  (ClassSearcher) Class search complete (1316 ms)  
+2026-11-26 00:47:12 INFO  (DefaultSSLContextInitializer) Initializing SSL Context  
+2026-11-26 00:47:12 INFO  (SecureRandomFactory) Initializing Random Number Generator...  
+2026-11-26 00:47:12 INFO  (SecureRandomFactory) Random Number Generator initialization complete: NativePRNGNonBlocking  
+2026-11-26 00:47:12 INFO  (UnixSystemTrustKeyStoreUtil) Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt  
+2026-11-26 00:47:12 INFO  (DefaultTrustManagerFactory) Loaded 120 trusted CA certificates from the OS trust store.  
+2026-11-26 00:47:13 INFO  (DefaultTrustManagerFactory) Loaded 117 trusted CA certificates from the Java default trust store.  
+2026-11-26 00:47:13 INFO  (AnalyzeHeadless) Headless startup complete (2929 ms)  
+2026-11-26 00:47:13 INFO  (ClassSearcher) Class searcher loaded 60 extension points (19 false positives)  
+2026-11-26 00:47:13 INFO  (HeadlessAnalyzer) HEADLESS Script Paths:
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BSim/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PDB/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/DATA/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Swift/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/8051/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Base/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/PIC/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/JVM/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts  
+2026-11-26 00:47:13 INFO  (HeadlessAnalyzer) HEADLESS: execution starts  
+2026-11-26 00:47:13 INFO  (HeadlessAnalyzer) Opening existing project: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/projects/NativeBotBounded  
+2026-11-26 00:47:13 INFO  (HeadlessProject) Opening project: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/projects/NativeBotBounded  
+2026-11-26 00:47:15 DEBUG (SleighLanguage) Took 565ms (256ms inside lock) to initialize language /home/{username}/tools/ghidra-12.2/Ghidra/Processors/x86/data/languages/x86-64.slaspec -> /home/{username}/tools/ghidra-12.2/Ghidra/Processors/x86/data/languages/x86-64.sla  
+2026-11-26 00:47:15 INFO  (HeadlessAnalyzer) REPORT: Processing project file: /server.dll  
+2026-11-26 00:47:16 INFO  (HeadlessAnalyzer) REPORT: Execute script: SeedGraphBodies.java '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/completion-functions.tsv'   
+2026-11-26 00:47:16 INFO  (HeadlessAnalyzer) SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts/SeedGraphBodies.java  
+2026-11-26 00:47:16 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x5c43a0 GenericWaitForMovementTask body=[[1805c43a0, 1805c452f]] signature=undefined FUN_1805c43a0(void)  
+2026-11-26 00:47:16 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x7aa970 AimAbilityTask body=[[1807aa970, 1807aa9f1]] signature=undefined FUN_1807aa970(void)  
+2026-11-26 00:47:16 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x7aaa00 UseAbilityTask body=[[1807aaa00, 1807aab13]] signature=undefined FUN_1807aaa00(void)  
+2026-11-26 00:47:16 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x6edb10 ScheduleLookup body=[[1806edb10, 1806edc8e]] signature=undefined FUN_1806edb10(void)  
+2026-11-26 00:47:16 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x5f7340 ClassScheduleTranslation body=[[1805f7340, 1805f7393]] signature=undefined FUN_1805f7340(void)  
+2026-11-26 00:47:16 INFO  (HeadlessAnalyzer) REPORT: Execute script: ExportGraph.java '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/completion-functions.tsv' '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/exports-completion'   
+2026-11-26 00:47:17 INFO  (HeadlessAnalyzer) SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts/ExportGraph.java  
+2026-11-26 00:47:17 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x5c43a0 GenericWaitForMovementTask completed=true  
+2026-11-26 00:47:17 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x7aa970 AimAbilityTask completed=true  
+2026-11-26 00:47:17 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x7aaa00 UseAbilityTask completed=true  
+2026-11-26 00:47:17 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x6edb10 ScheduleLookup completed=true  
+2026-11-26 00:47:17 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x5f7340 ClassScheduleTranslation completed=true  
+2026-11-26 00:47:18 INFO  (HeadlessAnalyzer) REPORT: Save succeeded for processed file: /server.dll  

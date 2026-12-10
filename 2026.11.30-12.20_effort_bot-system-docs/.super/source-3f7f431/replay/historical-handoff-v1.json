@@ -1,0 +1,1059 @@
+{
+  "schema": "historical-replay-extraction-handoff-v1",
+  "decoderSchema": "historical-replay-extraction-v1",
+  "corpusIndexSHA256": "d025df7da555d70a5d8196ad885d383deee63c12bcb1bd87698270e2a6ae86f4",
+  "retainedEnds": 84501,
+  "knownPrefixMissingDecisions": 327,
+  "postScoreIndexConsistencyChecks": 84501,
+  "fullHistoricalDynamicFrames": 0,
+  "sourceTools": {
+    "scripts/replay_decode.py": "93a8c88bc6155f47c18f011f0ca881feb499b1501e1864b96b8be49803bdea73",
+    "schemas/replay-extraction-v1.json": "437f35f0b22a0ebbd250e2fdd9d288a42779350e58c2975c0e647a0d9a8d124d",
+    "tests/ReplayExtraction/test_replay_decode.py": "3648de2e72599e495f53a1961fc83cc49cd4337f204bbd87d43c7b5f6c686549",
+    "tests/ReplayExtraction/expected-coverage-43-48.json": "efe89c25ddd8024705a87b0da038b0088e9aa863711b39370b0f1eade7d173c7"
+  },
+  "runs": {
+    "43": {
+      "path": "derived/n6-historical-v2/run43",
+      "coverageSHA256": "c1bbb66486b0beb60703592bb5892baaa0ff5c071751312b62cd7feaa01266c7",
+      "coverage": {
+        "schema": "historical-replay-extraction-v1",
+        "run": 43,
+        "prefix": "bakeoff-a36-6871-retry-2026.11.26-16.18.48",
+        "denominatorObservedEnds": 14124,
+        "retainedEndRows": 14124,
+        "decisionPrefixLowerBound": 14167,
+        "actorCount": 6,
+        "observedDecisionIds": 14124,
+        "missingKnownPrefixDecisions": 43,
+        "stats": [
+          {
+            "kind": "trace-stats",
+            "counters": {
+              "Attempted": 455674,
+              "Queued": 454311,
+              "RowCap": 0,
+              "PoolEmpty": 1363,
+              "QueueRejected": 0,
+              "SinkFault": 0
+            },
+            "final": true
+          }
+        ],
+        "markers": {
+          "N5_ADMITTED_BEARING": 14169,
+          "N5_POSITION_VALUE": 4724,
+          "N5_TARGET_UTILITY": 42501
+        },
+        "counts": {
+          "threeScores": 14124,
+          "threeTargetSelections": 14124,
+          "context": 0,
+          "healthPosition": 0,
+          "threatNumeric": 0,
+          "onePurposeNinePositions": 4711,
+          "allThreePurposes": 0,
+          "weaponBoundReceipt": 4711,
+          "frontKnownReceipt": 3759,
+          "structureThreeResponses": 14124,
+          "completeBearingSubset": 14121,
+          "towerWaveReceipt": 0,
+          "healthWitness": 221,
+          "selfPositionWitness": 4857,
+          "weaponCacheAfterBound": 14124,
+          "snapshotOwnHealthPosition": 221,
+          "contextAtMost13TicksOld": 14115,
+          "uniqueMaximumScores": 14124,
+          "positionPurpose0": 1577,
+          "positionPurpose1": 1567,
+          "positionPurpose2": 1567
+        },
+        "traceIntegrity": {
+          "rows": 454311,
+          "lastSequence": 455674,
+          "gaps": [
+            [
+              100223,
+              100988
+            ],
+            [
+              109432,
+              109604
+            ],
+            [
+              120526,
+              120677
+            ],
+            [
+              127983,
+              128254
+            ]
+          ],
+          "tailGap": null,
+          "stats": [
+            {
+              "kind": "trace-stats",
+              "counters": {
+                "Attempted": 455674,
+                "Queued": 454311,
+                "RowCap": 0,
+                "PoolEmpty": 1363,
+                "QueueRejected": 0,
+                "SinkFault": 0
+              },
+              "final": true
+            }
+          ],
+          "complete": false,
+          "issues": [
+            "reported trace loss",
+            "trace sequence gaps"
+          ]
+        },
+        "envelopes": {
+          "bakeoff-a36-6871-retry-2026.11.26-16.18.48-snapshots.jsonl": {
+            "rows": 481,
+            "lastSequence": 481,
+            "gaps": [],
+            "allHashesVerified": true
+          },
+          "bakeoff-a36-6871-retry-2026.11.26-16.18.48-perception-audit.jsonl": {
+            "rows": 482,
+            "lastSequence": 482,
+            "gaps": [],
+            "allHashesVerified": true
+          }
+        },
+        "diagnostics": {
+          "records": 144364,
+          "files": [
+            "bakeoff-a36-6871-retry-2026.11.26-16.18.48-evidence-completions.jsonl.diagnostics.log"
+          ]
+        },
+        "selectorIndexOnly": {
+          "passCount": 14124,
+          "failCount": 0,
+          "uncoveredCount": 0,
+          "duplicateCandidateSets": 0
+        },
+        "fullDynamicInputCoverage": 0,
+        "scope": "R identity; S pinned source/config constants; W packet/value witnesses; A preceding-context statistic ONLY, never filled into decisions. Raw enemies/private native state never become policy facts.",
+        "inputs": [
+          {
+            "path": "bakeoff-a36-6871-retry-2026.11.26-16.18.48-leash-trace.jsonl",
+            "sha256": "be9439032b833d3c08ca5dbd70cd429cc6ac83f42bb836f739dbcc867766861e",
+            "bytes": 160832359,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-a36-6871-retry-2026.11.26-16.18.48-snapshots.jsonl",
+            "sha256": "d15d37de45ab1aaf552cdc1d6e94e516c7a5a8501b5d7dc012c3574507e608ef",
+            "bytes": 13508121,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-a36-6871-retry-2026.11.26-16.18.48-perception-audit.jsonl",
+            "sha256": "7c2de02a020ae85319328f32c856c2ff200482b890e07b9723b06a69f65acbbf",
+            "bytes": 4671342,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-a36-6871-retry-2026.11.26-16.18.48-manifest.json",
+            "sha256": "e23c90cd8dc3b6ec6af3cd4de46b98aca71e124132e351f726acce4bc9d33657",
+            "bytes": 53100,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-a36-6871-retry-2026.11.26-16.18.48-evidence-completions.jsonl.diagnostics.log",
+            "sha256": "e11125613608371b9fae1989e653ccb3b0ea2e4fdf063b0540cf720409c10f87",
+            "bytes": 107490063,
+            "verifiedAgainstCorpusIndex": true
+          }
+        ],
+        "outputs": {
+          "decisions.jsonl.gz": {
+            "bytes": 11040553,
+            "sha256": "f0bf5acec632bb1f03495be015df377e136c46733e8a9396a87bb6ae68636902"
+          },
+          "missing-decision-prefix.jsonl.gz": {
+            "bytes": 565,
+            "sha256": "f9d19ad95637bc3ba214f4c58af4e7748bf185e695f9e1cafbb04acfdfe57de5"
+          },
+          "recorded-events.jsonl.gz": {
+            "bytes": 134132503,
+            "sha256": "9413b81585254cc2eea0e0f230f3674a2127e3864638f082700c94cf703b656a"
+          }
+        }
+      }
+    },
+    "44": {
+      "path": "derived/n6-historical-v2/run44",
+      "coverageSHA256": "233e1995a618ffc7ede89be1941754ba6de3d64f08902820efa6c92fc94ac8fd",
+      "coverage": {
+        "schema": "historical-replay-extraction-v1",
+        "run": 44,
+        "prefix": "bakeoff-b41-6871-2026.11.26-16.19.36",
+        "denominatorObservedEnds": 14165,
+        "retainedEndRows": 14165,
+        "decisionPrefixLowerBound": 14167,
+        "actorCount": 6,
+        "observedDecisionIds": 14165,
+        "missingKnownPrefixDecisions": 2,
+        "stats": [
+          {
+            "kind": "trace-stats",
+            "counters": {
+              "Attempted": 457634,
+              "Queued": 457580,
+              "RowCap": 0,
+              "PoolEmpty": 54,
+              "QueueRejected": 0,
+              "SinkFault": 0
+            },
+            "final": true
+          }
+        ],
+        "markers": {
+          "N5_ADMITTED_BEARING": 14168,
+          "N5_POSITION_VALUE": 4724,
+          "N5_TARGET_UTILITY": 42501
+        },
+        "counts": {
+          "threeScores": 14165,
+          "threeTargetSelections": 14165,
+          "context": 0,
+          "healthPosition": 0,
+          "threatNumeric": 0,
+          "onePurposeNinePositions": 4724,
+          "allThreePurposes": 0,
+          "weaponBoundReceipt": 4724,
+          "frontKnownReceipt": 3818,
+          "structureThreeResponses": 14165,
+          "completeBearingSubset": 14161,
+          "towerWaveReceipt": 0,
+          "healthWitness": 221,
+          "selfPositionWitness": 4872,
+          "weaponCacheAfterBound": 14165,
+          "snapshotOwnHealthPosition": 221,
+          "contextAtMost13TicksOld": 14163,
+          "uniqueMaximumScores": 14165,
+          "positionPurpose0": 1578,
+          "positionPurpose1": 1574,
+          "positionPurpose2": 1572
+        },
+        "traceIntegrity": {
+          "rows": 457580,
+          "lastSequence": 457634,
+          "gaps": [
+            [
+              127919,
+              127972
+            ]
+          ],
+          "tailGap": null,
+          "stats": [
+            {
+              "kind": "trace-stats",
+              "counters": {
+                "Attempted": 457634,
+                "Queued": 457580,
+                "RowCap": 0,
+                "PoolEmpty": 54,
+                "QueueRejected": 0,
+                "SinkFault": 0
+              },
+              "final": true
+            }
+          ],
+          "complete": false,
+          "issues": [
+            "reported trace loss",
+            "trace sequence gaps"
+          ]
+        },
+        "envelopes": {
+          "bakeoff-b41-6871-2026.11.26-16.19.36-snapshots.jsonl": {
+            "rows": 481,
+            "lastSequence": 481,
+            "gaps": [],
+            "allHashesVerified": true
+          },
+          "bakeoff-b41-6871-2026.11.26-16.19.36-perception-audit.jsonl": {
+            "rows": 482,
+            "lastSequence": 482,
+            "gaps": [],
+            "allHashesVerified": true
+          }
+        },
+        "diagnostics": {
+          "records": 149804,
+          "files": [
+            "bakeoff-b41-6871-2026.11.26-16.19.36-evidence-completions.jsonl.diagnostics.log"
+          ]
+        },
+        "selectorIndexOnly": {
+          "passCount": 14165,
+          "failCount": 0,
+          "uncoveredCount": 0,
+          "duplicateCandidateSets": 0
+        },
+        "fullDynamicInputCoverage": 0,
+        "scope": "R identity; S pinned source/config constants; W packet/value witnesses; A preceding-context statistic ONLY, never filled into decisions. Raw enemies/private native state never become policy facts.",
+        "inputs": [
+          {
+            "path": "bakeoff-b41-6871-2026.11.26-16.19.36-leash-trace.jsonl",
+            "sha256": "c2131bd98ffde2d4b1dbb16eeebbe7299d2b4b070e434dc88439da04e6bfcb88",
+            "bytes": 161971559,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-b41-6871-2026.11.26-16.19.36-snapshots.jsonl",
+            "sha256": "1b587c78e09d74e39d2c7a654278b316c0d26167ff8dd9190422648e5463d315",
+            "bytes": 13392909,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-b41-6871-2026.11.26-16.19.36-perception-audit.jsonl",
+            "sha256": "0298375db449c78065e89a46a215131d19dd283cd864cc45c6c24a272e859650",
+            "bytes": 4645846,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-b41-6871-2026.11.26-16.19.36-manifest.json",
+            "sha256": "14a5c3472b688aa951c4055b443a40e9eed1b85ae8db8b9f4766fe7ba7a0fcf8",
+            "bytes": 58176,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-b41-6871-2026.11.26-16.19.36-evidence-completions.jsonl.diagnostics.log",
+            "sha256": "21cd0f2e9505869ee9065ed0bb626219768561330a1a59ea8d4f57dd996b41ac",
+            "bytes": 115821751,
+            "verifiedAgainstCorpusIndex": true
+          }
+        ],
+        "outputs": {
+          "decisions.jsonl.gz": {
+            "bytes": 10972733,
+            "sha256": "4f4de423e4df614d5fc7231c7c3f3773c7abb6de3b978e6ed7a66fd89e96ce95"
+          },
+          "missing-decision-prefix.jsonl.gz": {
+            "bytes": 281,
+            "sha256": "90230995d83c3b78a79d78fe1674b73aa54bc2928ba706cb15ac7397a242a3d3"
+          },
+          "recorded-events.jsonl.gz": {
+            "bytes": 135340243,
+            "sha256": "1409f1d89b326038d5fcd3126cc2d1f1905cc6bb0bb56d247984d4b315f32c8b"
+          }
+        }
+      }
+    },
+    "45": {
+      "path": "derived/n6-historical-v2/run45",
+      "coverageSHA256": "6fe84b5c615fc1b67880a2388dd55e205037202564de6f5f796ad241ddd29633",
+      "coverage": {
+        "schema": "historical-replay-extraction-v1",
+        "run": 45,
+        "prefix": "bakeoff-c42-6871-2026.11.26-16.19.36",
+        "denominatorObservedEnds": 13888,
+        "retainedEndRows": 13888,
+        "decisionPrefixLowerBound": 14166,
+        "actorCount": 6,
+        "observedDecisionIds": 13888,
+        "missingKnownPrefixDecisions": 278,
+        "stats": [
+          {
+            "kind": "trace-stats",
+            "counters": {
+              "Attempted": 457488,
+              "Queued": 448422,
+              "RowCap": 0,
+              "PoolEmpty": 9066,
+              "QueueRejected": 0,
+              "SinkFault": 0
+            },
+            "final": true
+          }
+        ],
+        "markers": {
+          "N5_ADMITTED_BEARING": 14062,
+          "N5_POSITION_VALUE": 4688,
+          "N5_TARGET_UTILITY": 42175
+        },
+        "counts": {
+          "threeScores": 13888,
+          "threeTargetSelections": 13888,
+          "context": 0,
+          "healthPosition": 0,
+          "threatNumeric": 0,
+          "onePurposeNinePositions": 4631,
+          "allThreePurposes": 0,
+          "weaponBoundReceipt": 4631,
+          "frontKnownReceipt": 3625,
+          "structureThreeResponses": 13888,
+          "completeBearingSubset": 13886,
+          "towerWaveReceipt": 0,
+          "healthWitness": 218,
+          "selfPositionWitness": 4777,
+          "weaponCacheAfterBound": 13888,
+          "snapshotOwnHealthPosition": 218,
+          "contextAtMost13TicksOld": 13862,
+          "uniqueMaximumScores": 13888,
+          "positionPurpose0": 1544,
+          "positionPurpose1": 1546,
+          "positionPurpose2": 1541
+        },
+        "traceIntegrity": {
+          "rows": 448422,
+          "lastSequence": 457488,
+          "gaps": [
+            [
+              131309,
+              131344
+            ],
+            [
+              200569,
+              200674
+            ],
+            [
+              285421,
+              286591
+            ],
+            [
+              289578,
+              289797
+            ],
+            [
+              293203,
+              293374
+            ],
+            [
+              296001,
+              296025
+            ],
+            [
+              296122,
+              296293
+            ],
+            [
+              299031,
+              299033
+            ],
+            [
+              299932,
+              300407
+            ],
+            [
+              300710,
+              300734
+            ],
+            [
+              300894,
+              301017
+            ],
+            [
+              301273,
+              301298
+            ],
+            [
+              302200,
+              308355
+            ],
+            [
+              311255,
+              311445
+            ],
+            [
+              313267,
+              313429
+            ]
+          ],
+          "tailGap": null,
+          "stats": [
+            {
+              "kind": "trace-stats",
+              "counters": {
+                "Attempted": 457488,
+                "Queued": 448422,
+                "RowCap": 0,
+                "PoolEmpty": 9066,
+                "QueueRejected": 0,
+                "SinkFault": 0
+              },
+              "final": true
+            }
+          ],
+          "complete": false,
+          "issues": [
+            "reported trace loss",
+            "trace sequence gaps"
+          ]
+        },
+        "envelopes": {
+          "bakeoff-c42-6871-2026.11.26-16.19.36-snapshots.jsonl": {
+            "rows": 478,
+            "lastSequence": 481,
+            "gaps": [
+              [
+                323,
+                325
+              ]
+            ],
+            "allHashesVerified": true
+          },
+          "bakeoff-c42-6871-2026.11.26-16.19.36-perception-audit.jsonl": {
+            "rows": 479,
+            "lastSequence": 482,
+            "gaps": [
+              [
+                323,
+                325
+              ]
+            ],
+            "allHashesVerified": true
+          }
+        },
+        "diagnostics": {
+          "records": 149297,
+          "files": [
+            "bakeoff-c42-6871-2026.11.26-16.19.36-evidence-completions.jsonl.diagnostics.log"
+          ]
+        },
+        "selectorIndexOnly": {
+          "passCount": 13888,
+          "failCount": 0,
+          "uncoveredCount": 0,
+          "duplicateCandidateSets": 0
+        },
+        "fullDynamicInputCoverage": 0,
+        "scope": "R identity; S pinned source/config constants; W packet/value witnesses; A preceding-context statistic ONLY, never filled into decisions. Raw enemies/private native state never become policy facts.",
+        "inputs": [
+          {
+            "path": "bakeoff-c42-6871-2026.11.26-16.19.36-leash-trace.jsonl",
+            "sha256": "36902befd241e77ea318b62cb895573a1c8af0e5945cee2830086cf8da963c13",
+            "bytes": 158688718,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-c42-6871-2026.11.26-16.19.36-snapshots.jsonl",
+            "sha256": "f1082d23d4b26ac765947d6ff5a499d45e2ac06f62fbbe078cef3b6e889397b9",
+            "bytes": 13180033,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-c42-6871-2026.11.26-16.19.36-perception-audit.jsonl",
+            "sha256": "956221ebc013a62df186f2e171f5e29e4353a65d65660278c884f43b5a945579",
+            "bytes": 4599339,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-c42-6871-2026.11.26-16.19.36-manifest.json",
+            "sha256": "88367e42c97a570c0f5710cdbc77859f2765e5391a35520aa7a8ff544fb37790",
+            "bytes": 53550,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-c42-6871-2026.11.26-16.19.36-evidence-completions.jsonl.diagnostics.log",
+            "sha256": "4d3eb645dfae36a13e942667809dfba467323565f30d7585eb79e8451d89461d",
+            "bytes": 110264028,
+            "verifiedAgainstCorpusIndex": true
+          }
+        ],
+        "outputs": {
+          "decisions.jsonl.gz": {
+            "bytes": 10736254,
+            "sha256": "93b291f049b0d229c0698b46a6b66c7acc8f9676f6592d9fba5d441b7ddaf66d"
+          },
+          "missing-decision-prefix.jsonl.gz": {
+            "bytes": 1642,
+            "sha256": "0a5e1c9f043c09e00286c2eb2642866a4cb6da206fa708b160ebad5f00f4185d"
+          },
+          "recorded-events.jsonl.gz": {
+            "bytes": 132436997,
+            "sha256": "1c87f184b8864b05be29da4497d092baac67cc7f4ad1d5b17bead1021a5d0fd4"
+          }
+        }
+      }
+    },
+    "46": {
+      "path": "derived/n6-historical-v2/run46",
+      "coverageSHA256": "4f9cb053e0fe084cc3a3756a1778da321cd7735c01010b9f603515f4209b4e4a",
+      "coverage": {
+        "schema": "historical-replay-extraction-v1",
+        "run": 46,
+        "prefix": "bakeoff-e-tower-wave-6871-2026.11.26-16.47.03",
+        "denominatorObservedEnds": 14162,
+        "retainedEndRows": 14162,
+        "decisionPrefixLowerBound": 14166,
+        "actorCount": 6,
+        "observedDecisionIds": 14162,
+        "missingKnownPrefixDecisions": 4,
+        "stats": [
+          {
+            "kind": "trace-stats",
+            "counters": {
+              "Attempted": 454918,
+              "Queued": 454784,
+              "RowCap": 0,
+              "PoolEmpty": 134,
+              "QueueRejected": 0,
+              "SinkFault": 0
+            },
+            "final": true
+          }
+        ],
+        "markers": {
+          "N5_ADMITTED_BEARING": 14169,
+          "N5_TOWER_WAVE_SUPPORT": 14166,
+          "N5_POSITION_VALUE": 4724,
+          "N5_TARGET_UTILITY": 42498
+        },
+        "counts": {
+          "threeScores": 14162,
+          "threeTargetSelections": 14162,
+          "context": 0,
+          "healthPosition": 0,
+          "threatNumeric": 0,
+          "onePurposeNinePositions": 4723,
+          "allThreePurposes": 0,
+          "weaponBoundReceipt": 4723,
+          "frontKnownReceipt": 3839,
+          "structureThreeResponses": 14162,
+          "completeBearingSubset": 14159,
+          "towerWaveReceipt": 14162,
+          "healthWitness": 222,
+          "selfPositionWitness": 4872,
+          "weaponCacheAfterBound": 14162,
+          "snapshotOwnHealthPosition": 222,
+          "contextAtMost13TicksOld": 14158,
+          "uniqueMaximumScores": 2615,
+          "positionPurpose0": 1577,
+          "positionPurpose1": 1574,
+          "positionPurpose2": 1572
+        },
+        "traceIntegrity": {
+          "rows": 454784,
+          "lastSequence": 454918,
+          "gaps": [
+            [
+              112771,
+              112857
+            ],
+            [
+              309558,
+              309604
+            ]
+          ],
+          "tailGap": null,
+          "stats": [
+            {
+              "kind": "trace-stats",
+              "counters": {
+                "Attempted": 454918,
+                "Queued": 454784,
+                "RowCap": 0,
+                "PoolEmpty": 134,
+                "QueueRejected": 0,
+                "SinkFault": 0
+              },
+              "final": true
+            }
+          ],
+          "complete": false,
+          "issues": [
+            "reported trace loss",
+            "trace sequence gaps"
+          ]
+        },
+        "envelopes": {
+          "bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-snapshots.jsonl": {
+            "rows": 481,
+            "lastSequence": 481,
+            "gaps": [],
+            "allHashesVerified": true
+          },
+          "bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-perception-audit.jsonl": {
+            "rows": 482,
+            "lastSequence": 482,
+            "gaps": [],
+            "allHashesVerified": true
+          }
+        },
+        "diagnostics": {
+          "records": 157433,
+          "files": [
+            "bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-evidence-completions.jsonl.diagnostics.log"
+          ]
+        },
+        "selectorIndexOnly": {
+          "passCount": 14162,
+          "failCount": 0,
+          "uncoveredCount": 0,
+          "duplicateCandidateSets": 0
+        },
+        "fullDynamicInputCoverage": 0,
+        "scope": "R identity; S pinned source/config constants; W packet/value witnesses; A preceding-context statistic ONLY, never filled into decisions. Raw enemies/private native state never become policy facts.",
+        "inputs": [
+          {
+            "path": "bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-leash-trace.jsonl",
+            "sha256": "b025ba1f5125dc0acc10d24d4d7752aae2f01062d75e44e4cde1e9bf86788e17",
+            "bytes": 160943588,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-snapshots.jsonl",
+            "sha256": "45d037bfb619f3089645b8e7bf8c308e11fd3404688effc7bdf1281abbdd763a",
+            "bytes": 13520722,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-perception-audit.jsonl",
+            "sha256": "b242604d2fc5d818ec1811556b6e357e48ebd45d896beb4e466be69d01d7a2ae",
+            "bytes": 4671365,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-manifest.json",
+            "sha256": "4d4a1a86fa547280681a2d1aab5845d19b315dca0285c222f468047e91c4e290",
+            "bytes": 53634,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "bakeoff-e-tower-wave-6871-2026.11.26-16.47.03-evidence-completions.jsonl.diagnostics.log",
+            "sha256": "a899e00e26c38403d945986816bc5f8aaeee27529613d0d9e532d2f08bbd754a",
+            "bytes": 111287488,
+            "verifiedAgainstCorpusIndex": true
+          }
+        ],
+        "outputs": {
+          "decisions.jsonl.gz": {
+            "bytes": 10909619,
+            "sha256": "6776fd6bff98987f86066839894d45f0ae4a059b4859e77192eac5d250d17135"
+          },
+          "missing-decision-prefix.jsonl.gz": {
+            "bytes": 314,
+            "sha256": "e78e85fe432cc45cd31bc6a6f3e6a2f41383915d0ee31e1d64a3c8df8fdc1ee0"
+          },
+          "recorded-events.jsonl.gz": {
+            "bytes": 135214187,
+            "sha256": "77541c867c25a88cfcbd9c2895b81e3d18b7a358dbbbd9f34647e66a1dc0b749"
+          }
+        }
+      }
+    },
+    "47": {
+      "path": "derived/n6-historical-v3/run47",
+      "coverageSHA256": "0d8d876350dfbf801d53c2f3a72f5963ac66c53eeacf7b7239d21c59fdc1d638",
+      "coverage": {
+        "schema": "historical-replay-extraction-v1",
+        "run": 47,
+        "prefix": "run47-6871-2026.11.26-17.03.31",
+        "denominatorObservedEnds": 13995,
+        "retainedEndRows": 13995,
+        "decisionPrefixLowerBound": 13995,
+        "actorCount": 6,
+        "observedDecisionIds": 13995,
+        "missingKnownPrefixDecisions": 0,
+        "stats": [
+          {
+            "kind": "trace-stats",
+            "counters": {
+              "Attempted": 289499,
+              "Queued": 289491,
+              "RowCap": 0,
+              "PoolEmpty": 8,
+              "QueueRejected": 0,
+              "SinkFault": 0
+            },
+            "final": true
+          }
+        ],
+        "markers": {},
+        "counts": {
+          "threeScores": 13995,
+          "threeTargetSelections": 0,
+          "context": 414,
+          "healthPosition": 414,
+          "threatNumeric": 414,
+          "onePurposeNinePositions": 0,
+          "allThreePurposes": 0,
+          "weaponBoundReceipt": 0,
+          "frontKnownReceipt": 0,
+          "structureThreeResponses": 0,
+          "completeBearingSubset": 0,
+          "towerWaveReceipt": 0,
+          "healthWitness": 627,
+          "selfPositionWitness": 627,
+          "weaponCacheAfterBound": 0,
+          "snapshotOwnHealthPosition": 218,
+          "contextAtMost13TicksOld": 13995,
+          "uniqueMaximumScores": 13995,
+          "positionPurpose0": 0,
+          "positionPurpose1": 0,
+          "positionPurpose2": 0
+        },
+        "traceIntegrity": {
+          "rows": 289491,
+          "lastSequence": 289499,
+          "gaps": [
+            [
+              243078,
+              243085
+            ]
+          ],
+          "tailGap": null,
+          "stats": [
+            {
+              "kind": "trace-stats",
+              "counters": {
+                "Attempted": 289499,
+                "Queued": 289491,
+                "RowCap": 0,
+                "PoolEmpty": 8,
+                "QueueRejected": 0,
+                "SinkFault": 0
+              },
+              "final": true
+            }
+          ],
+          "complete": false,
+          "issues": [
+            "reported trace loss",
+            "trace sequence gaps"
+          ]
+        },
+        "envelopes": {
+          "run47-6871-2026.11.26-17.03.31-snapshots.jsonl": {
+            "rows": 481,
+            "lastSequence": 481,
+            "gaps": [],
+            "allHashesVerified": true
+          },
+          "run47-6871-2026.11.26-17.03.31-perception-audit.jsonl": {
+            "rows": 482,
+            "lastSequence": 482,
+            "gaps": [],
+            "allHashesVerified": true
+          }
+        },
+        "diagnostics": {
+          "records": 694344,
+          "files": [
+            "run47-6871-2026.11.26-17.03.31-server.log"
+          ],
+          "unparsed": {
+            "N5_NATIVE_SETTINGS_READBACK": 2
+          }
+        },
+        "selectorIndexOnly": {
+          "passCount": 13995,
+          "failCount": 0,
+          "uncoveredCount": 0,
+          "duplicateCandidateSets": 0
+        },
+        "fullDynamicInputCoverage": 0,
+        "scope": "R identity; S pinned source/config constants; W packet/value witnesses; A preceding-context statistic ONLY, never filled into decisions. Raw enemies/private native state never become policy facts.",
+        "inputs": [
+          {
+            "path": "run47-6871-2026.11.26-17.03.31-leash-trace.jsonl",
+            "sha256": "baaed194a74e74b107f40a7225ea567469a7662586ab435ddb7aaf1e22c7a093",
+            "bytes": 103253047,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "run47-6871-2026.11.26-17.03.31-snapshots.jsonl",
+            "sha256": "bd14b20ec2dfffdcc38903112d3d7271d2b21d22019f9135245eaf12c3c19bb8",
+            "bytes": 13896394,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "run47-6871-2026.11.26-17.03.31-perception-audit.jsonl",
+            "sha256": "28035f967c1cbcb0e0590a36c88c83506982efe0829064f25189a563b2920b45",
+            "bytes": 4354887,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "run47-6871-2026.11.26-17.03.31-manifest.json",
+            "sha256": "a5e3ddbcf9dea1bec7af0e9b1569e631ad5aceecf38be58b3fa89f758696f2f8",
+            "bytes": 52270,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "run47-6871-2026.11.26-17.03.31-server.log",
+            "sha256": "3786e9be64fe7268497423604c7cbac95425ff4f0347a210c4cef9e2d2f65d5c",
+            "bytes": 270077578,
+            "verifiedAgainstCorpusIndex": true
+          }
+        ],
+        "outputs": {
+          "decisions.jsonl.gz": {
+            "bytes": 10183404,
+            "sha256": "bef7005dd3a4f70cde9335148266ffec0a172b943ab9afb881f13970d163461c"
+          },
+          "missing-decision-prefix.jsonl.gz": {
+            "bytes": 55,
+            "sha256": "80ae4d1f13fbc729a3e4549d00b84391d5512f7798cd8d4f5c94377c038a8217"
+          },
+          "recorded-events.jsonl.gz": {
+            "bytes": 70575939,
+            "sha256": "beeff1a26bea4dab182a3dc707a20e4b6386951e2bd115d55664675eefcf2656"
+          }
+        }
+      }
+    },
+    "48": {
+      "path": "derived/n6-historical-v3/run48",
+      "coverageSHA256": "527ace531ce18b410b8282f2f1767f975225fe3a8231abb372abfebc675e9bfb",
+      "coverage": {
+        "schema": "historical-replay-extraction-v1",
+        "run": 48,
+        "prefix": "run48-6871-2026.11.26-17.13.01",
+        "denominatorObservedEnds": 14167,
+        "retainedEndRows": 14167,
+        "decisionPrefixLowerBound": 14167,
+        "actorCount": 6,
+        "observedDecisionIds": 14167,
+        "missingKnownPrefixDecisions": 0,
+        "stats": [
+          {
+            "kind": "trace-stats",
+            "counters": {
+              "Attempted": 451582,
+              "Queued": 451582,
+              "RowCap": 0,
+              "PoolEmpty": 0,
+              "QueueRejected": 0,
+              "SinkFault": 0
+            },
+            "final": true
+          }
+        ],
+        "markers": {
+          "N5_ADMITTED_BEARING": 14169,
+          "N5_POSITION_VALUE": 4724,
+          "N5_TARGET_UTILITY": 42501
+        },
+        "counts": {
+          "threeScores": 14167,
+          "threeTargetSelections": 14167,
+          "context": 0,
+          "healthPosition": 0,
+          "threatNumeric": 0,
+          "onePurposeNinePositions": 4724,
+          "allThreePurposes": 0,
+          "weaponBoundReceipt": 4724,
+          "frontKnownReceipt": 3854,
+          "structureThreeResponses": 14167,
+          "completeBearingSubset": 14164,
+          "towerWaveReceipt": 0,
+          "healthWitness": 222,
+          "selfPositionWitness": 4872,
+          "weaponCacheAfterBound": 14167,
+          "snapshotOwnHealthPosition": 222,
+          "contextAtMost13TicksOld": 14167,
+          "uniqueMaximumScores": 14167,
+          "positionPurpose0": 1578,
+          "positionPurpose1": 1574,
+          "positionPurpose2": 1572
+        },
+        "traceIntegrity": {
+          "rows": 451582,
+          "lastSequence": 451582,
+          "gaps": [],
+          "tailGap": null,
+          "stats": [
+            {
+              "kind": "trace-stats",
+              "counters": {
+                "Attempted": 451582,
+                "Queued": 451582,
+                "RowCap": 0,
+                "PoolEmpty": 0,
+                "QueueRejected": 0,
+                "SinkFault": 0
+              },
+              "final": true
+            }
+          ],
+          "complete": true,
+          "issues": []
+        },
+        "envelopes": {
+          "run48-6871-2026.11.26-17.13.01-snapshots.jsonl": {
+            "rows": 481,
+            "lastSequence": 481,
+            "gaps": [],
+            "allHashesVerified": true
+          },
+          "run48-6871-2026.11.26-17.13.01-perception-audit.jsonl": {
+            "rows": 482,
+            "lastSequence": 482,
+            "gaps": [],
+            "allHashesVerified": true
+          }
+        },
+        "diagnostics": {
+          "records": 139285,
+          "files": [
+            "run48-6871-2026.11.26-17.13.01-evidence-completions.jsonl.diagnostics.log"
+          ],
+          "unparsed": {}
+        },
+        "selectorIndexOnly": {
+          "passCount": 14167,
+          "failCount": 0,
+          "uncoveredCount": 0,
+          "duplicateCandidateSets": 0
+        },
+        "fullDynamicInputCoverage": 0,
+        "scope": "R identity; S pinned source/config constants; W packet/value witnesses; A preceding-context statistic ONLY, never filled into decisions. Raw enemies/private native state never become policy facts.",
+        "inputs": [
+          {
+            "path": "run48-6871-2026.11.26-17.13.01-leash-trace.jsonl",
+            "sha256": "42a2ae5c7121b63566c01caab4ce2d4d8cd84ff35cfd0894f0ca25f04208585d",
+            "bytes": 159830254,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "run48-6871-2026.11.26-17.13.01-snapshots.jsonl",
+            "sha256": "2980bda4980b598198e3136fcc29675c47f065db13443fe003a513702e647b76",
+            "bytes": 13379805,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "run48-6871-2026.11.26-17.13.01-perception-audit.jsonl",
+            "sha256": "b05d32e2b8a38e2f1c4b30368bf2866e1e47f6d04b1a3dd7f92420f8702fbfd8",
+            "bytes": 4641572,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "run48-6871-2026.11.26-17.13.01-manifest.json",
+            "sha256": "bbd8ad16c6cfcd414007677ee4a233b2257ca0cce42318732483744c24e34c01",
+            "bytes": 52787,
+            "verifiedAgainstCorpusIndex": true
+          },
+          {
+            "path": "run48-6871-2026.11.26-17.13.01-evidence-completions.jsonl.diagnostics.log",
+            "sha256": "e8ec9b9ceb7cd25c71ad9f13a0862f7a3e8698ef614e16ecb28f22c4fab7bca5",
+            "bytes": 96966646,
+            "verifiedAgainstCorpusIndex": true
+          }
+        ],
+        "outputs": {
+          "decisions.jsonl.gz": {
+            "bytes": 10845577,
+            "sha256": "5f416c90005e41207c2113b87b76f4a8d031e90c80e12afd708b3f6b876043f6"
+          },
+          "missing-decision-prefix.jsonl.gz": {
+            "bytes": 55,
+            "sha256": "80ae4d1f13fbc729a3e4549d00b84391d5512f7798cd8d4f5c94377c038a8217"
+          },
+          "recorded-events.jsonl.gz": {
+            "bytes": 127067033,
+            "sha256": "60c086d77c49d6f842b82eab13ecdf9e531e370cc488051a2ae1bb545592438c"
+          }
+        }
+      }
+    }
+  },
+  "scope": "Native/controller scoring UNCOVERED; original private/enemy diagnostics not policy inputs; v1 and v2/run47 invalid/incomplete are excluded"
+}

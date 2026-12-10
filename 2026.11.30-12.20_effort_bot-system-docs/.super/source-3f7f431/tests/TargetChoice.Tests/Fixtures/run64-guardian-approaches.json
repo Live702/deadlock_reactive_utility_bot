@@ -1,0 +1,196 @@
+{
+  "source": "run64-FAB-repairs-rune-6875-2x-snapshots.jsonl",
+  "scope": "Recorded public Guardian and own-team wave geometry only. Native LOS/aggro/nav results were NOT captured in these snapshots; scheduling regression injects a successful sensing response and tests failure separately.",
+  "approaches": [
+    {
+      "time": 49,
+      "actor": 3438054117,
+      "self": {
+        "x": -225.46875,
+        "y": 89.3125,
+        "z": 248.03125
+      },
+      "guardian": {
+        "handle": 2057145082,
+        "position": {
+          "x": 0,
+          "y": -1792,
+          "z": 376.03125
+        },
+        "range": 1300
+      },
+      "friendlyWave": [
+        {
+          "position": {
+            "x": -289.6468,
+            "y": -630.2804,
+            "z": 272.18253
+          }
+        }
+      ]
+    },
+    {
+      "time": 85,
+      "actor": 986286803,
+      "self": {
+        "x": 346.59375,
+        "y": -154.28125,
+        "z": 248.03125
+      },
+      "guardian": {
+        "handle": 4173826811,
+        "position": {
+          "x": 0,
+          "y": 1792,
+          "z": 376.03125
+        },
+        "range": 1300
+      },
+      "friendlyWave": [
+        {
+          "position": {
+            "x": 315.63898,
+            "y": 1146.4291,
+            "z": 380.19308
+          }
+        }
+      ]
+    },
+    {
+      "time": 88,
+      "actor": 1592625884,
+      "self": {
+        "x": 8010,
+        "y": -107.46875,
+        "z": 127.71875
+      },
+      "guardian": {
+        "handle": 1701186296,
+        "position": {
+          "x": 8128,
+          "y": 1856,
+          "z": 248.0314
+        },
+        "range": 1300
+      },
+      "friendlyWave": [
+        {
+          "position": {
+            "x": 8005.538,
+            "y": 724.73016,
+            "z": 146.67558
+          }
+        },
+        {
+          "position": {
+            "x": 8146.488,
+            "y": 579.8613,
+            "z": 127.903595
+          }
+        }
+      ]
+    },
+    {
+      "time": 119,
+      "actor": 1907690222,
+      "self": {
+        "x": 7187.5,
+        "y": -19.59375,
+        "z": 120.09375
+      },
+      "guardian": {
+        "handle": 1761807095,
+        "position": {
+          "x": 7040,
+          "y": -1984,
+          "z": 256.03125
+        },
+        "range": 1300
+      },
+      "friendlyWave": [
+        {
+          "position": {
+            "x": 7366.522,
+            "y": -873.67426,
+            "z": 123.94542
+          }
+        },
+        {
+          "position": {
+            "x": 6827.79,
+            "y": -1088.1172,
+            "z": 174.05777
+          }
+        },
+        {
+          "position": {
+            "x": 6726.055,
+            "y": -1214.8993,
+            "z": 227.17229
+          }
+        }
+      ]
+    },
+    {
+      "time": 153,
+      "actor": 4069133026,
+      "self": {
+        "x": -7955.0625,
+        "y": 108.3125,
+        "z": 128.03125
+      },
+      "guardian": {
+        "handle": 3294726902,
+        "position": {
+          "x": -8192,
+          "y": -1856,
+          "z": 248.03143
+        },
+        "range": 1300
+      },
+      "friendlyWave": [
+        {
+          "position": {
+            "x": -8158.373,
+            "y": -1384.548,
+            "z": 251.217
+          }
+        }
+      ]
+    },
+    {
+      "time": 197,
+      "actor": 3488975568,
+      "self": {
+        "x": -7470.625,
+        "y": 60.21875,
+        "z": 128.03125
+      },
+      "guardian": {
+        "handle": 1428163321,
+        "position": {
+          "x": -7040,
+          "y": 1984,
+          "z": 248.28125
+        },
+        "range": 1300
+      },
+      "friendlyWave": [
+        {
+          "position": {
+            "x": -7053.8364,
+            "y": 757.4451,
+            "z": 131.24994
+          }
+        },
+        {
+          "position": {
+            "x": -6974.3286,
+            "y": 729.73975,
+            "z": 131.28691
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D141_fab-reading-guide.md</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/_viewer/assets/viewer.css">
+<script defer="" src="/_viewer/assets/marked-12.0.2.min.js"></script>
+<script defer="" src="/_viewer/assets/viewer.js"></script>
+</head><body data-document-number="141"><nav><a href="/" data-document-number="00">D00_bot docs</a> / <a href="/.super/">.super</a> / <a href="/.super/reference/">reference</a> / <a href="/.super/reference/D141_fab-reading-guide.md" data-document-number="141">D141_fab-reading-guide.md</a></nav><main id="m"><div id="g" aria-hidden="true"><span style="top: 31px; height: 23.25px;">1</span><span style="top: 76.875px; height: 23.25px;">2</span><span style="top: 100.125px; height: 23.25px;">3</span><span style="top: 123.375px; height: 23.25px;">4</span><span style="top: 146.625px; height: 23.25px;">5</span><span style="top: 193.125px; height: 23.25px;">6</span><span style="top: 216.375px; height: 23.25px;">7</span><span style="top: 239.625px; height: 23.25px;">8</span><span style="top: 289.538px; height: 20.925px;">11</span><span style="top: 312.788px; height: 20.925px;">12</span><span style="top: 336.038px; height: 20.925px;">13</span><span style="top: 359.288px; height: 20.925px;">14</span><span style="top: 426.594px; height: 46.5px;">17</span><span style="top: 493.188px; height: 34.875px;">19</span><span style="top: 546.734px; height: 23.25px;">21</span><span style="top: 654.734px; height: 23.25px;">23</span><span style="top: 739.484px; height: 23.25px;">25</span><span style="top: 851.156px; height: 34.875px;">27</span><span style="top: 904.703px; height: 23.25px;">29</span><span style="top: 967.547px; height: 23.25px;">31</span><span style="top: 1052.97px; height: 23.25px;">33</span><span style="top: 1102.26px; height: 20.925px;">36</span><span style="top: 1125.51px; height: 20.925px;">37</span><span style="top: 1148.76px; height: 20.925px;">38</span><span style="top: 1195.97px; height: 23.25px;">41</span><span style="top: 1261.14px; height: 34.875px;">43</span><span style="top: 1314.69px; height: 23.25px;">45</span><span style="top: 1422.69px; height: 23.25px;">47</span><span style="top: 1513.94px; height: 23.25px;">49</span><span style="top: 1548.19px; height: 23.25px;">51</span><span style="top: 1583.11px; height: 23.25px;">52</span><span style="top: 1618.03px; height: 23.25px;">53</span><span style="top: 1652.95px; height: 23.25px;">54</span><span style="top: 1710.45px; height: 23.25px;">55</span><span style="top: 1745.38px; height: 23.25px;">56</span><span style="top: 1780.3px; height: 23.25px;">57</span><span style="top: 1848.64px; height: 23.25px;">59</span><span style="top: 1913.81px; height: 34.875px;">61</span><span style="top: 1967.36px; height: 23.25px;">63</span><span style="top: 2098.61px; height: 23.25px;">65</span><span style="top: 2163.78px; height: 34.875px;">67</span><span style="top: 2217.33px; height: 23.25px;">69</span><span style="top: 2255.58px; height: 23.25px;">71</span></div><div aria-hidden="true"><p><strong>Interface:</strong> 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)<br><span></span><strong>Author:</strong> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1<br><span></span><strong>Created:</strong> 2026.12.02-17.42<br><span></span><strong>Updated:</strong> 2026.12.02-18.52<br><span></span><strong>Purpose:</strong> Explain FAB's purpose, design choices and reading rules before the Deadlock meta is introduced.<br><span></span><strong>Audience:</strong> Developers reading the bot's meta and decision architecture.<br><span></span><strong>PII Exposure:</strong> 0<br><span></span><strong>Machine Exposure:</strong> 1 (scrubbed Author root path)</p>
+</div><div aria-hidden="true"><pre><code class="language-tags"><span>RM.doc.kind: reference</span>
+<span>RM.lifecycle.stage: draft</span>
+<span>RM.prov.author: n3 (Codex)</span>
+<span>RM.prov.grounding: FAB 1.1 specification, especially sections 1 to 10; USER's documentation instructions of 2026.12.02.</span></code></pre>
+</div><div><h1 id="fab-a-reading-guide" data-document-number="141">D141_FAB: a reading guide</h1>
+</div><div><h2 id="purpose-and-design">Purpose and design</h2>
+</div><div><p>FAB expresses a decision flow as a compact tree of ordinary English. Its design starts with a reader who has never seen the notation: that reader should be able to follow the questions and consequences without learning a programming language first. The layout exposes the structure of the decision instead of leaving the reader to infer it from prose.</p>
+</div><div><p>Its guiding division is: <strong>arrows carry control, EBNF carries data shape, and English carries everything else</strong>. EBNF is a notation for describing the allowed structure of data. You do not need it to read the Deadlock phase meta, which uses English and tree branches.</p>
+</div><div><p>FAB 1.1 describes the notation actually used in the project's source framework. Its emphasis is on a flow a reader can follow: visible branches, explicit destinations and ordinary language for the judgment inside each step. A readable flow still needs sound subject matter and evaluation in use; correct notation alone does not establish a correct strategy.</p>
+</div><div><h2 id="read-the-tree">Read the tree</h2>
+</div><div><p>Start at the heading. Indentation groups children under their parent. <code>├─</code> starts a branch with more branches after it, and <code>└─</code> starts the last branch. <code>│</code> continues the visual guide down the page.</p>
+</div><div><p>Under a question, the branches are alternative answers. Take the answer that fits. Under a list, apply the relevant entries. A list can contain conditions, so reading the list does not mean doing every activity regardless of circumstances. <code>→</code> means proceed to the step or result on its right.</p>
+</div><div><p>For example:</p>
+</div><div><pre><code><span>Is my route safe?</span>
+<span>├─ YES → CONTINUE</span>
+<span>└─ NO → RECONSIDER</span></code></pre>
+</div><div><p>This example asks one question and gives two possible results. It teaches the notation; it is not a bot implementation or a new rule for deciding safety.</p>
+</div><div><h2 id="choices-lists-and-control">Choices, lists and control</h2>
+</div><div><p>The phase meta contains several separate questions. First determine the phase; then assess safety; then consider the options in the activity list. The <strong>ALWAYS</strong> section, timed unlocks and applicable phase additions together describe the available activities. Reactive utility compares those activities. Their order on the page does not by itself specify a score.</p>
+</div><div><p>In procedural FAB, an arrow can also point to a named stage or run another flow. A block placed further down a page is reached when the flow explicitly sends control there. Headings and references provide context; they do not silently add execution steps.</p>
+</div><div><table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>→ STAGE</code></td>
+<td>Continue at the named stage.</td>
+</tr>
+<tr>
+<td><code>→ run X FLOW</code></td>
+<td>Run that flow and return with its outcome.</td>
+</tr>
+<tr>
+<td><code>→ follow caller RESULT</code></td>
+<td>Return the named outcome to the caller.</td>
+</tr>
+<tr>
+<td><code>→ RETURN</code></td>
+<td>Finish this unit and return to its caller; with no caller, finish this walk.</td>
+</tr>
+<tr>
+<td><code>→ STOP</code></td>
+<td>End the whole walk and pause until instructed otherwise.</td>
+</tr>
+<tr>
+<td><code>→ go back to STAGE</code></td>
+<td>Resume at the named stage.</td>
+</tr>
+<tr>
+<td><code>(loop back to "question")</code></td>
+<td>Repeat from the explicitly named question.</td>
+</tr>
+</tbody></table>
+</div><div><p>These additional forms appear in the full specification. The phase-meta overview needs only the tree, English conditions and arrows.</p>
+</div><div><h2 id="why-use-it-for-this-bot">Why use it for this bot?</h2>
+</div><div><p>The meta has to be understandable to the person directing the bot and to the developer implementing it. The tree puts phase changes, safety and available activities in one place, so both can discuss the same intended behavior. The implementation can then be examined against that visible model: which candidates are available, how they are compared, and what the bot actually does.</p>
+</div><div><p>A clear tree makes those questions easier to ask. Tests and human observation establish whether the bot's answers match the intended play.</p>
+</div><div><h2 id="read-next">Read next</h2>
+</div><div><p>Return to <a href="../../D01_2026-12-02-00-25_helper_ch01-goal-and-reactive-utility.md#2-the-meta-our-starting-model-of-play" data-document-number="01">D01: the meta and reactive utility</a>, or open the <a href="D142_fab-1-1-spec.md" data-document-number="142">D142_complete FAB 1.1 specification</a>.</p>
+</div><div><p><a href="../../D00_00_README.md" data-document-number="00">D00_Contents</a></p>
+</div></main><nav class="pn" aria-hidden="true"><a class="pv" href="/.super/reference/D145_alphalisk-and-handover.md" data-document-number="145">D145_← Alphalisk and how this handover is organized</a><a class="ct" href="/D00_00_README.md" data-document-number="00">D00_Contents</a><a class="nx" href="/.super/reference/D142_fab-1-1-spec.md" data-document-number="142">D142_FAB 1.1 specification →</a></nav>
+<script id="markdown-source" type="application/json">"**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)\n**Author:** /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1\n**Created:** 2026.12.02-17.42\n**Updated:** 2026.12.02-18.52\n**Purpose:** Explain FAB's purpose, design choices and reading rules before the Deadlock meta is introduced.\n**Audience:** Developers reading the bot's meta and decision architecture.\n**PII Exposure:** 0\n**Machine Exposure:** 1 (scrubbed Author root path)\n\n```tags\nRM.doc.kind: reference\nRM.lifecycle.stage: draft\nRM.prov.author: n3 (Codex)\nRM.prov.grounding: FAB 1.1 specification, especially sections 1 to 10; USER's documentation instructions of 2026.12.02.\n```\n\n# FAB: a reading guide\n\n## Purpose and design\n\nFAB expresses a decision flow as a compact tree of ordinary English. Its design starts with a reader who has never seen the notation: that reader should be able to follow the questions and consequences without learning a programming language first. The layout exposes the structure of the decision instead of leaving the reader to infer it from prose.\n\nIts guiding division is: **arrows carry control, EBNF carries data shape, and English carries everything else**. EBNF is a notation for describing the allowed structure of data. You do not need it to read the Deadlock phase meta, which uses English and tree branches.\n\nFAB 1.1 describes the notation actually used in the project's source framework. Its emphasis is on a flow a reader can follow: visible branches, explicit destinations and ordinary language for the judgment inside each step. A readable flow still needs sound subject matter and evaluation in use; correct notation alone does not establish a correct strategy.\n\n## Read the tree\n\nStart at the heading. Indentation groups children under their parent. `\u251c\u2500` starts a branch with more branches after it, and `\u2514\u2500` starts the last branch. `\u2502` continues the visual guide down the page.\n\nUnder a question, the branches are alternative answers. Take the answer that fits. Under a list, apply the relevant entries. A list can contain conditions, so reading the list does not mean doing every activity regardless of circumstances. `\u2192` means proceed to the step or result on its right.\n\nFor example:\n\n```\nIs my route safe?\n\u251c\u2500 YES \u2192 CONTINUE\n\u2514\u2500 NO \u2192 RECONSIDER\n```\n\nThis example asks one question and gives two possible results. It teaches the notation; it is not a bot implementation or a new rule for deciding safety.\n\n## Choices, lists and control\n\nThe phase meta contains several separate questions. First determine the phase; then assess safety; then consider the options in the activity list. The **ALWAYS** section, timed unlocks and applicable phase additions together describe the available activities. Reactive utility compares those activities. Their order on the page does not by itself specify a score.\n\nIn procedural FAB, an arrow can also point to a named stage or run another flow. A block placed further down a page is reached when the flow explicitly sends control there. Headings and references provide context; they do not silently add execution steps.\n\n| Form | Meaning |\n|---|---|\n| `\u2192 STAGE` | Continue at the named stage. |\n| `\u2192 run X FLOW` | Run that flow and return with its outcome. |\n| `\u2192 follow caller RESULT` | Return the named outcome to the caller. |\n| `\u2192 RETURN` | Finish this unit and return to its caller; with no caller, finish this walk. |\n| `\u2192 STOP` | End the whole walk and pause until instructed otherwise. |\n| `\u2192 go back to STAGE` | Resume at the named stage. |\n| `(loop back to \"question\")` | Repeat from the explicitly named question. |\n\nThese additional forms appear in the full specification. The phase-meta overview needs only the tree, English conditions and arrows.\n\n## Why use it for this bot?\n\nThe meta has to be understandable to the person directing the bot and to the developer implementing it. The tree puts phase changes, safety and available activities in one place, so both can discuss the same intended behavior. The implementation can then be examined against that visible model: which candidates are available, how they are compared, and what the bot actually does.\n\nA clear tree makes those questions easier to ask. Tests and human observation establish whether the bot's answers match the intended play.\n\n## Read next\n\nReturn to [D01: the meta and reactive utility](../../D01_2026-12-02-00-25_helper_ch01-goal-and-reactive-utility.md#2-the-meta-our-starting-model-of-play), or open the [complete FAB 1.1 specification](D142_fab-1-1-spec.md).\n\n[Contents](../../D00_00_README.md)"</script>
+</body></html>

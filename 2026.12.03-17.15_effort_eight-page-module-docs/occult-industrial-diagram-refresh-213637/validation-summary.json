@@ -1,0 +1,12 @@
+{
+  "diagrams": 14,
+  "browser_text_bounds": "passed",
+  "card_text_bounds": "passed",
+  "live_chapters_and_appendices": 8,
+  "full_size_image_links": "passed",
+  "top_and_bottom_navigation": "passed",
+  "palette_tokens": "passed",
+  "body_text_contrast": "4.55:1 or higher across primary, secondary and muted text on used surfaces",
+  "portable_regeneration": "identical outputs",
+  "first_party_visual_review": "contact sheet and full-size runtime, flow, team-map and perception screenshots"
+}

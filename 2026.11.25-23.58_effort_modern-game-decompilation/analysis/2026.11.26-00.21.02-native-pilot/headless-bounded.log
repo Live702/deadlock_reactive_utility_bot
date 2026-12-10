@@ -1,0 +1,109 @@
+2026-11-26 00:30:59 INFO  (LoggingInitialization) Using log config file: jar:file:/home/{username}/tools/ghidra-12.2/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml  
+2026-11-26 00:30:59 INFO  (LoggingInitialization) Using log file: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/headless-bounded.log  
+2026-11-26 00:30:59 DEBUG (GhidraObjectInputFilter) Including serial input filter: FileSystem/data/client.rmi.serial.filter  
+2026-11-26 00:30:59 INFO  (Preferences) Loading user preferences: /home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/bounded/profile/config/ghidra/ghidra_12.2_PUBLIC/preferences  
+2026-11-26 00:30:59 INFO  (ClassSearcher) Searching for classes...  
+2026-11-26 00:31:00 INFO  (ClassSearcher) Class search complete (1304 ms)  
+2026-11-26 00:31:01 INFO  (DefaultSSLContextInitializer) Initializing SSL Context  
+2026-11-26 00:31:01 INFO  (SecureRandomFactory) Initializing Random Number Generator...  
+2026-11-26 00:31:01 INFO  (SecureRandomFactory) Random Number Generator initialization complete: NativePRNGNonBlocking  
+2026-11-26 00:31:01 INFO  (UnixSystemTrustKeyStoreUtil) Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt  
+2026-11-26 00:31:01 INFO  (DefaultTrustManagerFactory) Loaded 120 trusted CA certificates from the OS trust store.  
+2026-11-26 00:31:01 INFO  (DefaultTrustManagerFactory) Loaded 117 trusted CA certificates from the Java default trust store.  
+2026-11-26 00:31:01 INFO  (FileCacheMaintenanceDaemon) Starting cache cleanup: /home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/bounded/profile/cache/ghidra/fscache2  
+2026-11-26 00:31:01 INFO  (FileCacheMaintenanceDaemon) Finished cache cleanup, estimated storage used: 0  
+2026-11-26 00:31:02 DEBUG (SleighLanguage) Took 517ms (180ms inside lock) to initialize language /home/{username}/tools/ghidra-12.2/Ghidra/Processors/x86/data/languages/x86-64.slaspec -> /home/{username}/tools/ghidra-12.2/Ghidra/Processors/x86/data/languages/x86-64.sla  
+2026-11-26 00:31:03 INFO  (AnalyzeHeadless) Headless startup complete (4353 ms)  
+2026-11-26 00:31:03 INFO  (ClassSearcher) Class searcher loaded 60 extension points (19 false positives)  
+2026-11-26 00:31:03 INFO  (HeadlessAnalyzer) HEADLESS Script Paths:
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BSim/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PDB/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/DATA/ghidra_scripts
+    /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Swift/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/8051/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Base/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/PIC/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/JVM/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts  
+2026-11-26 00:31:03 INFO  (HeadlessAnalyzer) HEADLESS: execution starts  
+2026-11-26 00:31:03 INFO  (HeadlessAnalyzer) Creating project: /home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/bounded/projects/NativeBotBounded  
+2026-11-26 00:31:03 DEBUG (DefaultProjectManager) No tools found; Installing default tools  
+2026-11-26 00:31:03 DEBUG (DefaultProjectManager) 	no recent project directories found  
+2026-11-26 00:31:03 INFO  (DefaultProject) Creating project: /home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/bounded/projects/NativeBotBounded  
+2026-11-26 00:31:03 INFO  (HeadlessAnalyzer) REPORT: Processing input files:   
+2026-11-26 00:31:03 INFO  (HeadlessAnalyzer)      project: /home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/bounded/projects/NativeBotBounded  
+2026-11-26 00:31:03 INFO  (HeadlessAnalyzer) IMPORTING: file:///home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/bounded/inputs/server.dll  
+2026-11-26 00:31:04 INFO  (ProgramLoader) Using Loader: Portable Executable (PE)  
+2026-11-26 00:31:04 INFO  (ProgramLoader) Using Language/Compiler: x86:LE:64:default:windows  
+2026-11-26 00:31:04 INFO  (ProgramLoader) Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib64]  
+2026-11-26 00:31:05 INFO  (TLSDirectory) TLS callbacks at 1829bfb18  
+2026-11-26 00:31:45 INFO  (ProgramLoader) Additional info:
+Loading file:///home/{username}/tools/n4-analysis/2026.11.26-00.21.02-native-pilot/bounded/inputs/server.dll?MD5=5174d17dd412537dcc7bc25a98153dcf...
+------------------------------------------------
+
+Searching 8 paths for library ADVAPI32.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library KERNEL32.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library STEAM_API64.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library TIER0.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library USER32.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library WS2_32.DLL...
+Library not found.
+------------------------------------------------
+
+Linking the External Programs of 'server.dll' to imported libraries...
+  [WS2_32.DLL] -> not found in project
+  [STEAM_API64.DLL] -> not found in project
+  [TIER0.DLL] -> not found in project
+  [KERNEL32.DLL] -> not found in project
+  [USER32.DLL] -> not found in project
+  [ADVAPI32.DLL] -> not found in project
+------------------------------------------------
+
+  
+2026-11-26 00:31:45 INFO  (HeadlessAnalyzer) IMPORTING: Loaded 0 additional files  
+2026-11-26 00:31:45 INFO  (HeadlessAnalyzer) REPORT: Execute script: SeedNativeBodies.java   
+2026-11-26 00:31:47 INFO  (HeadlessAnalyzer) SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/scripts/SeedNativeBodies.java  
+2026-11-26 00:31:47 INFO  (GhidraScript) SeedNativeBodies.java> Analyst-seeded body/prototype: 1807ff430 [[1807ff430, 1807ffda0]] float __fastcall FUN_1807ff430(pointer object_address, uint candidate_handle)  
+2026-11-26 00:31:47 INFO  (GhidraScript) SeedNativeBodies.java> Analyst-seeded body/prototype: 18084c450 [[18084c450, 18084cd56]] void __fastcall FUN_18084c450(pointer object_address, float frame_argument)  
+2026-11-26 00:31:47 INFO  (GhidraScript) SeedNativeBodies.java> Analyst-seeded body/prototype: 180822580 [[180822580, 180822813]] void __fastcall FUN_180822580(pointer object_address, float frame_argument)  
+2026-11-26 00:31:47 INFO  (HeadlessAnalyzer) REPORT: Execute script: ExportNativePilot.java '0x007ff430' '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/exports-bounded'   
+2026-11-26 00:31:48 INFO  (HeadlessAnalyzer) SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/scripts/ExportNativePilot.java  
+2026-11-26 00:31:49 INFO  (GhidraScript) ExportNativePilot.java> Exported rva-007ff430; warnings retained in result JSON  
+2026-11-26 00:31:49 INFO  (HeadlessAnalyzer) REPORT: Execute script: ExportNativePilot.java '0x0084c450' '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/exports-bounded'   
+2026-11-26 00:31:49 INFO  (HeadlessAnalyzer) SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/scripts/ExportNativePilot.java  
+2026-11-26 00:31:50 INFO  (GhidraScript) ExportNativePilot.java> Exported rva-0084c450; warnings retained in result JSON  
+2026-11-26 00:31:50 INFO  (HeadlessAnalyzer) REPORT: Execute script: ExportNativePilot.java '0x00822580' '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/exports-bounded'   
+2026-11-26 00:31:50 INFO  (HeadlessAnalyzer) SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.21.02-native-pilot/scripts/ExportNativePilot.java  
+2026-11-26 00:31:50 INFO  (GhidraScript) ExportNativePilot.java> Exported rva-00822580; warnings retained in result JSON  
+2026-11-26 00:31:52 INFO  (LocalFileSystem) /server.dll: file created (live)  
+2026-11-26 00:31:52 INFO  (HeadlessAnalyzer) REPORT: Save succeeded for: /server.dll (NativeBotBounded:/server.dll)  
+2026-11-26 00:31:52 INFO  (HeadlessAnalyzer) REPORT: Import succeeded  

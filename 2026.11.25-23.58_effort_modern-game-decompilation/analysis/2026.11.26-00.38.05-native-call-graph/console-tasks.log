@@ -1,0 +1,65 @@
+Picked up JAVA_TOOL_OPTIONS: -Duser.home="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile" -Djava.io.tmpdir="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/tmp"
+Picked up JAVA_TOOL_OPTIONS: -Duser.home="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile" -Djava.io.tmpdir="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/tmp"
+Picked up JAVA_TOOL_OPTIONS: -Duser.home="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile" -Djava.io.tmpdir="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/tmp"
+Picked up JAVA_TOOL_OPTIONS: -Duser.home="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile" -Djava.io.tmpdir="/home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/tmp"
+openjdk version "25.0.5.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/{username}/tools/ghidra-12.2/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/headless-tasks.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile/config/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (1400 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt (UnixSystemTrustKeyStoreUtil)  
+INFO  Loaded 120 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+INFO  Loaded 117 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+INFO  Headless startup complete (3309 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BSim/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PDB/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/DATA/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Swift/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/8051/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Base/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/PIC/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/JVM/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Opening existing project: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/projects/NativeBotBounded (HeadlessAnalyzer)  
+INFO  Opening project: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/projects/NativeBotBounded (HeadlessProject)  
+INFO  REPORT: Processing project file: /server.dll (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: SeedGraphBodies.java '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/task-functions.tsv'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts/SeedGraphBodies.java (HeadlessAnalyzer)  
+INFO  SeedGraphBodies.java> SEEDED 0x84f6a0 BrainNPCThinkVirtual370 body=[[18084f6a0, 18084f6ba]] signature=undefined FUN_18084f6a0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x6148f0 ThinkScheduleSuppressionPredicate body=[[1806148f0, 1806148f2]] signature=undefined FUN_1806148f0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x836df0 PostGatherVirtual407 body=[[180836df0, 1808372dc]] signature=undefined FUN_180836df0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x8040f0 TaskCallbackMap body=[[1808040f0, 18080415b]] signature=undefined FUN_1808040f0(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x60a330 TaskNameCallbackDispatcher body=[[18060a330, 18060a444]] signature=undefined FUN_18060a330(void) (GhidraScript)  
+INFO  SeedGraphBodies.java> SEEDED 0x7febc0 PathEnemyGoalBuilder body=[[1807febc0, 1807ff42d]] signature=undefined FUN_1807febc0(void) (GhidraScript)  
+INFO  REPORT: Execute script: ExportGraph.java '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/task-functions.tsv' '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/exports-tasks'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts/ExportGraph.java (HeadlessAnalyzer)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x84f6a0 BrainNPCThinkVirtual370 completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x6148f0 ThinkScheduleSuppressionPredicate completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x836df0 PostGatherVirtual407 completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x8040f0 TaskCallbackMap completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x60a330 TaskNameCallbackDispatcher completed=true (GhidraScript)  
+INFO  ExportGraph.java> GRAPH EXPORT 0x7febc0 PathEnemyGoalBuilder completed=true (GhidraScript)  
+INFO  REPORT: Save succeeded for processed file: /server.dll (HeadlessAnalyzer)  

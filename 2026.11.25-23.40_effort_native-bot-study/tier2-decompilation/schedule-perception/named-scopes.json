@@ -1,0 +1,103 @@
+[
+  {
+    "name": "PerformTaskBotAimAbility",
+    "va": "0x182b542a0",
+    "roots": [
+      "0x1807aa970"
+    ]
+  },
+  {
+    "name": "PerformTaskBotUseAbility",
+    "va": "0x182b542c0",
+    "roots": [
+      "0x1807aaa00"
+    ]
+  },
+  {
+    "name": "PerformTaskBotTestEndSchedule",
+    "va": "0x182b54300",
+    "roots": [
+      "0x1807aab40"
+    ]
+  },
+  {
+    "name": "PerformTaskBotGetPathToEnemy",
+    "va": "0x182b541a8",
+    "roots": [
+      "0x1807aabd0"
+    ]
+  },
+  {
+    "name": "PerformTaskBotGetPathToTarget",
+    "va": "0x182b541c8",
+    "roots": [
+      "0x1807aad50"
+    ]
+  },
+  {
+    "name": "PerformTaskBotGetPathToLocation",
+    "va": "0x182b541e8",
+    "roots": [
+      "0x1807aae40"
+    ]
+  },
+  {
+    "name": "PerformTaskBotMoveWithoutGoal",
+    "va": "0x182b54208",
+    "roots": [
+      "0x1807aaf00"
+    ]
+  },
+  {
+    "name": "PerformTaskBotStopZiplining",
+    "va": "0x182b54228",
+    "roots": [
+      "0x1807ab070",
+      "0x180831660"
+    ]
+  },
+  {
+    "name": "GatherConditions",
+    "va": "0x182b54190",
+    "roots": [
+      "0x1807fc6e0",
+      "0x180c7ffc0",
+      "0x180d33610",
+      "0x180d734b0",
+      "0x180d73660",
+      "0x180d73810",
+      "0x180d73c30",
+      "0x180dc4de0",
+      "0x181625e60",
+      "0x182233020"
+    ]
+  },
+  {
+    "name": "NPCBrainThink",
+    "va": "0x182b54150",
+    "roots": [
+      "0x180822580"
+    ]
+  },
+  {
+    "name": "PerformTaskBotPickupIdol",
+    "va": "0x182b542e0",
+    "roots": [
+      "0x180831370"
+    ]
+  },
+  {
+    "name": "PerformTaskBotWaitForMovementToUseZipline",
+    "va": "0x182b54248",
+    "roots": [
+      "0x1808318e0"
+    ]
+  },
+  {
+    "name": "PerformTaskBotWaitZipliningAttack",
+    "va": "0x182b54278",
+    "roots": [
+      "0x180831b50"
+    ]
+  }
+]

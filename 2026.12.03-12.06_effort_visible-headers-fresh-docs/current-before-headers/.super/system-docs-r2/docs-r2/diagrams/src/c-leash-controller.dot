@@ -1,0 +1,39 @@
+digraph leash {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, label="LeashingNativeController and its per-actor collaborators (UML class view; orange = static partial class, green = Decision namespace, blue = Utility library, grey = native-facing)", labelloc=t, nodesep=0.25, ranksep=0.6];
+  node [shape=record, fontname="Helvetica", fontsize=9, style=filled, fillcolor="#ffffff"];
+  edge [fontname="Helvetica", fontsize=8, arrowhead=vee];
+
+  LNC [label="{«static partial» LeashingNativeController|Actors: Dictionary\<uint,Actor\>\lScheduler: WorkScheduler\lTrace: DecisionTraceWriter\l147 distinct env variables read\l|Register() Pump() Plan()\lApply() ApplyNativeAim()\lApplyDelegatedMovement()\lApplyNativeInput() Damage() Finish()\l}", fillcolor="#ffe3b3"];
+  ACT [label="{Actor (nested, ~150 fields)|Handle, Life, Team, Lane, Executor\lProfile: JsonDocument (persona)\lFocus, Activity, Options[32]\l|one per owned bot\l}", fillcolor="#ffe3b3"];
+  WS [label="{WorkScheduler|round-robin dirty set\l|MarkDirty() TryRun()\l}", fillcolor="#e3f1e3"];
+  SC [label="{LeashScene|Self, Health, Threat, Targets[64]\lLanePoint, TowerPoint, RetreatPoint\l}", fillcolor="#e3f1e3"];
+  BEL [label="{Belief|lease over admitted entities\l|Capture(PolicyFrame) : Lease\l}", fillcolor="#e3f1e3"];
+  AR [label="{ActivityRunner|current IActivity, epoch,\lChannelClaims\l|Select() Tick() Yield()\l}", fillcolor="#e3f1e3"];
+  IA [label="{«interface» IActivity|Enter() Tick() Viability() Exit()\l}", fillcolor="#e3f1e3"];
+  ACTS [label="{LanePresence \| PressureStructure \| RetreatHeal|(LeashingActivity subclasses)\l}", fillcolor="#e3f1e3"];
+  PORT [label="{LeashExecutionPort|Command: LeashCommand\lParameters: ParameterState\l|Tick(kind) builds Stand/Face/Target\l}", fillcolor="#e3f1e3"];
+  CMD [label="{«record struct» LeashCommand|Actor, Tick, Epoch, Stand, Face,\lTarget, MoveRequested, FireRequested,\lHoldOnly\l}", fillcolor="#e3f1e3"];
+  SEL [label="{UtilitySelector|Select(options, trace, incumbent)\l}", fillcolor="#e3f1e3"];
+  POS [label="{PositionalScorer \| Fields \| PositionNetValue\| HotStoveState \| StructureDanger|position and threat scoring\l}", fillcolor="#e3f1e3"];
+  CM [label="{CoupledMotor|our reaction/turn/aim-error model\l|Apply(MotorFrame) : MotorOutput\l}", fillcolor="#e3f1e3"];
+  VAM [label="{ValveAimMotor|Valve-style aim from decode\l(N5_B_AIM, default off)\l}", fillcolor="#e3f1e3"];
+  GDA [label="{GoalDelegationAdapter|legs, arrival, stall, reassert,\lhold experiment\l|Update() : DelegationOrder\l}", fillcolor="#e3f1e3"];
+  NMO [label="{NativeMovementOrder|MoveTo debounce for\lours / valve executors\l}", fillcolor="#e3f1e3"];
+  TR [label="{DecisionTraceWriter|binary rows via ITraceBatchSink\l}", fillcolor="#eeeeee"];
+  LPF [label="{LegacyPerceptionFacade|RefreshFocus() for native focus\l}", fillcolor="#e3f1e3"];
+  CGS [label="{Bot.Utility.CommonGoalState|utility-owned goal, urgency revision\l}", fillcolor="#dbe8fb"];
+  POL [label="{Bot.Utility policies|PhaseGatePolicy, TargetChoicePolicy,\lTowerTradePolicy, LaningPlayPolicy,\lOscillationGuard, SwitchCost, ...\l(each behind its own env flag)\l}", fillcolor="#dbe8fb"];
+  RC [label="{«static» ReplicaControl|TryOrder() Command()\lNoOrderCommand()\l}", fillcolor="#ffe3b3"];
+  VARA [label="{ValveAimResearchAdapter|TickTarget(): brain.SetEnemy\lRequestValveMove(): brain.MoveTo\lObserveCommand() ComposeNative()\l}", fillcolor="#dddddd"];
+  PPC [label="{PolicyPerception|Capture() CaptureFiring()\l}", fillcolor="#dddddd"];
+  BRAIN [label="{«native» CCitadelPlayerBotNPCBrain|MoveTo, Stop, SetEnemy,\lSetSchedule, ApplyMovement\l(Deadworks bindings)\l}", fillcolor="#fde2e2"];
+
+  LNC -> ACT [arrowhead=diamond, dir=back, label="1..*"];
+  LNC -> WS; LNC -> TR; LNC -> PPC [label="per plan"];
+  ACT -> SC; ACT -> BEL; ACT -> AR; ACT -> PORT; ACT -> SEL; ACT -> CM; ACT -> VAM [style=dashed, label="if N5_B_AIM"]; ACT -> GDA; ACT -> NMO; ACT -> LPF; ACT -> CGS; ACT -> POS;
+  AR -> IA; ACTS -> IA [arrowhead=onormal, style=dashed];
+  ACTS -> PORT [label="delegate Tick"]; PORT -> SC; PORT -> CMD [label="produces"];
+  LNC -> POL [label="flag-gated calls"];
+  LNC -> RC [label="CONTROL only"]; RC -> CMD [label="rewrites"];
+  LNC -> VARA; GDA -> VARA [style=dashed, label="order executed by LNC"]; VARA -> BRAIN; LNC -> BRAIN [label="Stop / MoveTo /\nApplyMovement"];
+}

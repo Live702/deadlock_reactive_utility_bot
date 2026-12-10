@@ -1,0 +1,183 @@
+{
+  "created": "2026-11-26T04:44:00.196127",
+  "files": [
+    {
+      "path": "source/schema/CNPC_TrooperNeutral.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "e8b265ec6d4beec55ea8150c6eb7859c037db1717e8a3cae8529309e22eab35b"
+    },
+    {
+      "path": "source/schema/CNPC_TrooperNeutralVData.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "80598af939af644bdcb52980caad3508e23b041c76111d09eb0e7f6525ba9672"
+    },
+    {
+      "path": "source/schema/CAI_BaseNPCVData.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "d7a8963f28e6041d8b26f6297b988bc7a0da98614a37c960086c68630b58b2ed"
+    },
+    {
+      "path": "source/schema/CAI_CitadelNPCVData.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "3232be55d06cf6086f1a0d398a39ad6ce208b89d20d7d07faa22376c0acb82de"
+    },
+    {
+      "path": "source/schema/CCitadelWeaponInfo.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "31605d2c1a3d29fe312b99505ebd8fb04993b333f7c31dc28ceb4d6c2137a91a"
+    },
+    {
+      "path": "source/schema/CInfoTrooperNeutralCamp.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "260d4e0da9ec43342e827e27dcadd425c67e16b21a5f3a3780231c493c5f2d5d"
+    },
+    {
+      "path": "source/schema/CInfoTrooperNeutralSpawn.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "f6374a82d9d7140f6824d19f382af9aad9f33119f6355c6af98c443405da6922"
+    },
+    {
+      "path": "source/schema/CCitadel_NeutralCampVData.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "692adba75c7df8eac323f571aff0107c040538e8cac8f38aa08736a5794bc0c2"
+    },
+    {
+      "path": "source/schema/CNPC_Neutral_SinnersSacrifice.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "21f273edb3eb22a09825ba4f5debff3fbe4b509b35189bf02e186092f403d12b"
+    },
+    {
+      "path": "source/schema/CNPC_NeutralSinnerSacrificeVData.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "681443ce825ea3b389b89fbdf78c19eb5398fdcae524787ded47443931e69f3d"
+    },
+    {
+      "path": "source/schema/CCitadel_Modifier_NeutralDamageGrowthVData.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "d8b723aa9f09c564d2ddf168cac9b4d65b7540cb08a20e4946df1e18ab9c5d4a"
+    },
+    {
+      "path": "source/schema/CCitadel_Neutral_LightMeleeVData.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "a304a9f816d0bc9e3babbfb0ddce9785e7603b576bb334aab7572add468d80cc"
+    },
+    {
+      "path": "source/api/CBaseEntity.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "a960cf36badb4911643aaaaf4128b2ab6fdc4501977eb6b7e703449edab971ff"
+    },
+    {
+      "path": "source/api/CCitadelBaseAbility.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "f0c1ceac1143c12c52bd106e12fdc894d0c465c94cc3364f0986eac86ae82c05"
+    },
+    {
+      "path": "source/api/CCitadelAbilityComponent.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "531d10e6353254122c63c5290d1a43087434d9d20b647fc32a1edde547d9c884"
+    },
+    {
+      "path": "source/api/ModifierEvent.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "b2074536cbf76ba6d36ce79003b299c0726fa361af98f81c5ad415812660cdbf"
+    },
+    {
+      "path": "source/current-adapter/NativeCampFacts.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "1f6f51e461de1c0cc89946756e6b220d48d8f26962256b29a2a46cea267b67c0"
+    },
+    {
+      "path": "source/current-adapter/NativeTargetFacts.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "5ee529785e07060f6f2f626510befe14ad01893446f1e8db2eab5b6e4aad02e1"
+    },
+    {
+      "path": "source/current-adapter/NativeCandidateInventory.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "f680da7d3d92e87d14d579b4dd21fd4230c9243c9426391fb4ccf97b679978ee"
+    },
+    {
+      "path": "source/current-adapter/PolicyPerception.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "237233819e0dd442efb87158bfb843232880cd1c2cbc235fddb0dc033d9377db"
+    },
+    {
+      "path": "source/current-adapter/Model/Perception.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "753cdbddad1c7e438c30390c28f864388b6e1c73ce71c4377d8dfacc59e17240"
+    },
+    {
+      "path": "source/current-adapter/Model/PerceptionAudit.cs",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "6f850b493ed856d3a9dd49a943b1e69caff565d99b3823abfb6562a7feef5ed4"
+    },
+    {
+      "path": "source/intake/2026.11.26-04.36.43_claude-command-2_3928941.md",
+      "source": "pinned Deadworks d210ecf2 schema/API or inspected adapter snapshot; task intake",
+      "sha256": "e68d8ceba583f7f930df0b219af9760f5122744f8aed833ca446979eac3c84dd"
+    },
+    {
+      "path": "static-camp-catalogue.json",
+      "source": "subset of retained build6868 map/VData extraction; no runtime query",
+      "sha256": "ce26d9f2e866a78bf837904496066956a388e91df28be95f8b7693ba8e74bffe"
+    },
+    {
+      "path": "authored-native-properties.txt",
+      "source": "subset of retained build6868 map/VData extraction; no runtime query",
+      "sha256": "1466a05e8b22a1b521f9647d526d484951849bcaa6aff7d4d03c6456aa6b14f8"
+    },
+    {
+      "path": "source/active-lineage/NativeCampFacts.cs",
+      "source": "inspected run11/310d3ac lineage snapshot; source identity by hash, not installed-runtime claim",
+      "sha256": "1f6f51e461de1c0cc89946756e6b220d48d8f26962256b29a2a46cea267b67c0"
+    },
+    {
+      "path": "source/active-lineage/NativeTargetFacts.cs",
+      "source": "inspected run11/310d3ac lineage snapshot; source identity by hash, not installed-runtime claim",
+      "sha256": "5ee529785e07060f6f2f626510befe14ad01893446f1e8db2eab5b6e4aad02e1"
+    },
+    {
+      "path": "source/active-lineage/NativeLeashObservation.cs",
+      "source": "inspected run11/310d3ac lineage snapshot; source identity by hash, not installed-runtime claim",
+      "sha256": "0fe43eb18f05b409c9ba26b9ecfb9717d3a536fb2b2e0e25f3c954dcf85ed1e0"
+    },
+    {
+      "path": "source/active-lineage/NativeCandidateInventory.cs",
+      "source": "inspected run11/310d3ac lineage snapshot; source identity by hash, not installed-runtime claim",
+      "sha256": "f680da7d3d92e87d14d579b4dd21fd4230c9243c9426391fb4ccf97b679978ee"
+    },
+    {
+      "path": "source/active-lineage/PolicyPerception.cs",
+      "source": "inspected run11/310d3ac lineage snapshot; source identity by hash, not installed-runtime claim",
+      "sha256": "ca4e5305532774cc4ff75834f76d99c4d86de93c33ccb1b54bc402b2d94203e0"
+    },
+    {
+      "path": "source/active-lineage/Model/Perception.cs",
+      "source": "inspected run11/310d3ac lineage snapshot; source identity by hash, not installed-runtime claim",
+      "sha256": "6d10b547a3e2156f355955cfc3391b898fb309bcd0f8c2745e6ca249fa8c8fc7"
+    },
+    {
+      "path": "source/active-lineage/Decision/Belief.cs",
+      "source": "inspected run11/310d3ac lineage snapshot; source identity by hash, not installed-runtime claim",
+      "sha256": "fb84471eb4fc731911d6fd9a908dda23046b9ac5a9f7b2c6beee0bdce28e22af"
+    },
+    {
+      "path": "source/active-lineage/LeashingNativeController.cs",
+      "source": "inspected run11/310d3ac lineage snapshot; source identity by hash, not installed-runtime claim",
+      "sha256": "6766a1bf7753db72a3612e2bc73a712460cebf6f765c72af94c376bb817d2d96"
+    },
+    {
+      "path": "source/active-lineage/Decision/Activities/ActivityRunner.cs",
+      "source": "inspected run11/310d3ac lineage snapshot; source identity by hash, not installed-runtime claim",
+      "sha256": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f"
+    },
+    {
+      "path": "source/intake/2026.11.26-04.51.06_claude-command-2_3958481.md",
+      "source": "n2 explicit04.51 decision; supersedes n7 proposed hard-risk interpretation",
+      "sha256": "7e7423d7ee02f0ef3598c1339b67d924814a99b9a8b61ff0d296c31930a908cd"
+    }
+  ],
+  "runtimeActions": "NONE",
+  "codeChanges": "NONE; source copies only",
+  "policyUse": "raw diagnostic fields do not grant F17 permission"
+}

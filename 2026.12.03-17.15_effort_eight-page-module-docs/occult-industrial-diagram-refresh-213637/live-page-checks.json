@@ -1,0 +1,50 @@
+[
+  {
+    "page": "D02_alphalisk_and_fab.md",
+    "images": 2,
+    "full_size_links": "passed",
+    "top_bottom_navigation": "passed"
+  },
+  {
+    "page": "D03_how_our_code_reaches_the_game.md",
+    "images": 1,
+    "full_size_links": "passed",
+    "top_bottom_navigation": "passed"
+  },
+  {
+    "page": "D04_perception_reactive_utility_and_meta.md",
+    "images": 2,
+    "full_size_links": "passed",
+    "top_bottom_navigation": "passed"
+  },
+  {
+    "page": "D05_aim_controller.md",
+    "images": 1,
+    "full_size_links": "passed",
+    "top_bottom_navigation": "passed"
+  },
+  {
+    "page": "D06_movement_controller.md",
+    "images": 1,
+    "full_size_links": "passed",
+    "top_bottom_navigation": "passed"
+  },
+  {
+    "page": "A1_reuse_philosophy.md",
+    "images": 1,
+    "full_size_links": "passed",
+    "top_bottom_navigation": "passed"
+  },
+  {
+    "page": "A2_decompilation.md",
+    "images": 1,
+    "full_size_links": "passed",
+    "top_bottom_navigation": "passed"
+  },
+  {
+    "page": "A3_valve_brain.md",
+    "images": 1,
+    "full_size_links": "passed",
+    "top_bottom_navigation": "passed"
+  }
+]

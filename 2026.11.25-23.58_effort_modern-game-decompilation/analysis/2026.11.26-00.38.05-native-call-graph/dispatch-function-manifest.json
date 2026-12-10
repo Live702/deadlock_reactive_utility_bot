@@ -1,0 +1,209 @@
+[
+  {
+    "rva": "0x5e0ce0",
+    "label": "NPCThinkVectorAndOwnerDispatch",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x5e0ce0",
+        "end_rva_exclusive": "0x5e0cec"
+      },
+      {
+        "start_rva": "0x5e0cec",
+        "end_rva_exclusive": "0x5e0d14"
+      },
+      {
+        "start_rva": "0x5e0d14",
+        "end_rva_exclusive": "0x5e0db7"
+      },
+      {
+        "start_rva": "0x5e0db7",
+        "end_rva_exclusive": "0x5e0deb"
+      },
+      {
+        "start_rva": "0x5e0deb",
+        "end_rva_exclusive": "0x5e0df1"
+      },
+      {
+        "start_rva": "0x5e0df1",
+        "end_rva_exclusive": "0x5e0e74"
+      },
+      {
+        "start_rva": "0x5e0e74",
+        "end_rva_exclusive": "0x5e0f2e"
+      },
+      {
+        "start_rva": "0x5e0f2e",
+        "end_rva_exclusive": "0x5e0f6f"
+      },
+      {
+        "start_rva": "0x5e0f6f",
+        "end_rva_exclusive": "0x5e0f79"
+      }
+    ]
+  },
+  {
+    "rva": "0x609ff0",
+    "label": "PerformNPCThink",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x609ff0",
+        "end_rva_exclusive": "0x60a306"
+      }
+    ]
+  },
+  {
+    "rva": "0x611370",
+    "label": "NPCThinkGatherAndSchedule",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x611370",
+        "end_rva_exclusive": "0x61154d"
+      }
+    ]
+  },
+  {
+    "rva": "0x7fc6e0",
+    "label": "BrainGatherConditionsOverride",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x7fc6e0",
+        "end_rva_exclusive": "0x7fc8af"
+      }
+    ]
+  },
+  {
+    "rva": "0xd33610",
+    "label": "CitadelGatherConditions",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0xd33610",
+        "end_rva_exclusive": "0xd339d8"
+      }
+    ]
+  },
+  {
+    "rva": "0x6f35a0",
+    "label": "MaintainSchedule",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x6f35a0",
+        "end_rva_exclusive": "0x6f3ef2"
+      }
+    ]
+  },
+  {
+    "rva": "0x6ee210",
+    "label": "StartTaskDispatch",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x6ee210",
+        "end_rva_exclusive": "0x6ee3fc"
+      }
+    ]
+  },
+  {
+    "rva": "0x6ef5c0",
+    "label": "InstallNewSchedule",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x6ef5c0",
+        "end_rva_exclusive": "0x6ef7d1"
+      }
+    ]
+  },
+  {
+    "rva": "0x609cb0",
+    "label": "AlternateGatherConditions",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x609cb0",
+        "end_rva_exclusive": "0x609d6c"
+      }
+    ]
+  },
+  {
+    "rva": "0x60bfe0",
+    "label": "InheritedSlot487",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x60bfe0",
+        "end_rva_exclusive": "0x60c0b4"
+      }
+    ]
+  },
+  {
+    "rva": "0x1d72c80",
+    "label": "UpdateLastKnownNav",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x1d72c80",
+        "end_rva_exclusive": "0x1d72cf3"
+      },
+      {
+        "start_rva": "0x1d72cf3",
+        "end_rva_exclusive": "0x1d72d4c"
+      },
+      {
+        "start_rva": "0x1d72d4c",
+        "end_rva_exclusive": "0x1d73142"
+      },
+      {
+        "start_rva": "0x1d73142",
+        "end_rva_exclusive": "0x1d73362"
+      },
+      {
+        "start_rva": "0x1d73362",
+        "end_rva_exclusive": "0x1d73373"
+      },
+      {
+        "start_rva": "0x1d73373",
+        "end_rva_exclusive": "0x1d73380"
+      }
+    ]
+  },
+  {
+    "rva": "0x60c190",
+    "label": "PostThinkFlagSetter",
+    "boundary_source": "n4 exact8-byte store/return leaf; excludes padding and next RET stub",
+    "ranges": [
+      {
+        "start_rva": "0x60c190",
+        "end_rva_exclusive": "0x60c198"
+      }
+    ]
+  },
+  {
+    "rva": "0x81a2b0",
+    "label": "PhysicsInputPathPredicate",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x81a2b0",
+        "end_rva_exclusive": "0x81a2de"
+      },
+      {
+        "start_rva": "0x81a2de",
+        "end_rva_exclusive": "0x81a460"
+      },
+      {
+        "start_rva": "0x81a460",
+        "end_rva_exclusive": "0x81a46d"
+      },
+      {
+        "start_rva": "0x81a46d",
+        "end_rva_exclusive": "0x81a475"
+      }
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "file": "bot/server/game/citadel/bin/win64/server.dll",
+  "sha256": "d45cffb92be550e2e11f75de93dc033df2c723c6870e911e076adec20b483940",
+  "bytes": 64583832,
+  "purpose": "ASCII NUL-terminated name presence ONLY; not registration, binding, successful query, invocation or effects",
+  "cvarCount": 104,
+  "cvarNamesPresent": 89,
+  "commandCount": 46,
+  "commandNamesPresent": 41
+}

@@ -1,0 +1,18 @@
+{
+  "recorded_utc": "2026-12-01T01:52:36.926249+00:00",
+  "snapshot": "n1-aim-snapshot-17.51",
+  "results": [
+    {
+      "compiler": "GCC -O2 no contraction, Linux ms_abi reference",
+      "exit_code": 0,
+      "stdout": "{\"cases\":2022420,\"bitwise_mismatches\":0,\"mutant_mismatches\":751,\"mxcsr\":8096,\"game_tested\":false}\n",
+      "stderr": ""
+    },
+    {
+      "compiler": "MSVC /O2 /fp:precise Windows",
+      "exit_code": 0,
+      "stdout": "yaw_reference_test.cpp\nreconstructed_aim.cpp\nGenerating Code...\n{\"cases\":2022420,\"bitwise_mismatches\":0,\"mutant_mismatches\":727,\"mxcsr\":8096,\"game_tested\":false}\n",
+      "stderr": ""
+    }
+  ]
+}

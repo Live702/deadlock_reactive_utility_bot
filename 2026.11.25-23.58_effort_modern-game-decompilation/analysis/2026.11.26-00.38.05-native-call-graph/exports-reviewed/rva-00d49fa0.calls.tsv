@@ -1,0 +1,7 @@
+site	kind	target	instruction
+180d49fa9	direct-call	1805efdd0	CALL 0x1805efdd0
+180d49fc5	direct-call	1805efdd0	CALL 0x1805efdd0
+180d49fd0	computed-call	UNRESOLVED	CALL RBX
+180d49fe5	computed-call	UNRESOLVED	CALL qword ptr [RAX + 0xe8]
+180d49ffb	direct-call	180a0e320	CALL 0x180a0e320
+180d4a011	direct-call	1802539c0	CALL 0x1802539c0

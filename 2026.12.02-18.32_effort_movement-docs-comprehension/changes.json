@@ -1,0 +1,8 @@
+{
+  "changed": [
+    "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs/D03_2026.12.02-00.25_helper_ch03a-homebrew-pathing-and-movement.md",
+    "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs/D04_2026.12.02-00.25_helper_ch03b-homebrew-pathing-and-movement-run-history.md"
+  ],
+  "no_game_runs": true,
+  "source_note": "Inherited D03/D04 reports; D24 scheduler limitation; D67 modular design; packaged code and test project files read directly."
+}

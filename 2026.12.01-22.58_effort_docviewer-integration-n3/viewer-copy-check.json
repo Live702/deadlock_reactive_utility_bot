@@ -1,0 +1,14 @@
+{
+  "original_files_unchanged": [
+    "serve.py",
+    "assets/viewer.js",
+    "assets/viewer.css",
+    "assets/marked-12.0.2.min.js",
+    "assets/marked-LICENSE.md",
+    "licenses/marked-MIT.md",
+    "start-viewer.cmd",
+    "start-viewer.sh"
+  ],
+  "root_license": "MIT",
+  "third_party_notices": "unchanged"
+}

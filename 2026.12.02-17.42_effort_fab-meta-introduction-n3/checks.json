@@ -1,0 +1,23 @@
+{
+  "pages": [
+    {
+      "path": "D01_2026.12.02-00.25_helper_ch01-goal-and-reactive-utility.md",
+      "links": 7,
+      "status": 200
+    },
+    {
+      "path": ".super/reference/D141_fab-reading-guide.md",
+      "links": 3,
+      "status": 200
+    },
+    {
+      "path": ".super/reference/D142_fab-1-1-spec.md",
+      "links": 0,
+      "status": 200
+    }
+  ],
+  "source_flow_verbatim": true,
+  "intro_order_correct": true,
+  "spec_copy_exact": true,
+  "held_readme_sections_unchanged": true
+}

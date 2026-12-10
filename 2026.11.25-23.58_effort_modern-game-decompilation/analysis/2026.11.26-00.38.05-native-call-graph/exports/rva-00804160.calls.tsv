@@ -1,0 +1,3 @@
+site	kind	target	instruction
+1808041d1	direct-call	180a0e320	CALL 0x180a0e320
+1808041df	direct-call	180252070	CALL 0x180252070

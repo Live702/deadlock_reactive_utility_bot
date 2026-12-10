@@ -1,0 +1,39 @@
+{
+  "current_edition": "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs",
+  "fresh_edition": "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15",
+  "sources": [
+    "D01_2026-12-02-00-25_helper_ch01-goal-and-reactive-utility.md",
+    "D02_2026-12-02-00-38_helper_ch02-what-the-utility-brain-did.md",
+    "D03_2026-12-02-00-30_helper_ch03-exposed-api-layer.md",
+    "D04_2026-12-02-00-25_helper_ch04-homebrew-pathing-and-movement.md",
+    "D05_2026-12-02-00-25_helper_ch05-homebrew-pathing-and-movement-run-history.md",
+    "D06_2026-12-02-00-25_helper_ch06-homebrew-aim.md",
+    "D07_2026-12-02-00-25_helper_ch07-why-valve-code.md",
+    "D08_2026-12-02-00-25_helper_ch08-what-the-decompilation-gave-us.md",
+    "D09_2026-12-01-18-24_helper_handover-state.md",
+    "D10_2026-12-01-18-24_helper_run-ledger.md",
+    ".super/reference/D141_fab-reading-guide.md",
+    ".super/reference/D146_reactive-utility-equations.md",
+    ".super/reference/D148_aim-evidence.md",
+    ".super/reference/D147_runs-and-learnings.md",
+    ".super/reference/D145_alphalisk-and-handover.md"
+  ],
+  "narrative_pages": {
+    "1": "D01_00_README.md",
+    "2": "D02_how_our_code_reaches_the_game.md",
+    "3": "D03_perception_reactive_utility_and_meta.md",
+    "4": "D04_aim_controller.md",
+    "5": "D05_movement_controller.md",
+    "6": "D06_appendix_decompilation.md",
+    "7": "D07_appendix_valve_brain.md",
+    "8": "D08_appendix_reuse_philosophy.md"
+  },
+  "specifications": [
+    "FAB 1.1",
+    "Alphalisk 4.1"
+  ],
+  "new_figures": [
+    "perception-inputs.svg",
+    "valve-brain-task-cycle.svg"
+  ]
+}

@@ -1,0 +1,23 @@
+digraph contracts {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=11, label="Bot.Contracts module interfaces (src/Contracts/Types.cs:198-271). Every interface below has zero implementations and zero call sites in production code and tests at 3f7f431.", labelloc=t, nodesep=0.25, ranksep=0.45];
+  node [shape=record, fontname="Helvetica", fontsize=9, style="filled,dashed", fillcolor="#f4f4f4"];
+  edge [fontname="Helvetica", fontsize=8, arrowhead=onormal, style=dashed];
+  IOS [label="{«interface» IObservationSnapshots|Read(ctx): ObservationSnapshot\l}"];
+  IFP [label="{«interface» IFirePermission|Check(req, ctx): FirePermission\l}"];
+  IEO [label="{«interface» IExecutionOutcomeIntake|Accept(receipt / outcomes)\l}"];
+  IRU [label="{«interface» IReactiveUtility|Decide(snapshot, ctx): ActorIntent\l}"];
+  IMI [label="{«interface» IMovementIntents|Submit(MovementIntent)\l}"];
+  IAI [label="{«interface» IAimIntents|Submit(AimIntent)\l}"];
+  IMA [label="{«interface» IMovementAdapter|Apply(MovementIntent)\l}"];
+  IAA [label="{«interface» IAimAdapter|Apply(AimIntent, FirePermission)\l}"];
+  IBL [label="{«interface» IBotSessionLifecycle|Reset(LifecycleEvent)\l}"];
+  IBA [label="{«interface» IBotActivatable|Activate() Deactivate()\l}"];
+  IPS [label="{«interface» IPerceptionSession}"]; IUS [label="{«interface» IUtilitySession}"]; IMS [label="{«interface» IMovementSession|Advance()\l}"]; IAS [label="{«interface» IAimSession|Advance()\l}"];
+  IMAS [label="{«interface» IMovementAdapterSession}"]; IAAS [label="{«interface» IAimAdapterSession}"]; IBB [label="{«interface» IBotBrain}"]; IBRS [label="{«interface» IBotRuntimeSession|Tick(ctx)\l}"];
+  FACT [label="{factories|IPerceptionFactory, IReactiveUtilityFactory,\lIMovementFactory, IAimFactory,\lIMovementAdapterFactory, IAimAdapterFactory,\lIBotBrainFactory, IBotSessionFactory\l}"];
+  USED [label="{What production actually uses from Bot.Contracts|BotId, MatchId, DistanceMetric, PhaseGate*, TargetChoice*,\lTowerTrade*, SustainedPressure*, Ending*, Rune*, ZiplineTravel*,\lAbilityUseIntent, ISynchronousFireRay (implemented in Bot.Perception)\l}", style=filled, fillcolor="#dff2df"];
+  IPS -> IOS; IPS -> IFP; IPS -> IEO; IPS -> IBL; IPS -> IBA;
+  IUS -> IRU; IUS -> IBL; IMS -> IMI; IMS -> IBL; IMS -> IBA; IAS -> IAI; IAS -> IBL; IAS -> IBA;
+  IMAS -> IMA; IMAS -> IBL; IMAS -> IBA; IAAS -> IAA; IAAS -> IBL; IAAS -> IBA; IBB -> IUS; IBRS -> IBL; IBRS -> IBA;
+  FACT -> IPS [arrowhead=vee, label="creates"]; FACT -> IBRS [arrowhead=vee];
+}

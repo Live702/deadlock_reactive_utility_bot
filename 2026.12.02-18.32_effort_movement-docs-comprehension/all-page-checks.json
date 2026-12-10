@@ -1,0 +1,50 @@
+[
+  {
+    "page": "D02_2026.12.02-00.38_helper_ch02-what-the-utility-brain-did.md",
+    "links": 13,
+    "missing": [],
+    "http": 200,
+    "labels": {
+      "TESTED": 1,
+      "SUPPORTED": 2,
+      "UNKNOWN": 2,
+      "USER judged": 2
+    }
+  },
+  {
+    "page": "D03_2026.12.02-00.25_helper_ch03a-homebrew-pathing-and-movement.md",
+    "links": 13,
+    "missing": [],
+    "http": 200,
+    "labels": {
+      "TESTED": 1,
+      "SUPPORTED": 2,
+      "UNKNOWN": 2,
+      "USER judged": 2
+    }
+  },
+  {
+    "page": "D04_2026.12.02-00.25_helper_ch03b-homebrew-pathing-and-movement-run-history.md",
+    "links": 11,
+    "missing": [],
+    "http": 200,
+    "labels": {
+      "TESTED": 1,
+      "SUPPORTED": 8,
+      "UNKNOWN": 3,
+      "USER judged": 1
+    }
+  },
+  {
+    "page": ".super/reference/D147_runs-and-learnings.md",
+    "links": 12,
+    "missing": [],
+    "http": 200,
+    "labels": {
+      "TESTED": 1,
+      "SUPPORTED": 3,
+      "UNKNOWN": 2,
+      "USER judged": 2
+    }
+  }
+]

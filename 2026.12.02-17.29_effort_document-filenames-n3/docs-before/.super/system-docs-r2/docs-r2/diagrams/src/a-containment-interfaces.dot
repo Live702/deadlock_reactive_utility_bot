@@ -1,0 +1,63 @@
+// Containment view: what runs inside what, and the named interface on every crossing.
+// Source: reference/02_api-inventory.md sections 2-4 and 7 (IL scan of DeadworksManaged.Api.dll, metadata dump), source snapshot 3f7f431.
+// Edge style: solid = named API or callback (SUPPORTED by metadata/IL scan); red dashed = direct memory read around any API;
+// grey dashed = inside Deadworks' closed native side (ASSUMED from team notes).
+digraph G {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=11, compound=true, nodesep=0.3, ranksep=0.55, labelloc=t,
+         label="Containment and interfaces: one OS process, one address space (run 183 configuration, build 6883)"];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#2d3748"];
+
+  subgraph cluster_proc {
+    label="OS process deadworks.exe: one virtual address space. The CPU and the OS memory manager draw no line between the code below."; style="rounded"; color="#2b6cb0";
+
+    subgraph cluster_native {
+      label="Native code and native heaps (C/C++ allocators, not garbage-collected)"; style="rounded,filled"; fillcolor="#fff7f0"; color="#c05621";
+
+      engine [label="Source 2 engine DLLs\nengine2, schemasystem, navsystem, vphysics2"];
+      subgraph cluster_server {
+        label="server.dll (Valve, closed C++). Objects allocated and freed by Valve's own code; layout private to Valve"; style="rounded,filled"; fillcolor="#fff5f5"; color="#c53030";
+        game  [label="Game objects\nentities, pawns, CCitadelGameRules,\nCCitadelPlayerBot (C)"];
+        exec  [label="Valve execution code\nnavigator (path follow, steer),\nlocomotion input, aim/fire,\nability and shop routines"];
+        brain [label="Valve brain (decision layer)\nnpc_player_bot_brain: conditions,\nSelectSchedule, tasks, enemy choice"];
+      }
+      subgraph cluster_dwn {
+        label="Deadworks native host (closed). Owns its own native state: hook detours, resolved addresses, the callback table"; style="rounded,filled"; fillcolor="#fffff0"; color="#b7791f";
+        dwn [label="Signature resolution, detours,\nNativeCallbacks table (181 function pointers)"];
+      }
+
+    }
+    subgraph cluster_clr {
+      label=".NET 10 runtime (CoreCLR, itself native code), started by Deadworks. Owns the garbage-collected managed heap; we start no runtime of our own"; style="rounded,filled"; fillcolor="#f0f8ff"; color="#2b6cb0";
+      subgraph cluster_dwm {
+        label="Deadworks managed assemblies. Wrapper objects live on the managed heap and hold only a pointer (nint Handle) into Valve's memory"; style="rounded,filled"; fillcolor="#fffff0"; color="#b7791f";
+        entry [label="DeadworksManaged.dll\nEntryPoint (33 static entry methods)\n+ plugin loader"];
+        api   [label="DeadworksManaged.Api.dll\nwrappers: CAI_BaseNPC, Bots, Nav, Trace,\nConVar, Server, SchemaAccessor<T> ..."];
+      }
+      subgraph cluster_ours {
+        label="Our assemblies. All our objects live on the same managed heap; one extra thread of ours (evidence writer)"; style="rounded,filled"; fillcolor="#f0fff4"; color="#2f855a";
+        plug  [label="FirstBot.dll\n19 plugin classes : DeadworksPluginBase"];
+        libs  [label="Bot.Perception, Bot.Utility (ValveReplica),\nBot.Contracts, Bot.Host"];
+      }
+    }
+  }
+
+  // Hosting and entry
+  dwn -> entry [label="CoreCLR hosting:\nEntryPoint.Initialize(nint callbacksPtr)\npasses the NativeCallbacks table", style=dashed, color="#718096"];
+  engine -> dwn [label="engine frame / usercmd / damage hooks\n(detours, closed source)", style=dashed, color="#718096"];
+  dwn -> entry  [label="unmanaged calls into the\n33 EntryPoint static methods", style=dashed, color="#718096"];
+  entry -> plug [label="virtual calls on IDeadworksPlugin:\nOnGameFrame(bool,bool,bool), OnProcessUsercmds(evt),\nOnAbilityAttempt(evt), OnTakeDamage(evt) ..."];
+  plug -> libs  [label="ordinary .NET method calls\n(project references)"];
+
+  // Our calls out through the API
+  plug -> api [label="CAI_BaseNPC.MoveTo / Stop / SetEnemy / SetSchedule\nCCitadelPlayerBotNPCBrain.ApplyMovement\nBots.SetAiEnabled, ConVar.Set*, Server.ExecuteCommand\nNav.FindPath, Trace.TraceShape"];
+  api -> dwn  [label="function pointers from NativeCallbacks:\nNpcMoveTo, NpcStopMoving, NpcSetEnemy, NpcSetSchedule,\nBotGetMoveInput, BotGetMatchFlagOffset, SetConVar*,\nExecuteServerCommand, NavFindPath, TraceShapeFn"];
+  dwn -> brain [label="NpcMoveTo -> ForceNpcGo 0x1805f3c10\n-> SCHED_FORCED_GO (enters the brain's\nschedule system)", color="#c53030"];
+  dwn -> exec  [label="calls by resolved address\n(BotGetMoveInput, nav, trace)"];
+  brain -> exec [label="tasks invoke\nexecution code"];
+  api -> game  [label="SchemaAccessor<T>: read/write\nschema fields by offset (GetSchemaField)"];
+
+  // Around the API
+  plug -> game  [label="Marshal.Read*(base + offset), read-only, no API:\nB brain, C CCitadelPlayerBot, E enemy services,\nS senses, G game rules (decoded on 6882)", style=dashed, color="#c53030", fontcolor="#c53030"];
+  plug -> brain [label="Marshal.Read* of brain fields\n(+0x1564 re-pick deadline, +0x1890 pending ability ...)", style=dashed, color="#c53030", fontcolor="#c53030"];
+}

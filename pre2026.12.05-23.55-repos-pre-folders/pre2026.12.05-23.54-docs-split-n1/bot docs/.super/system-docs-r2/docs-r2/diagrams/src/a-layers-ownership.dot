@@ -1,0 +1,60 @@
+// Component and layer boundaries with data ownership (source 3f7f431). Arrows point from caller to callee.
+// Edge colour: blue = public Deadworks API, orange = raw memory read at a decoded offset (internal), grey = in-process managed call.
+digraph G {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=11, nodesep=0.3, ranksep=0.55, labelloc=t, newrank=true,
+         label="Layers, boundaries and data ownership"];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=9.5];
+  edge  [fontname="Helvetica", fontsize=8.5, color="#718096"];
+
+  subgraph cluster_L4 {
+    label="L4  Our managed code (FirstBot.dll and src/ libraries)"; style="rounded,filled"; fillcolor="#f0fff4"; color="#2f855a";
+    subgraph cluster_fb {
+      label="FirstBot.dll  (references Deadworks; owns all engine-typed code)"; style="rounded"; color="#38a169";
+      plugins [label="19 plugin classes on N5PluginBase\nFirstBot, NativeBrainObserver, WorldSnapshot,\nPolicyPerception, LaningController, CombatController ...\nOWNS: owned-bot table, per-slot usercmd intent,\nactor state, evidence queues"];
+      lnc [label="LeashingNativeController (73 partial files, ~8,800 lines)\nplan, utility selection, motor, delegation, aim/enemy push\nOWNS: per-actor decisions, goals, delegation state"];
+      nfr [label="NativeFieldReader / NativeBrainObserver\nOWNS: copies of Valve brain fields\n(read-only, version-guarded 6882/6883)"];
+      rc  [label="ReplicaControl host\nOWNS: replica orders per actor"];
+      ej  [label="EvidenceJournalWorker (own thread)\nOWNS: journals on disk"];
+    }
+    subgraph cluster_src {
+      label="src/ libraries  (no Deadworks reference)"; style="rounded"; color="#38a169";
+      host [label="Bot.Host (40 lines)\nLegacyControllerHost: Pump/EndFrame/\nFinish/Reset pass-through"];
+      util [label="Bot.Utility (8,489 lines)\npolicies + ValveReplica (4,398 lines):\nschedule ladder, scheduler, targeting, movement\nOWNS: pure decision logic, replica state"];
+      perc [label="Bot.Perception (733 lines)\npure geometry / admission helpers"];
+      con  [label="Bot.Contracts (597 lines)\nrecords and enums"];
+    }
+  }
+  subgraph cluster_L3 {
+    label="L3  Deadworks managed API (DeadworksManaged.Api / .Game, v0.6.5)"; style="rounded,filled"; fillcolor="#fffff0"; color="#b7791f";
+    api [label="Curated wrappers: Bots, CAI_BaseNPC, CCitadelPlayerBotNPCBrain,\nCCitadelPlayerPawn, Nav, Trace, Entities, GameRules, GlobalVars,\nServer, ConVar, plugin callbacks and events"];
+    gen [label="Generated schema views (DeadworksManaged.Game.Schema, 5,099 types)\nfield offsets resolved at run time through Valve's schema system"];
+    ni  [label="NativeInterop: 181 unmanaged function pointers\n(NativeCallbacks table from the native host)"];
+  }
+  subgraph cluster_L2 {
+    label="L2  Deadworks native integration (in deadworks.exe)"; style="rounded,filled"; fillcolor="#fffaf0"; color="#c05621";
+    dwn [label="Native host: CLR hosting, hooks (game frame, usercmds,\nentity, ability attempt, NPC schedule select ...),\nnative helpers resolved against server.dll"];
+  }
+  subgraph cluster_L1 {
+    label="L1  Valve native code (server.dll, engine DLLs)"; style="rounded,filled"; fillcolor="#fff5f5"; color="#c53030";
+    vbot [label="Valve bot: brain (CAI_BaseNPC scheduler, conditions,\nenemy services, senses, navigator), CCitadelPlayerBot (m_pBot)\nOWNS: schedules, paths, steering, view, aim, fire, enemy choice"];
+    game [label="Game state: entities, pawns, CCitadelGameRules,\nnav mesh, physics, usercmd processing\nOWNS: world truth"];
+  }
+
+  plugins -> host [label="Pump/EndFrame"];
+  host -> lnc [label="via ILegacyControllerLifecycle"];
+  plugins -> lnc;
+  lnc -> util; lnc -> perc; lnc -> rc; rc -> util; util -> con; perc -> con; host -> con;
+  plugins -> ej; lnc -> ej; nfr -> ej;
+  plugins -> api [color="#2b6cb0", label="calls / overrides"];
+  lnc -> api [color="#2b6cb0", label="MoveTo, Stop, SetEnemy,\nSetSchedule, Nav, Trace"];
+  lnc -> gen [color="#2b6cb0", label="brain.Schema reads"];
+  nfr -> gen [color="#2b6cb0"];
+  nfr -> vbot [color="#dd6b20", penwidth=1.6, label="Marshal.Read* at\ndecoded offsets"];
+  api -> ni; gen -> ni [label="GetSchemaField"];
+  ni -> dwn [label="function pointers"];
+  dwn -> plugins [style=dashed, label="callbacks via\nEntryPoint"];
+  dwn -> vbot; dwn -> game;
+  gen -> game [style=dotted, label="pointer + offset\ndereference"];
+  vbot -> game [label="writes usercmds,\nreads world"];
+  con -> api [style=invis, weight=20]; ej -> gen [style=invis, weight=20]; ni -> dwn [style=invis, weight=20]; dwn -> vbot [style=invis, weight=20];
+}

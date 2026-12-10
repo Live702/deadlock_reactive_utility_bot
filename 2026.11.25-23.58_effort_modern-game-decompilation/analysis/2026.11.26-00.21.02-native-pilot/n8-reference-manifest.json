@@ -1,0 +1,17 @@
+[
+  {
+    "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/1807ff430-full.asm",
+    "snapshot": "n8-reference/1807ff430-full.asm",
+    "sha256": "dc285e45616b0179ed90e3ec61ffe3907765824e2ac0d1705ef38b098bb65a13"
+  },
+  {
+    "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/18084c450-full.asm",
+    "snapshot": "n8-reference/18084c450-full.asm",
+    "sha256": "0185f8a27d95c42de5cb44500ed85f4fa45662b4d510136790a1a18679072807"
+  },
+  {
+    "source": "2026.11.25-23.37_effort_native-bot-reuse/binary/disassembly/180822580-full.asm",
+    "snapshot": "n8-reference/180822580-full.asm",
+    "sha256": "8d65aa29e32d6a6eb4a1108efd4fd816a9e6372eee030a4eb0f7e1d07a88d119"
+  }
+]

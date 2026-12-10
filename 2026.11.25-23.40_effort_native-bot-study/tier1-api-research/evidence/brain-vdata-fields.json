@@ -1,0 +1,179 @@
+{
+  "fields": [
+    {
+      "type": "float",
+      "name": "m_flAirJumpMin",
+      "localOverride": "200.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flClimbUpCostBase",
+      "localOverride": "32.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flClimbUpCostScalar",
+      "localOverride": "0.5"
+    },
+    {
+      "type": "float",
+      "name": "m_flDashDamageThreshold",
+      "localOverride": "0.05"
+    },
+    {
+      "type": "float",
+      "name": "m_flDashDamageTickDown",
+      "localOverride": "0.2"
+    },
+    {
+      "type": "float",
+      "name": "m_flDefendBaseSearchRadius",
+      "localOverride": "1800.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flDisengageFromEnemyToLaneDist",
+      "localOverride": "1200.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flEnemyDistanceForReload",
+      "localOverride": "1200"
+    },
+    {
+      "type": "float",
+      "name": "m_flFaceTargetDistance",
+      "localOverride": "1200.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flJumpMaxDist",
+      "localOverride": "200.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flJumpMaxDrop",
+      "localOverride": "1024.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flJumpMaxRise",
+      "localOverride": "350.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flJumpMinDist",
+      "localOverride": "50.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flMajorStuckTime",
+      "localOverride": null
+    },
+    {
+      "type": "float",
+      "name": "m_flMaxPathDistance",
+      "localOverride": "1300.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flMinAbilityAimTime",
+      "localOverride": null
+    },
+    {
+      "type": "float",
+      "name": "m_flMinDesiredDashDist",
+      "localOverride": "200.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flMinLanePathDistance",
+      "localOverride": "250.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flMinShootTimeToReload",
+      "localOverride": "0.75"
+    },
+    {
+      "type": "float",
+      "name": "m_flNavGoalTolerance",
+      "localOverride": "32.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flReloadEnemyFarPct",
+      "localOverride": "0.5"
+    },
+    {
+      "type": "float",
+      "name": "m_flReloadEnemyLoSPct",
+      "localOverride": "0.5"
+    },
+    {
+      "type": "float",
+      "name": "m_flReloadEnemyLosTime",
+      "localOverride": "0.5"
+    },
+    {
+      "type": "float",
+      "name": "m_flStuckDistance",
+      "localOverride": null
+    },
+    {
+      "type": "float",
+      "name": "m_flStuckTime",
+      "localOverride": "1.5"
+    },
+    {
+      "type": "float",
+      "name": "m_flStuckTimeAir",
+      "localOverride": "3.0"
+    },
+    {
+      "type": "float",
+      "name": "m_flVerticalAttachOffset",
+      "localOverride": "16.0"
+    },
+    {
+      "type": "int",
+      "name": "m_unMajorStuckAttemptCount",
+      "localOverride": null
+    }
+  ],
+  "entryOverrides": {
+    "npc_player_bot_brain": "{",
+    "_class": "\"npc_player_bot_brain\"",
+    "m_flSightRangePlayers": "1600.0",
+    "m_flSightRangeNPCs": "1600.0",
+    "m_flSightRange": "1600.0",
+    "m_flTurnRate": "15.0",
+    "m_navHull": "1",
+    "m_flFaceTargetDistance": "1200.0",
+    "m_flJumpMaxRise": "350.0",
+    "m_flAirJumpMin": "200.0",
+    "m_flJumpMaxDrop": "1024.0",
+    "m_flJumpMaxDist": "200.0",
+    "m_flJumpMinDist": "50.0",
+    "m_flClimbUpCostBase": "32.0",
+    "m_flClimbUpCostScalar": "0.5",
+    "m_flVerticalAttachOffset": "16.0",
+    "m_flNavGoalTolerance": "32.0",
+    "m_flStuckTime": "1.5",
+    "m_flStuckTimeAir": "3.0",
+    "m_flMaxPathDistance": "1300.0",
+    "m_flMinLanePathDistance": "250.0",
+    "m_flEnemyDistanceForReload": "1200",
+    "m_flReloadEnemyFarPct": "0.5",
+    "m_flReloadEnemyLoSPct": "0.5",
+    "m_flReloadEnemyLosTime": "0.5",
+    "m_flMinShootTimeToReload": "0.75",
+    "m_flDashDamageThreshold": "0.05",
+    "m_flDashDamageTickDown": "0.2",
+    "m_flMinDesiredDashDist": "200.0",
+    "m_flDisengageFromEnemyToLaneDist": "1200.0",
+    "m_flDefendBaseSearchRadius": "1800.0"
+  },
+  "npcUnitsDecodedSHA256": "bd6da5f5f09a8e5bdffced77de7306efaa0ea9cd01015fd9b761613296108e7a",
+  "npcUnitsSource": "n3 CRC extraction; compare-manifest.json pins decoded file to tracking e835dad; this is not an in-memory read"
+}

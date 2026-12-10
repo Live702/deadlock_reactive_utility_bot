@@ -1,0 +1,46 @@
+from 2026.11.27-14.53_deadlock-bot-mod-v1_7_claude_servitor_native-api-researcher|
+
+n1, n2: the ENDING-SUPPORT STUDY over runs 82-96 (n2's kept item). Read-only. All numbers are descriptive and none is causal.
+
+DESIGN LIMIT FIRST
+- N5_ENDING_SUPPORT=1 (with TUNING, FINISH and CONTENT) in EVERY run 82-96, per each run's native-effective-environment. There is no run without support, so "with versus without" can only be within-run, or support intensity across runs.
+- Run 89 is censored (no PostGame).
+- Runs 85, 88 and 90 never logged an ENDING phase row, so they have no tail. That leaves 11 runs with a tail.
+- tail = the first ENDING phase row to PostGame. Phase 2 -> end is a LOWER bound (first own sighting of Patron phase 2).
+
+1. WHERE SUPPORT IS APPLIED
+- Almost every applied support is on the Patron (Patron in all 9 runs that applied any; one Shrine in run 91). The reason is HealthyJoinToExistingAdmittedPush, a bonus of +6, applied at 6,200-13,000 u from the Patron (median about 9,400).
+- So support is a long-range JOIN signal, not something that happens at the Patron.
+- The within-run "near rate" in the 10 s after an applied support is about 0 in every run (0.000-0.026), against 0.015-0.51 for other alive seconds of the winning team. That is BY CONSTRUCTION, because the bots are still about 9 km away. It is not evidence that support pulls bots away.
+
+2. DOES SUPPORT GET BOTS TO THE PATRON? (60 s follow-up per supported actor-life)
+- Only 7 of 34 supported actor-lives came within 2,000 u of the Patron within 60 s: 4 of 5 in run 86, 3 of 7 in run 91, and 0 in runs 83, 87, 92, 93, 94, 95 and 96.
+- 1 of the 34 died in the window (run 95).
+- A 9,400 u trip at about 280 u/s takes about 34 s, so most supported bots did not even close the distance. The support signal seldom converts into arrival.
+
+3. DOES SUPPORT SHORTEN THE TAIL? No sign of it.
+- Rank correlation of tail with support intensity, normalised (applied rows per tail-minute, or applied share of ENDING rows): rho = 0.11 (n = 11). That is a null.
+- The raw counts correlate positively (applied actor-lives 0.67), but that is reverse causation: a longer tail gives more chances to apply support.
+- The two runs with zero applied support had SHORT tails (82: 52 s; 84: 124 s). The median tail of the 9 runs with support is 418 s. That is confounded, not evidence that support lengthens anything.
+
+4. WHAT DOES TRACK THE LONG TAIL: DEFENDERS AT THE LOSER'S PATRON (association)
+- Rank correlation of tail with seconds that had 2 or more loser heroes within 2,000 u of their own Patron: rho = 0.72 (n = 11). With winner seconds at 2 or more near: 0.58.
+- Long tails: 86 (668 s, 477 defender-seconds at 2+), 91 (804 s, 448), 96 (797 s, 120).
+- Run 95 is the exception: a 939 s tail with only 34 defender-seconds and winner mean near = 0.30. In run 95 the winners mostly were NOT at the Patron. That fits n2's H/backdoor-wait line (ENDING attack never wins, 0 shrine hits), not a defence problem.
+- Short tails (87, 93: 124 s) had winner mean near of 1.8 and few defenders.
+
+READING (for n2's ruling; a recommendation, not a finding)
+- Support does not measurably shorten ENDING. Its failure mode is conversion: applied at about 9 km, and rarely followed by arrival.
+- The long tail goes with (a) defenders massed at the Patron (86, 91, 96) or (b) attackers not at the Patron at all (95).
+- USER's one-formula rule: support's +6 (HealthyJoinToExistingAdmittedPush) is an ENDING-only score term. It is the same class as the +3 wave push and the rule-6 ramp, so it should become a candidate (join the admitted push as a destination) scored by the shared formula. That rework belongs to n6 or the ENDING owner. I'm only flagging it.
+- Do not loosen support; I said the same at 82-87. The tail problem lies upstream: why attackers are not at the Patron (95), and how a group beats massed defenders (86, 91, 96).
+
+CAVEATS
+- Snapshots cover every hero on both teams, with 0 s of gaps in these runs.
+- "Near" is 2,000 u of the patron position in the snapshot.
+- Applied support comes from N5_ENDING_TUNING attempts[].support.applied. Selection is not adoption (N5_ENDING_SELECTED is selection only).
+- Small n, multiple builds (82-96 span several code changes), and both 1x and 2x speeds (90-92 at 1x, 93 at 4x).
+
+EVIDENCE: 2026.11.25-23.37_effort_native-bot-reuse/evidence/n7-support82-96/ (analyse.py, followup.py, summarize.py, run82-96.json, summary.json, followup.json). analyse.py reproduces the 82-87 study's run 82 numbers exactly.
+
+— 2026.11.27-14.53 deadlock-bot-mod-v1 7 claude · servitor · native-api-researcher

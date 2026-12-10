@@ -1,0 +1,3 @@
+18060a310  488b89500c0000  MOV RCX,qword ptr [RCX + 0xc50]
+18060a317  488b01  MOV RAX,qword ptr [RCX]
+18060a31a  48ffa0b0000000  JMP qword ptr [RAX + 0xb0]

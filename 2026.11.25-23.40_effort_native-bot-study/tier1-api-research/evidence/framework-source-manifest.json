@@ -1,0 +1,286 @@
+[
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Api/Bots.cs",
+    "file": "deadworks/managed/DeadworksManaged.Api/Bots.cs",
+    "sha256": "a1538a6e84651767888a00c7aef25c721b8e5a868509f044a48e7a0b541214d8",
+    "bytes": 5738
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Api/Entities/CAI_BaseNPC.cs",
+    "file": "deadworks/managed/DeadworksManaged.Api/Entities/CAI_BaseNPC.cs",
+    "sha256": "654f773121d4235c29de978a03f09fcbd39bb466983761f8060a8711cee2e7fb",
+    "bytes": 6559
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Api/Entities/CAI_CitadelNPC.cs",
+    "file": "deadworks/managed/DeadworksManaged.Api/Entities/CAI_CitadelNPC.cs",
+    "sha256": "695fbc04a059309458af574ecf0fa27ea17a8c7231ab45fcd96b32cce9c5e578",
+    "bytes": 2680
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Api/Entities/CCitadelPlayerBotNPCBrain.cs",
+    "file": "deadworks/managed/DeadworksManaged.Api/Entities/CCitadelPlayerBotNPCBrain.cs",
+    "sha256": "13c35428b5bec3b37cc1b7069e50ec7f912c78e7d66e8b1f7acee7be5a7b7fb6",
+    "bytes": 2636
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Api/Entities/CCitadelPlayerPawn.cs",
+    "file": "deadworks/managed/DeadworksManaged.Api/Entities/CCitadelPlayerPawn.cs",
+    "sha256": "b849df08340e11a4837fd235c8a8394fe2fbebf32e2494402bddc22b8b85c963",
+    "bytes": 20574
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Api/Events/NpcSelectScheduleEvent.cs",
+    "file": "deadworks/managed/DeadworksManaged.Api/Events/NpcSelectScheduleEvent.cs",
+    "sha256": "e6a855a09587f0648c8b72aed81939959bb4c5fbeeb4b1b4e5b2f9c37d3eab69",
+    "bytes": 988
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Api/ConVar.cs",
+    "file": "deadworks/managed/DeadworksManaged.Api/ConVar.cs",
+    "sha256": "821ba8ef117d220348254612ad9167cf75fb8ab7490652f3148ddbc75c957504",
+    "bytes": 4215
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "deadworks/src/Core/NativeBot.cpp",
+    "file": "deadworks/deadworks/src/Core/NativeBot.cpp",
+    "sha256": "04bf78babb5d58e97308c00f277f9b7dad6b6f455b7629c2524de5b44329d233",
+    "bytes": 8811,
+    "remoteByteEqual": true
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "deadworks/src/Core/NativeNpc.cpp",
+    "file": "deadworks/deadworks/src/Core/NativeNpc.cpp",
+    "sha256": "b02ebacb96601694a8a3edf8c871167d20c7438ec430d28567703ce6b6ca43ae",
+    "bytes": 9034,
+    "remoteByteEqual": true
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "deadworks/src/Core/NativeOffsets.hpp",
+    "file": "deadworks/deadworks/src/Core/NativeOffsets.hpp",
+    "sha256": "fcd87221b29cf4171f24d319a9837d51386cd062e6df418573b848afb2e2d7af",
+    "bytes": 4908
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "deadworks/src/Core/Hooks/NpcSchedule.cpp",
+    "file": "deadworks/deadworks/src/Core/Hooks/NpcSchedule.cpp",
+    "sha256": "096b0cf42a311f9237a639457a8caddfd9ba34e4f742b4d5833e1d211b993c0d",
+    "bytes": 1246
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "config/deadworks_mem.jsonc",
+    "file": "deadworks/config/deadworks_mem.jsonc",
+    "sha256": "dfb2abb46e41750334333c2404ab5eaea71c7f8e1d1ec76916aa7c3547cd19b0",
+    "bytes": 21162
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Game/Generated/Schema/Classes/CBotDifficultyDefinition.cs",
+    "file": "deadworks/managed/DeadworksManaged.Game/Generated/Schema/Classes/CBotDifficultyDefinition.cs",
+    "sha256": "6a0276f46b7590b253cfc07ee4ea422fbcfe58c4d4f6a1092d300503c23aa0d8",
+    "bytes": 25156
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Game/Generated/Schema/Classes/CCitadelPlayerBotNPCBrain.cs",
+    "file": "deadworks/managed/DeadworksManaged.Game/Generated/Schema/Classes/CCitadelPlayerBotNPCBrain.cs",
+    "sha256": "3096df31ed75422e58802e28caea563ffad52901e4fccf07a4f2e210b537adac",
+    "bytes": 1349
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Game/Generated/Schema/Classes/CCitadelPlayerBotNPCBrainVData.cs",
+    "file": "deadworks/managed/DeadworksManaged.Game/Generated/Schema/Classes/CCitadelPlayerBotNPCBrainVData.cs",
+    "sha256": "dc1beee81f0bdf95f5d1c8d6d8899f73a8b31736ed8f99ad852af06ebc1ae8df",
+    "bytes": 9125
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Game/Generated/Schema/Classes/CAI_BaseNPC.cs",
+    "file": "deadworks/managed/DeadworksManaged.Game/Generated/Schema/Classes/CAI_BaseNPC.cs",
+    "sha256": "99c6dbb9b90c237ff308e4b69e7036c7363a22b90ab04ffa82e9971a2d02e47b",
+    "bytes": 23279
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Game/Generated/Schema/Classes/CAI_EnemyServices.cs",
+    "file": "deadworks/managed/DeadworksManaged.Game/Generated/Schema/Classes/CAI_EnemyServices.cs",
+    "sha256": "52bd983e4a1193ebb810e0c18c91801727e2f005bc25c09101ccb9fe1e805041",
+    "bytes": 1332
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Game/Generated/Schema/Classes/CAI_Scheduler.cs",
+    "file": "deadworks/managed/DeadworksManaged.Game/Generated/Schema/Classes/CAI_Scheduler.cs",
+    "sha256": "44f04147c703401d23140c9dc8cb7b9479fd2a071a3b6bb047f23466688670a9",
+    "bytes": 1936
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Game/Generated/Schema/Classes/CAI_Senses.cs",
+    "file": "deadworks/managed/DeadworksManaged.Game/Generated/Schema/Classes/CAI_Senses.cs",
+    "sha256": "c9f73ae6adfb14fd79f055185471c118acaf8162b9ce5d76e31fe6db0fe3766f",
+    "bytes": 2785
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Game/Generated/Console/ConVars.g.cs",
+    "file": "deadworks/managed/DeadworksManaged.Game/Generated/Console/ConVars.g.cs",
+    "sha256": "9fd5e6a2531b3e431cc3eddd849bfcd05ae32127501e998b80e23ff7b7b30c36",
+    "bytes": 745325
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Game/Generated/Console/ConCommands.g.cs",
+    "file": "deadworks/managed/DeadworksManaged.Game/Generated/Console/ConCommands.g.cs",
+    "sha256": "ff40609cb1962d9598d87a64ba9749298adfb4985a499a9638b1cd95f7612d1c",
+    "bytes": 222629
+  },
+  {
+    "repo": "paralin/modlock",
+    "pin": "4d1c31e031447a70b7cdd0708d22de6532b14d99",
+    "path": "src/wasm/manifest.proto",
+    "file": "modlock/src/wasm/manifest.proto",
+    "sha256": "a362e2eb440a119c7a5ab34245a8bf07bb249ef9544596c6ca5f400381e6eac5",
+    "bytes": 7885,
+    "remoteByteEqual": true
+  },
+  {
+    "repo": "paralin/modlock",
+    "pin": "4d1c31e031447a70b7cdd0708d22de6532b14d99",
+    "path": "src/wasm/wasm.proto",
+    "file": "modlock/src/wasm/wasm.proto",
+    "sha256": "e6a662ded5cf0a24525b8fb22b430f4913d1a8787a60b9d2e475c1995f9b3d3f",
+    "bytes": 60573
+  },
+  {
+    "repo": "paralin/modlock",
+    "pin": "4d1c31e031447a70b7cdd0708d22de6532b14d99",
+    "path": "src/wasm/hero_movement.cc",
+    "file": "modlock/src/wasm/hero_movement.cc",
+    "sha256": "5839db50120fe85eb9b7cd7360cfcc77e17985e3516273339b0580cfd4bd550a",
+    "bytes": 13042
+  },
+  {
+    "repo": "paralin/modlock",
+    "pin": "4d1c31e031447a70b7cdd0708d22de6532b14d99",
+    "path": "src/wasm/definition_changes.cc",
+    "file": "modlock/src/wasm/definition_changes.cc",
+    "sha256": "655f6fc2af0137f1f1607d41e18575d56cd1cdc74c5b9df7361c7e36bf9b22f3",
+    "bytes": 28250
+  },
+  {
+    "repo": "paralin/modlock",
+    "pin": "4d1c31e031447a70b7cdd0708d22de6532b14d99",
+    "path": "src/wasm/players/players.proto",
+    "file": "modlock/src/wasm/players/players.proto",
+    "sha256": "e38b386cf39d10768e962c9faa4238492948980f59ea6f2e9a21a768c242dad6",
+    "bytes": 25511
+  },
+  {
+    "repo": "paralin/modlock",
+    "pin": "4d1c31e031447a70b7cdd0708d22de6532b14d99",
+    "path": "src/gameinterop/bot_difficulty_definitions.cc",
+    "file": "modlock/src/gameinterop/bot_difficulty_definitions.cc",
+    "sha256": "f3d86b8af43c9a91c66388f7c19308fb2e7a7dd7b31200eae29eac5734ec82c8",
+    "bytes": 1421
+  },
+  {
+    "repo": "paralin/modlock",
+    "pin": "4d1c31e031447a70b7cdd0708d22de6532b14d99",
+    "path": "include/modlock/gameinterop/bot_difficulty_definitions.h",
+    "file": "modlock/include/modlock/gameinterop/bot_difficulty_definitions.h",
+    "sha256": "4986e951468327bb91023f89fa46b2fa325b82f4aceaaa199c6a5936b68fded7",
+    "bytes": 1494,
+    "remoteByteEqual": true
+  },
+  {
+    "repo": "paralin/modlock",
+    "pin": "4d1c31e031447a70b7cdd0708d22de6532b14d99",
+    "path": "src/wasm/console_lines.cc",
+    "file": "modlock/src/wasm/console_lines.cc",
+    "sha256": "39e6b00de1369ea6dcc2c626e25b5962696f865d9b23e05bfabb4526cf1fb383",
+    "bytes": 10761
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Api/Server.cs",
+    "file": "deadworks/managed/DeadworksManaged.Api/Server.cs",
+    "sha256": "b4cfcbef95a74b627813df5c815d2e4f391fccefec133e7c591f98a2109db9e9",
+    "bytes": 13040
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Api/Entities/CBaseEntity.cs",
+    "file": "deadworks/managed/DeadworksManaged.Api/Entities/CBaseEntity.cs",
+    "sha256": "a960cf36badb4911643aaaaf4128b2ab6fdc4501977eb6b7e703449edab971ff",
+    "bytes": 25628
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Api/NativeInterop.cs",
+    "file": "deadworks/managed/DeadworksManaged.Api/NativeInterop.cs",
+    "sha256": "d3389308b9b0008629e807e1516c96eec9caf4eb4511d89c8a59c6b449cb4460",
+    "bytes": 27858
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Game/Runtime/SchemaObject.cs",
+    "file": "deadworks/managed/DeadworksManaged.Game/Runtime/SchemaObject.cs",
+    "sha256": "6def2c1362e39ae58c21135c2a6f6103a0ca50ca3b3aa4e69cd0391f5f913599",
+    "bytes": 12595
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "managed/DeadworksManaged.Game/Runtime/ApiExtensions.cs",
+    "file": "deadworks/managed/DeadworksManaged.Game/Runtime/ApiExtensions.cs",
+    "sha256": "899b0e954c8b4eb1944b1ef5e6a6ab5284e2817b6256978d48295d0c75a5a85e",
+    "bytes": 849
+  },
+  {
+    "repo": "Deadworks-net/deadworks",
+    "pin": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+    "path": "deadworks/src/Core/Hooks/ProcessUsercmds.cpp",
+    "file": "deadworks/deadworks/src/Core/Hooks/ProcessUsercmds.cpp",
+    "sha256": "b7f890bc7264e6317bfb05b091d2bc1188a24441dbc1c9c21a251b8776e9716f",
+    "bytes": 6931
+  }
+]

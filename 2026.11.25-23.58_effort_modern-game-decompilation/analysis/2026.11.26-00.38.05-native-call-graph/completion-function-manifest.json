@@ -1,0 +1,93 @@
+[
+  {
+    "rva": "0x5c43a0",
+    "label": "GenericWaitForMovementTask",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x5c43a0",
+        "end_rva_exclusive": "0x5c4442"
+      },
+      {
+        "start_rva": "0x5c4442",
+        "end_rva_exclusive": "0x5c450a"
+      },
+      {
+        "start_rva": "0x5c450a",
+        "end_rva_exclusive": "0x5c4530"
+      }
+    ]
+  },
+  {
+    "rva": "0x7aa970",
+    "label": "AimAbilityTask",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x7aa970",
+        "end_rva_exclusive": "0x7aa9f2"
+      }
+    ]
+  },
+  {
+    "rva": "0x7aaa00",
+    "label": "UseAbilityTask",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x7aaa00",
+        "end_rva_exclusive": "0x7aaa2d"
+      },
+      {
+        "start_rva": "0x7aaa2d",
+        "end_rva_exclusive": "0x7aaa46"
+      },
+      {
+        "start_rva": "0x7aaa46",
+        "end_rva_exclusive": "0x7aaa6c"
+      },
+      {
+        "start_rva": "0x7aaa6c",
+        "end_rva_exclusive": "0x7aab0e"
+      },
+      {
+        "start_rva": "0x7aab0e",
+        "end_rva_exclusive": "0x7aab14"
+      }
+    ]
+  },
+  {
+    "rva": "0x6edb10",
+    "label": "ScheduleLookup",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x6edb10",
+        "end_rva_exclusive": "0x6edb97"
+      },
+      {
+        "start_rva": "0x6edb97",
+        "end_rva_exclusive": "0x6edc66"
+      },
+      {
+        "start_rva": "0x6edc66",
+        "end_rva_exclusive": "0x6edc84"
+      },
+      {
+        "start_rva": "0x6edc84",
+        "end_rva_exclusive": "0x6edc8f"
+      }
+    ]
+  },
+  {
+    "rva": "0x5f7340",
+    "label": "ClassScheduleTranslation",
+    "boundary_source": "independent PE chained unwind parse",
+    "ranges": [
+      {
+        "start_rva": "0x5f7340",
+        "end_rva_exclusive": "0x5f7394"
+      }
+    ]
+  }
+]

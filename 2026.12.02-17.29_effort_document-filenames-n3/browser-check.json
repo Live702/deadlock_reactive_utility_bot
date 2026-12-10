@@ -1,0 +1,26 @@
+[
+  {
+    "number": "00",
+    "path": "D00_00_README.md",
+    "heading": "D00_Deadlock bot: handover docs",
+    "title": "D00_00_README.md",
+    "number_applied": true,
+    "gutter": true
+  },
+  {
+    "number": "02",
+    "path": "D02_2026.12.02-00.38_helper_ch02-what-the-utility-brain-did.md",
+    "heading": "D02_Chapter 2: What the utility brain did",
+    "title": "D02_2026.12.02-00.38_helper_ch02-what-the-utility-brain-did.md",
+    "number_applied": true,
+    "gutter": true
+  },
+  {
+    "number": "29",
+    "path": ".super/system-docs-r2/docs-r2/chapters/D29_04_our-implementation.md",
+    "heading": "D29_Our implementation",
+    "title": "D29_04_our-implementation.md",
+    "number_applied": true,
+    "gutter": true
+  }
+]

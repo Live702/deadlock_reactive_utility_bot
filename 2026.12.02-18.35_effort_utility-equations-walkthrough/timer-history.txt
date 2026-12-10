@@ -1,0 +1,76 @@
+commit fb38a07f3919558c550f4b2d970c4a9b99bd72ee
+Author:     Claude n4 <claude-n4@local.invalid>
+AuthorDate: Fri Nov 27 16:59:32 2026 {tz}
+Commit:     n5 claude <n5@localhost>
+CommitDate: Fri Nov 27 17:03:07 2026 {tz}
+
+    Roaming tuning: rule-6 score ramp, provable R2/R5, gank requirement, split-push geometry (N5_ROAMING_TUNING; unlock sub-flag N5_ROAMING_RULE6_UNLOCK; both OFF)
+    
+    Run 92: ROAMING was 0.9% of decisions, and the first Guardian fell at 37:33.
+    The own-wave LanePresence winner had a median of 16.1, while the rotation bases
+    were OtherWave 11, JoinFight 9, Gank 8 and SplitPush 7. Gank was scored 4 times
+    and SplitPush never. R2 and R5 could never open, because OwnWalkerSafe,
+    NoWaveNearOwnWalker and NoHeroAdvancingOwnWalker were only ever set to false or
+    null.
+    
+    N5_ROAMING_TUNING:
+    - Rule 6 ramp from 12:00 to 18:00. Rotation bases scale up to x1.5, and an
+      uncontested own LanePresence loses up to 3. A contested lane keeps full value;
+      the defence floor and DefendWalker are untouched.
+    - R2/R5: our Walker being admitted this frame with no enemy found makes the
+      facts true (n2 ruling).
+    - Gank no longer needs an ally already within 1,300 u. It needs a visibly
+      weaker enemy, or for us to outnumber them on arrival.
+    - SplitPush: our wave inside the enemy lane tower's range, with no enemy trooper
+      within 1,800 u and no enemy hero within 1,300 u.
+    
+    N5_ROAMING_RULE6_UNLOCK (USER ruling pending via n1): from 15:00 the gate
+    unlocks CatchOtherWave, Gank, JoinFight and SplitPush while the phase is still
+    LANING. The phase label is unchanged.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+commit 7bb686c35eb574583bacab212d6632930f411210
+Author:     Claude n4 <claude-n4@local.invalid>
+AuthorDate: Fri Nov 27 18:46:00 2026 {tz}
+Commit:     n5 claude <n5@localhost>
+CommitDate: Fri Nov 27 18:52:36 2026 {tz}
+
+    Roaming progression: staggered map-wide posture 15:00/17:00/23:00, six map-wide considerations (N5_ROAMING_PROGRESSION, OFF)
+    
+    USER 18:38/18:43: roaming unlocks at 15:00, reaches 40% by 17:00 and 100% by
+    23:00, judged on the selection space (decisions in the ROAMING or ENDING
+    posture, wave play included).
+    - RoamingProgressionPolicy: target share schedule; per-team, sticky, staggered
+      promotion (quiet lanes first; natural ROAMING/ENDING heroes count).
+    - Gate: ProgressionRoaming fact moves a promoted hero LANING->ROAMING
+      (R6_ProgressionPromoted/Sticky); ENDING still precedes.
+    - Score ramp: rotation bases (OtherWave, Gank, JoinFight, SplitPush,
+      DefendWalker) to 2x by 23:00; own-lane LanePresence decay up to 3
+      uncontested, 0 contested (wave play not suppressed).
+    - Considerations as bonuses scaled 0..1 over 15:00-23:00: peel ganked
+      teammate +5, peel team fight +4, protect Walker early +4, push out lane +3,
+      kill enemy Walker up to +6 by visible health, global farm +2.
+    - DefendWalker and rule 5 fire on approach (nearest admitted enemy within
+      3500 u and closing 50 u over 0.5-3 s, plain floats), not only in weapon range.
+    - Receipts: N5_ROAMING_PROGRESSION on each promotion; progression fields in
+      N5_ROAMING_OPTIONS; MapWide:<consideration>+bonus in option reasons.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+commit a84a92cd7ca684acb33ee1f759c79016c8993e8f
+Author:     Claude n4 <claude-n4@local.invalid>
+AuthorDate: Fri Nov 27 18:47:46 2026 {tz}
+Commit:     n5 claude <n5@localhost>
+CommitDate: Fri Nov 27 18:52:39 2026 {tz}
+
+    Progression: candidate-set widening only, per USER one-formula rule (18:45)
+    
+    Removes every time- or consideration-specific score term from af7b443: no
+    basis-scale ramp, no LanePresence decay, no consideration bonuses. The
+    considerations remain as candidate generators (peel a ganked teammate,
+    early Walker approach) and as receipt tags only. With N5_ROAMING_PROGRESSION=1
+    the N5_ROAMING_TUNING score ramp and LanePresence discount are also off;
+    tuning-only runs are unchanged.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

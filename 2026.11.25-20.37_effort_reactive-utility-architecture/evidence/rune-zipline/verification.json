@@ -1,0 +1,18 @@
+{
+  "checked": "2026-11-26T05:06:42.780839",
+  "reference": "2026.11.25-20.37_effort_reactive-utility-architecture/architecture/2026.11.26-05.03_spec_rune-utility-and-zipline-travel.md",
+  "sha256": "b63de5622a0034fc9f1e26c200ef9eb0dc9979ca0cb2eb7b6ad890b5c536e5cb",
+  "sourceHashesChecked": 20,
+  "localLinksChecked": 13,
+  "runtimeActions": "NONE",
+  "codeChanges": "NONE",
+  "checks": [
+    "same utility/soft costs;280s script not reused",
+    "raw spawner next-drop/claimer not admitted features",
+    "typed zipline request unestablished; state fields separate",
+    "Punch collection mechanical/scope gap retained",
+    "native pickup completion identity unproved",
+    "no setter/grant/force-spawn path"
+  ],
+  "issues": []
+}

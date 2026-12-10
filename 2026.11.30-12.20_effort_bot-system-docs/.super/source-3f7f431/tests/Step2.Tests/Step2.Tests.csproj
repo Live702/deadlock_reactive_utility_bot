@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><IsTestProject>true</IsTestProject><NoWarn>$(NoWarn);CS0618</NoWarn></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Contracts/Contracts.csproj" />
+    <ProjectReference Include="../../src/Perception/Perception.csproj" />
+    <Compile Include="../../FirstBot/PerceptionRange.cs" Link="Production/PerceptionRange.cs" />
+    <ProjectReference Include="../../DecisionChecks/DecisionChecks.csproj" />
+    <Compile Include="../../FirstBot/Perception/Legacy/*.cs" Link="Production/%(Filename)%(Extension)" />
+    <Compile Include="../../FirstBot/Movement/Legacy/*.cs" Link="Production/%(Filename)%(Extension)" />
+    <None Include="../../FirstBot/LeashingNativeController.NativeAim.cs" Link="Boundaries/NativeAim.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../FirstBot/LeashingNativeController.Structures.cs" Link="Boundaries/Structures.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../FirstBot/LeashingNativeController.cs" Link="Boundaries/Controller.cs" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

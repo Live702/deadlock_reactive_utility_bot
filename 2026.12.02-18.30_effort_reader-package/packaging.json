@@ -1,0 +1,11 @@
+{
+  "source_version": "0.1.0",
+  "destination": "/mnt/c/Users/{username}/source/repos/docviewer/reader",
+  "source_declared_license": "MIT",
+  "source_generated_host_files_excluded": [
+    "host/wtts-host.bat",
+    "host/com.other-project.wtts.json"
+  ],
+  "copied_files": 64,
+  "runtime_environment_and_models_bundled": false
+}

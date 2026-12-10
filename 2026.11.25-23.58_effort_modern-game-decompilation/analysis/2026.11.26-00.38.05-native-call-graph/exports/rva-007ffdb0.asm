@@ -1,0 +1,101 @@
+1807ffdb0  4053  PUSH RBX
+1807ffdb2  57  PUSH RDI
+1807ffdb3  4883ec48  SUB RSP,0x48
+1807ffdb7  0f57c0  XORPS XMM0,XMM0
+1807ffdba  488bfa  MOV RDI,RDX
+1807ffdbd  0f2f8110170000  COMISS XMM0,dword ptr [RCX + 0x1710]
+1807ffdc4  488bd9  MOV RBX,RCX
+1807ffdc7  0f86df000000  JBE 0x1807ffeac
+1807ffdcd  488b8968180000  MOV RCX,qword ptr [RCX + 0x1868]
+1807ffdd4  e877eaa6ff  CALL 0x18026e850
+1807ffdd9  4885c0  TEST RAX,RAX
+1807ffddc  0f84ca000000  JZ 0x1807ffeac
+1807ffde2  8b0d18beda03  MOV ECX,dword ptr [0x1845abc00]
+1807ffde8  48896c2470  MOV qword ptr [RSP + 0x70],RBP
+1807ffded  4889742478  MOV qword ptr [RSP + 0x78],RSI
+1807ffdf2  488db0c8040000  LEA RSI,[RAX + 0x4c8]
+1807ffdf9  488b06  MOV RAX,qword ptr [RSI]
+1807ffdfc  4c89642440  MOV qword ptr [RSP + 0x40],R12
+1807ffe01  4c89742438  MOV qword ptr [RSP + 0x38],R14
+1807ffe06  4c897c2430  MOV qword ptr [RSP + 0x30],R15
+1807ffe0b  4c8b38  MOV R15,qword ptr [RAX]
+1807ffe0e  65488b042558000000  MOV RAX,qword ptr GS:[0x58]
+1807ffe17  41bc484b0000  MOV R12D,0x4b48
+1807ffe1d  0f29742420  MOVAPS xmmword ptr [RSP + 0x20],XMM6
+1807ffe22  488b2cc8  MOV RBP,qword ptr [RAX + RCX*0x8]
+1807ffe26  8b0d54c11c03  MOV ECX,dword ptr [0x1839cbf80]
+1807ffe2c  413b0c2c  CMP ECX,dword ptr [R12 + RBP*0x1]
+1807ffe30  0f8fca000000  JG 0x1807fff00
+1807ffe36  488b053bc11c03  MOV RAX,qword ptr [0x1839cbf78]
+1807ffe3d  413b0c2c  CMP ECX,dword ptr [R12 + RBP*0x1]
+1807ffe41  4c8b642440  MOV R12,qword ptr [RSP + 0x40]
+1807ffe46  488b6c2470  MOV RBP,qword ptr [RSP + 0x70]
+1807ffe4b  4889442468  MOV qword ptr [RSP + 0x68],RAX
+1807ffe50  488b06  MOV RAX,qword ptr [RSI]
+1807ffe53  4c8b30  MOV R14,qword ptr [RAX]
+1807ffe56  0f8fea000000  JG 0x1807fff46
+1807ffe5c  488b0515c11c03  MOV RAX,qword ptr [0x1839cbf78]
+1807ffe63  488d542460  LEA RDX,[RSP + 0x60]
+1807ffe68  488bce  MOV RCX,RSI
+1807ffe6b  4889442460  MOV qword ptr [RSP + 0x60],RAX
+1807ffe70  41ffd6  CALL R14
+1807ffe73  488d542468  LEA RDX,[RSP + 0x68]
+1807ffe78  488bce  MOV RCX,RSI
+1807ffe7b  f30f10705c  MOVSS XMM6,dword ptr [RAX + 0x5c]
+1807ffe80  41ffd7  CALL R15
+1807ffe83  4c8b7c2430  MOV R15,qword ptr [RSP + 0x30]
+1807ffe88  4c8b742438  MOV R14,qword ptr [RSP + 0x38]
+1807ffe8d  488b742478  MOV RSI,qword ptr [RSP + 0x78]
+1807ffe92  f30f587058  ADDSS XMM6,dword ptr [RAX + 0x58]
+1807ffe97  f30f593591741d02  MULSS XMM6,dword ptr [0x1829d7330]
+1807ffe9f  f30f11b310170000  MOVSS dword ptr [RBX + 0x1710],XMM6
+1807ffea7  0f28742420  MOVAPS XMM6,xmmword ptr [RSP + 0x20]
+1807ffeac  4885ff  TEST RDI,RDI
+1807ffeaf  7433  JZ 0x1807ffee4
+1807ffeb1  488b4710  MOV RAX,qword ptr [RDI + 0x10]
+1807ffeb5  4885c0  TEST RAX,RAX
+1807ffeb8  742a  JZ 0x1807ffee4
+1807ffeba  448b4010  MOV R8D,dword ptr [RAX + 0x10]
+1807ffebe  b9ff7f0000  MOV ECX,0x7fff
+1807ffec3  8b4030  MOV EAX,dword ptr [RAX + 0x30]
+1807ffec6  418bd0  MOV EDX,R8D
+1807ffec9  83e001  AND EAX,0x1
+1807ffecc  c1ea0f  SHR EDX,0xf
+1807ffecf  2bd0  SUB EDX,EAX
+1807ffed1  418bc0  MOV EAX,R8D
+1807ffed4  23c1  AND EAX,ECX
+1807ffed6  c1e20f  SHL EDX,0xf
+1807ffed9  4183f8ff  CMP R8D,-0x1
+1807ffedd  0f45c8  CMOVNZ ECX,EAX
+1807ffee0  0bd1  OR EDX,ECX
+1807ffee2  eb05  JMP 0x1807ffee9
+1807ffee4  baffffffff  MOV EDX,0xffffffff
+1807ffee9  488b8b70180000  MOV RCX,qword ptr [RBX + 0x1870]
+1807ffef0  e83bf5ffff  CALL 0x1807ff430
+1807ffef5  f30f2cc0  CVTTSS2SI EAX,XMM0
+1807ffef9  4883c448  ADD RSP,0x48
+1807ffefd  5f  POP RDI
+1807ffefe  5b  POP RBX
+1807ffeff  c3  RET
+1807fff00  488d0d79c01c03  LEA RCX,[0x1839cbf80]
+1807fff07  e8b0d30c02  CALL 0x1828cd2bc
+1807fff0c  8b0d6ec01c03  MOV ECX,dword ptr [0x1839cbf80]
+1807fff12  83f9ff  CMP ECX,-0x1
+1807fff15  0f851bffffff  JNZ 0x1807ffe36
+1807fff1b  488d0d2ea31c02  LEA RCX,[0x1829ca250]
+1807fff22  ff15b8331a02  CALL qword ptr [0x1829a32e0]
+1807fff28  488d0d51c01c03  LEA RCX,[0x1839cbf80]
+1807fff2f  48890542c01c03  MOV qword ptr [0x1839cbf78],RAX
+1807fff36  e815d30c02  CALL 0x1828cd250
+1807fff3b  8b0d3fc01c03  MOV ECX,dword ptr [0x1839cbf80]
+1807fff41  e9f0feffff  JMP 0x1807ffe36
+1807fff46  488d0d33c01c03  LEA RCX,[0x1839cbf80]
+1807fff4d  e86ad30c02  CALL 0x1828cd2bc
+1807fff52  833d27c01c03ff  CMP dword ptr [0x1839cbf80],-0x1
+1807fff59  0f85fdfeffff  JNZ 0x1807ffe5c
+1807fff5f  488d0deaa21c02  LEA RCX,[0x1829ca250]
+1807fff66  ff1574331a02  CALL qword ptr [0x1829a32e0]
+1807fff6c  488d0d0dc01c03  LEA RCX,[0x1839cbf80]
+1807fff73  488905febf1c03  MOV qword ptr [0x1839cbf78],RAX
+1807fff7a  e8d1d20c02  CALL 0x1828cd250
+1807fff7f  e9d8feffff  JMP 0x1807ffe5c

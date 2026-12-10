@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="Version.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Production/Subject.Generated.cs" />
+    <Compile Remove="LandingProfiles/**/*.cs" />
+    <Compile Include="Production/Subject.Generated.cs" />
+    <Compile Include="../../FirstBot/Decision/**/*.cs" Link="Baseline/Decision/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../FirstBot/Model/*.cs" Link="Baseline/Model/%(Filename)%(Extension)" />
+    <Compile Include="../../FirstBot/ApprovedGroundMovement.cs" Link="Baseline/ApprovedGroundMovement.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../config/personas/leash-*.json" LogicalName="MetaBot.Persona.%(Filename)" />
+    <EmbeddedResource Include="../../config/classifier-ground-reference-v3.json" LogicalName="MetaBot.ClassifierGroundReference" />
+    <EmbeddedResource Include="../../config/approved-ground-fixture.json" LogicalName="MetaBot.ApprovedGroundFixture" />
+    <EmbeddedResource Include="../../config/lane-movement-proposal.json" LogicalName="MetaBot.MovementProposal" />
+    <EmbeddedResource Include="../../config/lane-selected.json" LogicalName="MetaBot.SelectedLaneGeometry" />
+  </ItemGroup>
+  <ItemGroup><None Update="Production/real-plan-golden.jsonl" CopyToOutputDirectory="PreserveNewest" TargetPath="real-plan-golden.jsonl" /></ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="GoldenCaseVersion" Value="$(GoldenCaseVersion)" />
+    <AssemblyMetadata Include="GoldenIndexSHA256" Value="$(GoldenIndexSHA256)" />
+    <AssemblyMetadata Include="ReadVocabularySHA256" Value="$(ReadVocabularySHA256)" />
+    <None Update="Production/read-vocabulary-v1.json" CopyToOutputDirectory="PreserveNewest" TargetPath="read-vocabulary-v1.json" />
+    <None Update="Production/Goldens/*.json" CopyToOutputDirectory="PreserveNewest" TargetPath="Goldens-0.2.0/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup><None Update="Production/Goldens-v0.3.0/*.json" CopyToOutputDirectory="PreserveNewest" TargetPath="Goldens/%(Filename)%(Extension)" /></ItemGroup>
+  <Target Name="ExtractRealController" BeforeTargets="BeforeCompile">
+    <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract.py&quot;" />
+    <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract-hooks.py&quot;" />
+  </Target>
+<ItemGroup><Compile Condition="Exists('../../FirstBot/PerceptionRange.cs')" Include="../../FirstBot/PerceptionRange.cs" Link="HostBinding/PerceptionRange.cs"/><ProjectReference Condition="Exists('../../src/Perception/Perception.csproj')" Include="../../src/Perception/Perception.csproj"/></ItemGroup><ItemGroup>
+<Compile Include="../../FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs" Link="HostBinding/LegacyPerceptionFacade.cs" />
+<ProjectReference Include="../../src/Contracts/Contracts.csproj" />
+</ItemGroup><ItemGroup Condition="!Exists('../../FirstBot/PerceptionRange.cs')"><Compile Remove="Production/LegacyTargetCompatibility.cs" /></ItemGroup></Project>

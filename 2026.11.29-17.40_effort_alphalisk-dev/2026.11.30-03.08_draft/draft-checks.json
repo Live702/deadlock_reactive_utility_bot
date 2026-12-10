@@ -1,0 +1,38 @@
+{
+  "checked_at": "2026.11.30-03.16",
+  "draft": "2026.11.29-17.40_effort_alphalisk-dev/2026.11.30-03.08_draft/command/global/2026.11.30-03.08_CLAUDE.md",
+  "type_tokens": {
+    "Session Files (session)": 168,
+    "Log Files (log)": 164,
+    "Research Files (research)": 119,
+    "Plan Files (plan)": 125,
+    "Hints Files (hints)": 153,
+    "Spec Files (spec)": 152,
+    "Patch Files (patch)": 137,
+    "Missive Files (missive)": 117,
+    "User Content Files (usercontent)": 84,
+    "Index Files (index)": 89,
+    "Edex Files (edex)": 145,
+    "Helper Files (helper)": 101,
+    "User-Thinking Files (user-thinking)": 130,
+    "Instance-Thinking Files (instance-thinking)": 129,
+    "Baf Files (baf)": 136,
+    "Redirect Files (redirect)": 188,
+    "Env Files (env)": 126,
+    "Program Files (program)": 89,
+    "Instance Files (instance)": 191,
+    "Stub Files (stub / {type}-stub)": 211,
+    "Testimonial Files (testimonial)": 162
+  },
+  "wiki_links": 11,
+  "missing_links": [],
+  "pause_only_stop_lines": [
+    1249
+  ],
+  "seed_lines": 20,
+  "total_tokens": 21574,
+  "publication_preserved": true,
+  "flavor_preserved": true,
+  "draft_sha256": "86ddbe1d52068c8c4fc5c18e0d7c4fcae535e27030fcf4ff3c467ca7d5ce693a",
+  "review_limit": "Mechanical checks plus author semantic review; no claim of a cold-reader FAB trial or adoption."
+}

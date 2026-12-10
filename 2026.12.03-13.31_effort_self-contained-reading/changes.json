@@ -1,0 +1,16 @@
+{
+  "edition": "/mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs",
+  "changes": [
+    "D00_00_README.md",
+    "D01_2026-12-02-00-25_helper_ch01-goal-and-reactive-utility.md",
+    "D02_2026-12-02-00-38_helper_ch02-what-the-utility-brain-did.md",
+    "D03_2026-12-02-00-25_helper_ch03a-homebrew-pathing-and-movement.md",
+    "D05_2026-12-02-00-25_helper_ch05-homebrew-aim.md",
+    "D06_2026-12-02-00-25_helper_ch06-why-valve-code.md",
+    "D08_2026-12-02-00-25_helper_ch08-what-the-decompilation-gave-us.md",
+    "D09_2026-12-01-18-24_helper_handover-state.md",
+    ".super/reference/D145_alphalisk-and-handover.md",
+    "D07_2026-12-02-00-30_helper_ch06-exposed-api-layer.md"
+  ],
+  "scope": "USER authorized self-contained reading sweep, inline FAB, hidden assistant setup, no reader-facing tone guidance"
+}

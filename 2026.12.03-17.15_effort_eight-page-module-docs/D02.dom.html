@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D02_how_our_code_reaches_the_game.md</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/_viewer/assets/viewer.css">
+<script defer="" src="/_viewer/assets/marked-12.0.2.min.js"></script>
+<script defer="" src="/_viewer/assets/viewer.js"></script>
+</head><body data-document-number="02"><nav><a href="/">bot docs-r4-2026-12-03-17-15</a> / <a href="/D02_how_our_code_reaches_the_game.md" data-document-number="02">D02_how_our_code_reaches_the_game.md</a></nav><main id="m"><div id="g" aria-hidden="true"><span style="top: 31px; height: 23.25px;">1</span><span style="top: 53.625px; height: 23.25px;">2</span><span style="top: 76.875px; height: 23.25px;">3</span><span style="top: 100.125px; height: 23.25px;">4</span><span style="top: 123.375px; height: 23.25px;">5</span><span style="top: 146.625px; height: 23.25px;">6</span><span style="top: 169.875px; height: 23.25px;">7</span><span style="top: 193.125px; height: 23.25px;">8</span><span style="top: 243.037px; height: 20.925px;">11</span><span style="top: 266.288px; height: 20.925px;">12</span><span style="top: 289.538px; height: 20.925px;">13</span><span style="top: 312.788px; height: 20.925px;">14</span><span style="top: 378.672px; height: 34.875px;">17</span><span style="top: 432.219px; height: 23.25px;">19</span><span style="top: 493.719px; height: 23.25px;">21</span><span style="top: 583.562px; height: 46.5px;">23</span><span style="top: 650.156px; height: 23.25px;">25</span><span style="top: 711.656px; height: 23.25px;">27</span><span style="top: 753.578px; height: 34.875px;">29</span><span style="top: 807.125px; height: 23.25px;">31</span><span style="top: 891.875px; height: 23.25px;">33</span><span style="top: 953.375px; height: 23.25px;">35</span><span style="top: 1014.88px; height: 23.25px;">37</span><span style="top: 1100.62px; height: 23.25px;">39</span><span style="top: 1509.06px; height: 23.25px;">41</span><span style="top: 1550.98px; height: 34.875px;">43</span><span style="top: 1604.53px; height: 23.25px;">45</span><span style="top: 1719.7px; height: 23.25px;">47</span><span style="top: 1753.95px; height: 23.25px;">49</span><span style="top: 1811.45px; height: 23.25px;">50</span><span style="top: 1868.95px; height: 23.25px;">51</span><span style="top: 1926.45px; height: 23.25px;">52</span><span style="top: 1983.95px; height: 23.25px;">53</span><span style="top: 2041.45px; height: 23.25px;">54</span><span style="top: 2098.95px; height: 23.25px;">55</span><span style="top: 2169.62px; height: 34.875px;">61</span><span style="top: 2223.17px; height: 23.25px;">63</span><span style="top: 2291.17px; height: 23.25px;">65</span><span style="top: 2325.42px; height: 23.25px;">67</span><span style="top: 2383.59px; height: 23.25px;">68</span><span style="top: 2418.52px; height: 23.25px;">69</span><span style="top: 2476.02px; height: 23.25px;">70</span><span style="top: 2546.69px; height: 34.875px;">72</span><span style="top: 2600.23px; height: 23.25px;">74</span><span style="top: 2684.98px; height: 23.25px;">76</span><span style="top: 2726.91px; height: 34.875px;">78</span><span style="top: 2786.95px; height: 23.25px;">80</span><span style="top: 2821.2px; height: 23.25px;">82</span><span style="top: 2878.7px; height: 23.25px;">83</span><span style="top: 2936.2px; height: 23.25px;">84</span><span style="top: 2970.45px; height: 23.25px;">85</span><span style="top: 3017.88px; height: 34.875px;">87</span><span style="top: 3071.42px; height: 23.25px;">89</span><span style="top: 3094.67px; height: 23.25px;">90</span><span style="top: 3117.92px; height: 23.25px;">91</span></div><div aria-hidden="true"><p><strong>Interface:</strong> 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)<br><span></span><strong>Author:</strong> /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15<br><span></span><strong>Created:</strong> 2026.12.03-17.15<br><span></span><strong>Updated:</strong> 2026.12.03-17.15<br><span></span><strong>Purpose:</strong> Explain how our code reaches the game within the eight-page module edition.<br><span></span><strong>Audience:</strong> The attending developer.<br><span></span><strong>PII Exposure:</strong> 0<br><span></span><strong>Machine Exposure:</strong> 1 (scrubbed author root)</p>
+</div><div aria-hidden="true"><pre><code class="language-tags"><span>RM.doc.kind: chapter</span>
+<span>RM.lifecycle.stage: maintained</span>
+<span>RM.prov.author: n3 (Codex), consolidating the existing documentation under USER’s eight-page instruction</span>
+<span>RM.prov.grounding: Existing project documentation, retained bot/code-r2 source and source history; attending developer’s play review; no new game run</span></code></pre>
+</div><div aria-hidden="true"><h2 id="recap">Recap</h2>
+</div><div aria-hidden="true"><p>Alphalisk organizes development work; FAB expresses readable decision flows. The bot itself runs as a server plugin. The attending developer intentionally narrowed the later test baseline to 6v6 Infernus, primary fire only, with no purchases or ability use.</p>
+</div><div aria-hidden="true"><p><strong>Evidence conventions.</strong> TESTED identifies a measurement counted from a named game run by a team script. SUPPORTED identifies code, offline checks or retained reports. UNKNOWN identifies an unestablished result. The attending developer’s play observations are qualitative judgments. This edition reorganizes the existing evidence; it adds no game tests.</p>
+</div><div><h1 id="how-our-code-reaches-the-game" data-document-number="02">D02_How our code reaches the game</h1>
+</div><div><p><strong>Deadworks</strong> is the host that loads our plugin into the game server and exposes game events and calls to C#. The <strong>standalone native adapter</strong>, also called the SCUF API in project discussion, is our C++ library for calling selected compiled Valve routines.</p>
+</div><div><p>An <strong>API</strong>, or application programming interface, is the set of named operations one piece of code exposes to another.</p>
+</div><div><h2 id="process-and-interfaces">Process and interfaces</h2>
+</div><div><p>The decision layer chooses an intent, such as moving to a lane point. The execution path eventually fills a <strong>player input command</strong>: view angles, forward and sideways movement, and button values such as attack or jump. The game's normal character-movement and weapon code consumes those commands. The bot is not teleporting to the goal or sending physical keyboard presses.</p>
+</div><div><p>A <strong>navigation mesh</strong> describes traversable parts of the map. Path queries return a route through it. A <strong>navigator</strong> follows a route; a movement routine converts the desired direction into character inputs. Those responsibilities are different from deciding whether the bot should go there.</p>
+</div><div><p>Deadworks provides both lower-level input access and higher-level orders. A high-level move order can be convenient while still entering Valve's own bot machinery. The call's name alone does not establish which decisions or state it invokes.</p>
+</div><div><p>A <strong>process</strong> is the operating-system container in which the server runs. All loaded code shares its virtual address space. <strong>Native code</strong> is compiled machine code; <strong>managed code</strong> runs under .NET’s managed-memory rules. A C# loader can load and call a native C++ library in the same process. Their objects still have different layout and lifetime rules.</p>
+</div><div><p><img src="diagrams/historical-run183-containment-interfaces.svg" alt="Historical containment and named interfaces, run 183 on build 6883"></p>
+</div><div><p>This figure describes the historical managed-plugin configuration. The later native adapter is an additional library in that same process. <a href="diagrams/historical-run183-containment-interfaces.svg">Full-size figure</a>.</p>
+</div><div><h2 id="what-each-interface-provides">What each interface provides</h2>
+</div><div><p>A <strong>function prototype</strong> describes the argument and result types of a call; its <strong>calling convention</strong> specifies how those values cross the native call boundary. A <strong>DLL</strong> is a dynamically loaded library of compiled code. Valve's <code>server.dll</code> supplies game implementation, including bot code. A <strong>signature scan</strong> locates a function by a byte pattern rather than assuming a fixed address. It helps find a function after loading; it does not establish that the call is correct on an unverified build.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Interface</th>
+<th>What it gives our code</th>
+<th>Important boundary</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Plugin callbacks</td>
+<td>Game-frame updates, input-command access and game events</td>
+<td>A callback is a method Deadworks invokes when the event occurs. Our plugin executes in that call.</td>
+</tr>
+<tr>
+<td>Input-command editing</td>
+<td>View angles, movement axes and button values for a bot</td>
+<td>These are the controls consumed by the game; editing them does not itself calculate a route or aim.</td>
+</tr>
+<tr>
+<td>Engine queries</td>
+<td>Navigation-mesh queries and traces against world geometry</td>
+<td>Queries supply information. Our code must still choose what to do with it.</td>
+</tr>
+<tr>
+<td>High-level bot orders</td>
+<td>Move, stop, enemy and schedule requests</td>
+<td>Some of these enter Valve's brain and can be changed by its own processing. A schedule is a sequence of tasks the bot executes.</td>
+</tr>
+<tr>
+<td>Schema access</td>
+<td>Named game fields and their types and locations</td>
+<td>The schema is runtime metadata describing selected class layouts.</td>
+</tr>
+<tr>
+<td>Raw field access</td>
+<td>Values read at reverse-engineered byte offsets</td>
+<td>An offset locates a field relative to an object pointer. The layout is build-specific and must be checked.</td>
+</tr>
+<tr>
+<td>Native adapter calls</td>
+<td>Selected internal Valve routines found in the running library</td>
+<td>Calls require the right object state, function prototype and calling convention. Incorrect bindings can fault the server.</td>
+</tr>
+</tbody></table>
+</div><div><h2 id="the-two-adapter-locations">The two adapter locations</h2>
+</div><div><p>We considered a standalone native adapter and extending Deadworks’ native bindings. Both routes still need correct object layouts, call signatures and state. The standalone library kept our bot code separate and used Deadworks’ existing callbacks for loading and input delivery.</p>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Integration version</th>
+<th>Relevant source revision</th>
+<th>What crossed the interface</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Managed C# control</td>
+<td><code>3f7f431</code>, historical control configuration</td>
+<td>Goal orders through Deadworks; Valve carried out movement and aiming.</td>
+</tr>
+<tr>
+<td>Native library skeleton</td>
+<td><code>7472b84</code></td>
+<td>C# loader, native entry points and bot ownership handoff.</td>
+</tr>
+<tr>
+<td>Bound Valve aim</td>
+<td><code>d78d1bf</code>, later run revision <code>e6db99f</code></td>
+<td>Our target/state into Valve’s original calculation; accepted angles back into the command.</td>
+</tr>
+<tr>
+<td>Reconstruction observation</td>
+<td><code>6b57a8a</code>, <code>n1/move-reconstruct</code></td>
+<td>Our copied calculation compared with Valve’s movement output.</td>
+</tr>
+</tbody></table>
+</div><div><h2 id="input-ownership">Input ownership</h2>
+</div><div><p>A single character command can receive values from several places. A custom movement routine can write direction while native code still contributes a climb button. A high-level move order can also enter Valve’s decision machinery. Reliable control therefore requires knowing both who chooses the intent and who writes each command field.</p>
+</div><div><p>The version maps in the following module chapters separate those arrangements. Their run tables retain the corresponding game observations.</p>
+</div><div><h2 id="run-table">Run table</h2>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Run</th>
+<th>Interface configuration</th>
+<th>Observed result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>183</td>
+<td>Managed replica control with native move orders and aim</td>
+<td>Goals reached Valve’s bot machinery; native choices remained active.</td>
+</tr>
+<tr>
+<td>184</td>
+<td>Native aim adapter, AI settings disabled, firing off</td>
+<td>Original aim routine executed without a native fault; movement still entered forced-move tasks.</td>
+</tr>
+<tr>
+<td>186</td>
+<td>Pure-Valve observation</td>
+<td>Recorded Valve’s aim outputs for the aim-point comparison.</td>
+</tr>
+<tr>
+<td>187</td>
+<td>Movement-copy observer</td>
+<td>Compared the copied movement axes while Valve controlled the bots.</td>
+</tr>
+</tbody></table>
+</div><div><h2 id="navigation">Navigation</h2>
+</div><div><ol>
+<li><a href="D01_00_README.md" data-document-number="01">D01_Previous: Alphalisk and FAB</a></li>
+<li><a href="D01_00_README.md" data-document-number="01">D01_Contents</a></li>
+<li><a href="D03_perception_reactive_utility_and_meta.md" data-document-number="03">D03_Next: Perception, reactive utility and the meta</a></li>
+</ol>
+</div></main><nav class="pn" aria-hidden="true"><a class="pv" href="/D01_00_README.md" data-document-number="01">D01_← Alphalisk and FAB</a><a class="ct" href="/D01_00_README.md" data-document-number="01">D01_Contents</a><a class="nx" href="/D03_perception_reactive_utility_and_meta.md" data-document-number="03">D03_Perception, reactive utility and the meta →</a></nav>
+<script id="markdown-source" type="application/json">"**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)\n**Author:** /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15\n**Created:** 2026.12.03-17.15\n**Updated:** 2026.12.03-17.15\n**Purpose:** Explain how our code reaches the game within the eight-page module edition.\n**Audience:** The attending developer.\n**PII Exposure:** 0\n**Machine Exposure:** 1 (scrubbed author root)\n\n```tags\nRM.doc.kind: chapter\nRM.lifecycle.stage: maintained\nRM.prov.author: n3 (Codex), consolidating the existing documentation under USER\u2019s eight-page instruction\nRM.prov.grounding: Existing project documentation, retained bot/code-r2 source and source history; attending developer\u2019s play review; no new game run\n```\n\n## Recap\n\nAlphalisk organizes development work; FAB expresses readable decision flows. The bot itself runs as a server plugin. The attending developer intentionally narrowed the later test baseline to 6v6 Infernus, primary fire only, with no purchases or ability use.\n\n**Evidence conventions.** TESTED identifies a measurement counted from a named game run by a team script. SUPPORTED identifies code, offline checks or retained reports. UNKNOWN identifies an unestablished result. The attending developer\u2019s play observations are qualitative judgments. This edition reorganizes the existing evidence; it adds no game tests.\n\n# How our code reaches the game\n\n**Deadworks** is the host that loads our plugin into the game server and exposes game events and calls to C#. The **standalone native adapter**, also called the SCUF API in project discussion, is our C++ library for calling selected compiled Valve routines.\n\nAn **API**, or application programming interface, is the set of named operations one piece of code exposes to another.\n\n## Process and interfaces\n\nThe decision layer chooses an intent, such as moving to a lane point. The execution path eventually fills a **player input command**: view angles, forward and sideways movement, and button values such as attack or jump. The game's normal character-movement and weapon code consumes those commands. The bot is not teleporting to the goal or sending physical keyboard presses.\n\nA **navigation mesh** describes traversable parts of the map. Path queries return a route through it. A **navigator** follows a route; a movement routine converts the desired direction into character inputs. Those responsibilities are different from deciding whether the bot should go there.\n\nDeadworks provides both lower-level input access and higher-level orders. A high-level move order can be convenient while still entering Valve's own bot machinery. The call's name alone does not establish which decisions or state it invokes.\n\nA **process** is the operating-system container in which the server runs. All loaded code shares its virtual address space. **Native code** is compiled machine code; **managed code** runs under .NET\u2019s managed-memory rules. A C# loader can load and call a native C++ library in the same process. Their objects still have different layout and lifetime rules.\n\n![Historical containment and named interfaces, run 183 on build 6883](diagrams/historical-run183-containment-interfaces.svg)\n\nThis figure describes the historical managed-plugin configuration. The later native adapter is an additional library in that same process. [Full-size figure](diagrams/historical-run183-containment-interfaces.svg).\n\n## What each interface provides\n\nA **function prototype** describes the argument and result types of a call; its **calling convention** specifies how those values cross the native call boundary. A **DLL** is a dynamically loaded library of compiled code. Valve's `server.dll` supplies game implementation, including bot code. A **signature scan** locates a function by a byte pattern rather than assuming a fixed address. It helps find a function after loading; it does not establish that the call is correct on an unverified build.\n\n| Interface | What it gives our code | Important boundary |\n|---|---|---|\n| Plugin callbacks | Game-frame updates, input-command access and game events | A callback is a method Deadworks invokes when the event occurs. Our plugin executes in that call. |\n| Input-command editing | View angles, movement axes and button values for a bot | These are the controls consumed by the game; editing them does not itself calculate a route or aim. |\n| Engine queries | Navigation-mesh queries and traces against world geometry | Queries supply information. Our code must still choose what to do with it. |\n| High-level bot orders | Move, stop, enemy and schedule requests | Some of these enter Valve's brain and can be changed by its own processing. A schedule is a sequence of tasks the bot executes. |\n| Schema access | Named game fields and their types and locations | The schema is runtime metadata describing selected class layouts. |\n| Raw field access | Values read at reverse-engineered byte offsets | An offset locates a field relative to an object pointer. The layout is build-specific and must be checked. |\n| Native adapter calls | Selected internal Valve routines found in the running library | Calls require the right object state, function prototype and calling convention. Incorrect bindings can fault the server. |\n\n\n\n\n\n## The two adapter locations\n\nWe considered a standalone native adapter and extending Deadworks\u2019 native bindings. Both routes still need correct object layouts, call signatures and state. The standalone library kept our bot code separate and used Deadworks\u2019 existing callbacks for loading and input delivery.\n\n| Integration version | Relevant source revision | What crossed the interface |\n|---|---|---|\n| Managed C# control | `3f7f431`, historical control configuration | Goal orders through Deadworks; Valve carried out movement and aiming. |\n| Native library skeleton | `7472b84` | C# loader, native entry points and bot ownership handoff. |\n| Bound Valve aim | `d78d1bf`, later run revision `e6db99f` | Our target/state into Valve\u2019s original calculation; accepted angles back into the command. |\n| Reconstruction observation | `6b57a8a`, `n1/move-reconstruct` | Our copied calculation compared with Valve\u2019s movement output. |\n\n## Input ownership\n\nA single character command can receive values from several places. A custom movement routine can write direction while native code still contributes a climb button. A high-level move order can also enter Valve\u2019s decision machinery. Reliable control therefore requires knowing both who chooses the intent and who writes each command field.\n\nThe version maps in the following module chapters separate those arrangements. Their run tables retain the corresponding game observations.\n\n## Run table\n\n| Run | Interface configuration | Observed result |\n|---|---|---|\n| 183 | Managed replica control with native move orders and aim | Goals reached Valve\u2019s bot machinery; native choices remained active. |\n| 184 | Native aim adapter, AI settings disabled, firing off | Original aim routine executed without a native fault; movement still entered forced-move tasks. |\n| 186 | Pure-Valve observation | Recorded Valve\u2019s aim outputs for the aim-point comparison. |\n| 187 | Movement-copy observer | Compared the copied movement axes while Valve controlled the bots. |\n\n## Navigation\n\n1. [Previous: Alphalisk and FAB](D01_00_README.md)\n2. [Contents](D01_00_README.md)\n3. [Next: Perception, reactive utility and the meta](D03_perception_reactive_utility_and_meta.md)"</script>
+</body></html>

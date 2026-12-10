@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="820" viewBox="0 0 1000 820" role="img" aria-labelledby="title description"><title id="title">Two historical ways to turn a goal into movement</title><desc id="description">Different configurations described in D03 and D07 • they are not one combined movement mode</desc><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8" fill="#34445c"/></marker></defs><style>text{font-family:Arial,Helvetica,sans-serif;fill:#182438;font-size:18px}.title{font-size:25px;font-weight:700}.sub{font-size:15px;fill:#526078}.label{font-size:15px;fill:#34445c;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}.head{font-size:19px;font-weight:700}.note{font-size:16px}</style><rect width="100%" height="100%" fill="#fff"/>
+<text x="500" y="34" class="title" text-anchor="middle">Two historical ways to turn a goal into movement</text>
+<text x="500" y="62" class="sub" text-anchor="middle">Different configurations described in D03 and D07 • they are not one combined movement mode</text>
+<rect x="25" y="100" width="455" height="575" rx="15" fill="#f8fafc" stroke="#a7b5c7" stroke-width="1.5"/>
+<text x="252.5" y="130" class="head" text-anchor="middle">Our route-following path</text>
+<rect x="520" y="100" width="455" height="575" rx="15" fill="#f8fafc" stroke="#a7b5c7" stroke-width="1.5"/>
+<text x="747.5" y="130" class="head" text-anchor="middle">Delegated Valve movement</text>
+<rect x="55" y="165" width="395" height="100" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="252.5" y="194" class="head" text-anchor="middle">Our route follower</text>
+<text x="252.5" y="223" class="" text-anchor="middle">Engine path query → waypoints</text>
+<text x="252.5" y="246" class="" text-anchor="middle">Our code picks the next waypoint</text>
+<rect x="55" y="345" width="395" height="105" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="252.5" y="374" class="head" text-anchor="middle">Deadworks input helper</text>
+<text x="252.5" y="403" class="" text-anchor="middle">Bots.SetMoveInput(...)</text>
+<text x="252.5" y="426" class="" text-anchor="middle">Helper fills movement input</text>
+<polyline points="252,265 252,345" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="252" y="314" class="label" text-anchor="middle">target point, look direction, jump</text>
+<text x="252" y="495" class="note" text-anchor="middle">Our code also scales axes near the goal.</text>
+<text x="252" y="520" class="note" text-anchor="middle">The helper’s internal implementation</text>
+<text x="252" y="545" class="note" text-anchor="middle">is not established by our source reading.</text>
+<rect x="550" y="165" width="395" height="100" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="747.5" y="194" class="head" text-anchor="middle">Move order to the bot brain</text>
+<text x="747.5" y="223" class="" text-anchor="middle">CAI_BaseNPC.MoveTo(...)</text>
+<text x="747.5" y="246" class="" text-anchor="middle">Installs a forced movement schedule</text>
+<rect x="550" y="345" width="395" height="105" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="747.5" y="374" class="head" text-anchor="middle">Valve scheduler and navigator</text>
+<text x="747.5" y="403" class="" text-anchor="middle">Task execution advances the path;</text>
+<text x="747.5" y="426" class="" text-anchor="middle">ApplyMovement fills movement input</text>
+<polyline points="747,265 747,345" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="747" y="314" class="label" text-anchor="middle">forced-go task → navigation</text>
+<text x="747" y="495" class="note" text-anchor="middle">Schedule state remains in the call path.</text>
+<text x="747" y="520" class="note" text-anchor="middle">A disabled AI setting alone does not</text>
+<text x="747" y="545" class="note" text-anchor="middle">prove the brain’s think loop is stopped.</text>
+<rect x="190" y="710" width="620" height="90" rx="12" fill="#eef5ff" stroke="#4e77a7" stroke-width="1.8"/>
+<text x="500.0" y="739" class="head" text-anchor="middle">Engine player movement</text>
+<text x="500.0" y="768" class="" text-anchor="middle">Forward / sideways axes and button bits → ordinary pawn movement</text>
+<polyline points="450,397 490,397 490,675 380,675 380,710" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="300" y="650" class="label" text-anchor="middle">input command</text>
+<polyline points="550,397 510,397 510,675 620,675 620,710" fill="none" stroke="#34445c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="715" y="650" class="label" text-anchor="middle">input command</text>
+</svg>

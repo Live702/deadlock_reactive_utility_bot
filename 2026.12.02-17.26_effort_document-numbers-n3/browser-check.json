@@ -1,0 +1,26 @@
+[
+  {
+    "number": "00",
+    "path": "00_README.md",
+    "heading": "00. Deadlock bot: handover docs",
+    "number_applied": true,
+    "gutter": true,
+    "nav_numbers": 21
+  },
+  {
+    "number": "02",
+    "path": "2026.12.02-00.38_helper_ch02-what-the-utility-brain-did.md",
+    "heading": "02. Chapter 2: What the utility brain did",
+    "number_applied": true,
+    "gutter": true,
+    "nav_numbers": 8
+  },
+  {
+    "number": "11",
+    "path": ".super/reference/2026.12.01-18.24_helper_build-facts-6883-live-moving.md",
+    "heading": "11. Build facts",
+    "number_applied": true,
+    "gutter": true,
+    "nav_numbers": 2
+  }
+]

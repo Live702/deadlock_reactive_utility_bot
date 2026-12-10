@@ -1,0 +1,26 @@
+digraph cg_cb {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, label="FirstBot's other engine callbacks: usercmd processing, modifier (damage) events, ability attempts and entity lifecycle", labelloc=t, nodesep=0.18, ranksep=0.45];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=8.5, fillcolor="#ffffff"];
+  edge [fontname="Helvetica", fontsize=7.5, arrowhead=vee];
+  U [label="OnProcessUsercmdsCore\nFirstBot.cs:238", fillcolor="#c9eac9"];
+  U1 [label="native aim on: ApplyNativeInput\nFirstBot.cs:244; NativeAim.cs:267", fillcolor="#ffe3b3"];
+  U1a [label="SetNativeEnemy(\"command\")\nNativeAim.cs:275"];
+  U1b [label="Delegation: ObserveCommand (no write)\nNativeAim.cs:293-294; ValveAimResearchAdapter.cs:114"];
+  U1c [label="ours/valve: ComposeNative (mask buttons,\nproject our axes)  ValveAimResearchAdapter.cs:80"];
+  U1d [label="ApplyLevelUpCursor\nFirstBot.cs:244"];
+  U2 [label="native aim off: write fresh ScalarCommandIntent\n(axes, view, buttons)  FirstBot.cs:247-269"];
+  M [label="OnModifierEventCore\nFirstBot.cs:504", fillcolor="#c9eac9"];
+  M1 [label="LeashingNativeController.Damage\nLNC.cs:723"];
+  M2 [label="hot stove, structure, trade,\nchoice-damage, parameter budget\nLNC.cs:732-748"];
+  M3 [label="ObserveNativeEvent (GunFired, ability)\nNativeAim.cs:335"];
+  AB [label="OnAbilityAttempt\nFirstBot.cs:531", fillcolor="#c9eac9"];
+  AB1 [label="ObserveNativeZipline, ApplyLevelUpButtons,\nApplyHoldMantleBlock, ApplyRuneMeleePort,\nApplyAbilityPort, ApplyMidBossFirePort,\nApplyZiplineTravelPort  FirstBot.cs:533"];
+  K [label="entity_killed handlers\nFirstBot.cs:78-79, 502-503"];
+  K1 [label="PhaseObjectiveDeath, HeroPublicDeath"];
+  P [label="OnPawnHeroInitializedCore\nFirstBot.cs:466", fillcolor="#c9eac9"];
+  P1 [label="BotOwnership.MarkInitialized,\nSetBotLane, recover leash seat"];
+  X [label="OnEntityDeletedCore\nFirstBot.cs:458"];
+  X1 [label="LeashingNativeController.Deleted\nBotOwnership.Remove"];
+  U -> U1; U1 -> U1a; U1 -> U1b; U1 -> U1c [style=dashed]; U1 -> U1d; U -> U2 [style=dashed];
+  M -> M1; M1 -> M2; M1 -> M3; AB -> AB1; K -> K1; P -> P1; X -> X1;
+}

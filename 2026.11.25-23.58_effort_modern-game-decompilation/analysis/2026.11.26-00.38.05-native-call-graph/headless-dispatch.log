@@ -1,0 +1,74 @@
+2026-11-26 00:41:13 INFO  (LoggingInitialization) Using log config file: jar:file:/home/{username}/tools/ghidra-12.2/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml  
+2026-11-26 00:41:13 INFO  (LoggingInitialization) Using log file: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/headless-dispatch.log  
+2026-11-26 00:41:13 DEBUG (GhidraObjectInputFilter) Including serial input filter: FileSystem/data/client.rmi.serial.filter  
+2026-11-26 00:41:13 INFO  (Preferences) Loading user preferences: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/profile/config/ghidra/ghidra_12.2_PUBLIC/preferences  
+2026-11-26 00:41:13 INFO  (ClassSearcher) Searching for classes...  
+2026-11-26 00:41:14 INFO  (ClassSearcher) Class search complete (1355 ms)  
+2026-11-26 00:41:14 INFO  (DefaultSSLContextInitializer) Initializing SSL Context  
+2026-11-26 00:41:15 INFO  (SecureRandomFactory) Initializing Random Number Generator...  
+2026-11-26 00:41:15 INFO  (SecureRandomFactory) Random Number Generator initialization complete: NativePRNGNonBlocking  
+2026-11-26 00:41:15 INFO  (UnixSystemTrustKeyStoreUtil) Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt  
+2026-11-26 00:41:15 INFO  (DefaultTrustManagerFactory) Loaded 120 trusted CA certificates from the OS trust store.  
+2026-11-26 00:41:15 INFO  (DefaultTrustManagerFactory) Loaded 117 trusted CA certificates from the Java default trust store.  
+2026-11-26 00:41:15 INFO  (AnalyzeHeadless) Headless startup complete (3208 ms)  
+2026-11-26 00:41:15 INFO  (ClassSearcher) Class searcher loaded 60 extension points (19 false positives)  
+2026-11-26 00:41:16 INFO  (HeadlessAnalyzer) HEADLESS Script Paths:
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BSim/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PDB/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/DATA/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Swift/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/8051/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/Base/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/PIC/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Processors/JVM/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/{username}/tools/ghidra-12.2/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts  
+2026-11-26 00:41:16 INFO  (HeadlessAnalyzer) HEADLESS: execution starts  
+2026-11-26 00:41:16 INFO  (HeadlessAnalyzer) Opening existing project: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/projects/NativeBotBounded  
+2026-11-26 00:41:16 INFO  (HeadlessProject) Opening project: /home/{username}/tools/n4-analysis/2026.11.26-00.38.05-native-call-graph/projects/NativeBotBounded  
+2026-11-26 00:41:17 DEBUG (SleighLanguage) Took 697ms (278ms inside lock) to initialize language /home/{username}/tools/ghidra-12.2/Ghidra/Processors/x86/data/languages/x86-64.slaspec -> /home/{username}/tools/ghidra-12.2/Ghidra/Processors/x86/data/languages/x86-64.sla  
+2026-11-26 00:41:18 INFO  (HeadlessAnalyzer) REPORT: Processing project file: /server.dll  
+2026-11-26 00:41:19 INFO  (HeadlessAnalyzer) REPORT: Execute script: SeedGraphBodies.java '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/dispatch-functions.tsv'   
+2026-11-26 00:41:19 INFO  (HeadlessAnalyzer) SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts/SeedGraphBodies.java  
+2026-11-26 00:41:19 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x5e0ce0 NPCThinkVectorAndOwnerDispatch body=[[1805e0ce0, 1805e0f78]] signature=undefined FUN_1805e0ce0(void)  
+2026-11-26 00:41:19 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x609ff0 PerformNPCThink body=[[180609ff0, 18060a305]] signature=undefined FUN_180609ff0(void)  
+2026-11-26 00:41:19 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x611370 NPCThinkGatherAndSchedule body=[[180611370, 18061154c]] signature=undefined FUN_180611370(void)  
+2026-11-26 00:41:19 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x7fc6e0 BrainGatherConditionsOverride body=[[1807fc6e0, 1807fc8ae]] signature=undefined FUN_1807fc6e0(void)  
+2026-11-26 00:41:19 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0xd33610 CitadelGatherConditions body=[[180d33610, 180d339d7]] signature=undefined FUN_180d33610(void)  
+2026-11-26 00:41:19 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x6f35a0 MaintainSchedule body=[[1806f35a0, 1806f3ef1]] signature=undefined FUN_1806f35a0(void)  
+2026-11-26 00:41:19 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x6ee210 StartTaskDispatch body=[[1806ee210, 1806ee3fb]] signature=undefined FUN_1806ee210(void)  
+2026-11-26 00:41:19 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x6ef5c0 InstallNewSchedule body=[[1806ef5c0, 1806ef7d0]] signature=undefined FUN_1806ef5c0(void)  
+2026-11-26 00:41:19 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x609cb0 AlternateGatherConditions body=[[180609cb0, 180609d6b]] signature=undefined FUN_180609cb0(void)  
+2026-11-26 00:41:19 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x60bfe0 InheritedSlot487 body=[[18060bfe0, 18060c0b3]] signature=undefined FUN_18060bfe0(void)  
+2026-11-26 00:41:20 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x1d72c80 UpdateLastKnownNav body=[[181d72c80, 181d7337f]] signature=undefined FUN_181d72c80(void)  
+2026-11-26 00:41:20 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x60c190 PostThinkFlagSetter body=[[18060c190, 18060c197]] signature=undefined FUN_18060c190(void)  
+2026-11-26 00:41:20 INFO  (GhidraScript) SeedGraphBodies.java> SEEDED 0x81a2b0 PhysicsInputPathPredicate body=[[18081a2b0, 18081a474]] signature=undefined FUN_18081a2b0(void)  
+2026-11-26 00:41:20 INFO  (HeadlessAnalyzer) REPORT: Execute script: ExportGraph.java '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/dispatch-functions.tsv' '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/exports-dispatch'   
+2026-11-26 00:41:20 INFO  (HeadlessAnalyzer) SCRIPT: /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.58_effort_modern-game-decompilation/analysis/2026.11.26-00.38.05-native-call-graph/scripts/ExportGraph.java  
+2026-11-26 00:41:20 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x5e0ce0 NPCThinkVectorAndOwnerDispatch completed=true  
+2026-11-26 00:41:21 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x609ff0 PerformNPCThink completed=true  
+2026-11-26 00:41:21 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x611370 NPCThinkGatherAndSchedule completed=true  
+2026-11-26 00:41:21 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x7fc6e0 BrainGatherConditionsOverride completed=true  
+2026-11-26 00:41:21 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0xd33610 CitadelGatherConditions completed=true  
+2026-11-26 00:41:21 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x6f35a0 MaintainSchedule completed=true  
+2026-11-26 00:41:22 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x6ee210 StartTaskDispatch completed=true  
+2026-11-26 00:41:22 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x6ef5c0 InstallNewSchedule completed=true  
+2026-11-26 00:41:22 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x609cb0 AlternateGatherConditions completed=true  
+2026-11-26 00:41:22 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x60bfe0 InheritedSlot487 completed=true  
+2026-11-26 00:41:22 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x1d72c80 UpdateLastKnownNav completed=true  
+2026-11-26 00:41:22 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x60c190 PostThinkFlagSetter completed=true  
+2026-11-26 00:41:22 INFO  (GhidraScript) ExportGraph.java> GRAPH EXPORT 0x81a2b0 PhysicsInputPathPredicate completed=true  
+2026-11-26 00:41:22 INFO  (HeadlessAnalyzer) REPORT: Save succeeded for processed file: /server.dll  

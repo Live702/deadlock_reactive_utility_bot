@@ -1,0 +1,6 @@
+site	kind	target	instruction
+1807aaa32	direct-call	180542580	CALL 0x180542580
+1807aaa4b	direct-call	180bb7e10	CALL 0x180bb7e10
+1807aaa59	computed-call	UNRESOLVED	CALL qword ptr [RDX + 0x970]
+1807aaaa4	direct-call	180a0e320	CALL 0x180a0e320
+1807aab04	direct-call	180615e90	CALL 0x180615e90

@@ -1,0 +1,28 @@
+digraph cg_obs {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, label="Call graph of NativeBrainObserver's per-frame entry, the path that decides replica orders (paths relative to the 3f7f431 source root)", labelloc=t, nodesep=0.18, ranksep=0.45];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=8.5, fillcolor="#ffffff"];
+  edge [fontname="Helvetica", fontsize=7.5, arrowhead=vee];
+  DW [label="Deadworks\nOnGameFrame dispatch\n(order relative to FirstBot: UNKNOWN)", fillcolor="#dbe8fb"];
+  A [label="NativeBrainObserver.OnGameFrameCore\nNativeBrainObserver.cs:505", fillcolor="#c9eac9"];
+  A1 [label="GameStateProbe, IdolMapObserve,\nCrateProbe  :509-513"];
+  A2 [label="for each owned bot + observe seats\n+ ReferenceSeats  :514"];
+  B [label="Observe(handle, tick)\n:752", fillcolor="#c9eac9"];
+  B1 [label="brain.Schedule, Enemy, CAI task\nvia Schema  :759-765"];
+  B2 [label="_sampler.Reselected (Valve re-selection)\n:766"];
+  B3 [label="CaptureC (class-C state, t-1 store)\n:783"];
+  B4 [label="ReplicaControl.Due (cheap peek)\n:789; ReplicaControl.cs:155"];
+  B5 [label="ReplicaEnemyStep -> ReplicaControl.StepEnemy\n:791; ReplicaControl.cs:130"];
+  B6 [label="ReplicaControl.Tally\n:793; ReplicaControl.cs:86"];
+  B7 [label="emit gate: ShouldEmit or controlDue\n:794-795"];
+  B8 [label="NativeFieldReader.Read (offsets)\n:801"];
+  B9 [label="ResolveMemory, PickLosFor\n(NativePickLos trace)  :807"];
+  C [label="ValveHostedThink.Think\n:865; ValveHostedThink.cs:26", fillcolor="#dbe8fb"];
+  C1 [label="ValveReplayHost.Host (front, lane goal,\nFrontDrop -> NativeFrontDrop.Drop)"];
+  C2 [label="ValveShadow.Think\n(ladder via ValveScheduleLadder)"];
+  D [label="ReplicaControl.Select\n:866; ReplicaControl.cs:192", fillcolor="#ffe3b3"];
+  D1 [label="ValveScheduler.Tick (re-select)\nReplicaControl.cs:200"];
+  D2 [label="ValveControlPlan.Plan -> Move/Hold/Yield\nReplicaControl.cs:202"];
+  D3 [label="N5_REPLICA_CONTROL_ORDER row\nReplicaControl.cs:207"];
+  E [label="N5_NATIVE_BRAIN_OBSERVE row\n(think / reselect)", fillcolor="#eeeeee"];
+  DW -> A -> A1; A -> A2 -> B; B -> B1; B -> B2; B -> B3; B -> B4; B -> B5; B -> B6; B -> B7; B7 -> B8; B7 -> B9; B7 -> C; C -> C1; C -> C2; B7 -> D [label="if controlDue"]; D -> D1; D -> D2; D -> D3; B7 -> E;
+}

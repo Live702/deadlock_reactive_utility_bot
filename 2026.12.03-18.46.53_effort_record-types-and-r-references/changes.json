@@ -1,0 +1,20 @@
+{
+  "highlighted_records": [
+    "2026.11.25-20.32_user-thinking_why-reactive-utility.md",
+    "2026.11.27-14.42_user-thinking_deadlock-phase-meta-fab.md",
+    "2026.11.26-17.35_user-thinking_modular-bot-architecture.md",
+    "2026.11.25-21.20_reference_reactive-utility-architecture-v2.md",
+    "2026.11.26-17.40_plan_modular-bot-refactor.md",
+    "2026.11.26-01.42_research_run6-combat-admission-diagnosis.md",
+    "2026.11.26-18.13_research_utility-input-coverage-runs43-48.md",
+    "2026.11.28-04.16_research_valve-movement-zipline-aim-fire-6882.md",
+    "2026.11.28-12.52_user-thinking_valve-brain-replica.md",
+    "2026.11.30-13.58_user-thinking_valve-code-yes-brain-benchmark-only.md"
+  ],
+  "full_manifest": "reference/R1_deadlock_bot_markdown_manifest.md",
+  "specifications": {
+    "specs/D101_FAB_1_1.md": "reference/R2_FAB_1_1.md",
+    "specs/D102_Alphalisk_4_1.md": "reference/R3_Alphalisk_4_1.md"
+  },
+  "full_manifest_entries": 42
+}

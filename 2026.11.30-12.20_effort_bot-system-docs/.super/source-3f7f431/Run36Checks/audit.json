@@ -1,0 +1,93 @@
+{
+  "run29-2026.11.26-09.32.10": {
+    "source": "run29-2026.11.26-09.32.10-evidence-completions.jsonl.diagnostics.log",
+    "sha256": "29ea2ccaa1af5838a7accdce0d5fecdd1cbfeeb5e39424e0608a0d49fe0c676f",
+    "counts": {
+      "farNoneXY": 50,
+      "farNone3D": 52,
+      "completed": 34,
+      "completedRearmEligibleObserved": 34,
+      "pendingOrOther": 18
+    },
+    "lane4_162_168_existingMoves": []
+  },
+  "run29r-2026.11.26-09.50.33": {
+    "source": "run29r-2026.11.26-09.50.33-evidence-completions.jsonl.diagnostics.log",
+    "sha256": "842a8ff9197a7fda5e696318b9a8cd4e338be6a9bcdd3b7cbdbb08f0fbba0647",
+    "counts": {
+      "farNoneXY": 28,
+      "farNone3D": 31,
+      "pendingOrOther": 5,
+      "completed": 26,
+      "completedRearmEligibleObserved": 26
+    },
+    "lane4_162_168_existingMoves": []
+  },
+  "run31-2026.11.26-13.17.00": {
+    "source": "run31-2026.11.26-13.17.00-evidence-completions.jsonl.diagnostics.log",
+    "sha256": "d37efcc936d6c89dbc5929bd169818411ab8cdb1247e8dca027f12d062a0e284",
+    "counts": {
+      "farNoneXY": 105,
+      "farNone3D": 106,
+      "completed": 33,
+      "completedRearmEligibleObserved": 33,
+      "pendingOrOther": 73
+    },
+    "lane4_162_168_existingMoves": [
+      {
+        "time": 162.60938,
+        "reason": 17,
+        "ownershipBefore": "SCHED_MOVE_WITHOUT_GOAL",
+        "after": "SCHED_FORCED_GO"
+      },
+      {
+        "time": 163.35938,
+        "reason": 17,
+        "ownershipBefore": "SCHED_MOVE_WITHOUT_GOAL",
+        "after": "SCHED_FORCED_GO"
+      },
+      {
+        "time": 164.10938,
+        "reason": 17,
+        "ownershipBefore": "SCHED_MOVE_WITHOUT_GOAL",
+        "after": "SCHED_FORCED_GO"
+      },
+      {
+        "time": 164.85938,
+        "reason": 17,
+        "ownershipBefore": "SCHED_MOVE_WITHOUT_GOAL",
+        "after": "SCHED_FORCED_GO"
+      },
+      {
+        "time": 165.17188,
+        "reason": 3,
+        "ownershipBefore": "SCHED_MOVE_WITHOUT_GOAL",
+        "after": "SCHED_FORCED_GO"
+      },
+      {
+        "time": 165.375,
+        "reason": 3,
+        "ownershipBefore": "SCHED_MOVE_WITHOUT_GOAL",
+        "after": "SCHED_FORCED_GO"
+      },
+      {
+        "time": 166.125,
+        "reason": 17,
+        "ownershipBefore": "SCHED_MOVE_WITHOUT_GOAL",
+        "after": "SCHED_FORCED_GO"
+      },
+      {
+        "time": 166.875,
+        "reason": 17,
+        "ownershipBefore": "SCHED_MOVE_WITHOUT_GOAL",
+        "after": "SCHED_FORCED_GO"
+      },
+      {
+        "time": 167.625,
+        "reason": 17,
+        "ownershipBefore": "SCHED_MOVE_WITHOUT_GOAL",
+        "after": "SCHED_FORCED_GO"
+      }
+    ]
+  }
+}

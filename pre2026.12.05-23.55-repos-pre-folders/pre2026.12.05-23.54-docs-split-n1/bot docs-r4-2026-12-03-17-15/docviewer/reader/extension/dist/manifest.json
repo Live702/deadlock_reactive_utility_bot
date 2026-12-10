@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "{other-project} Reader",
+  "short_name": "WTTS",
+  "version": "0.1.0",
+  "description": "Reads web pages aloud through local Kokoro, word by word, with code read the way a person would say it.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAybx5JgkwcdMS0zzqdhKH6v08GE+ENYVJXSOyskcSANNsO5zgcISh5H8V9KqMFwIrfji/oF+LkeheVJBp4ixxpWBBPSd9JNyn6l77qBYwW1P6mpBsw+NLAsqHtt4fiuFvgJzckQy1Z6VWdbCSZ+cNjiPyI2IMUnm4djCF1Yb9scBnYWp5qh5mDinhii6KjZuXekYDs8ySztJQ4Aw5XkOPYLXOAj9oKw7auBAXOoS0RrOU/P7HM22p4KtV9N7uRjDB4CtwqmKitzSPHmWoIpPgMRW7KMmrE5hYwAo8pAjp99uahRfP5iL9QwmwCMlLQWpED0hM5qvcKhMh8nV4OwDh0wIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": ["nativeMessaging", "sidePanel", "contextMenus", "storage", "activeTab", "scripting"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "panel.html" },
+  "action": {
+    "default_title": "WTTS: open the {other-project} Reader panel",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png" }
+  },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+W" }, "description": "Open the {other-project} Reader panel" },
+    "read": { "suggested_key": { "default": "Alt+Shift+R" }, "description": "Read from the caret, or pause" },
+    "back": { "suggested_key": { "default": "Alt+Shift+Comma" }, "description": "Previous chunk" },
+    "forward": { "suggested_key": { "default": "Alt+Shift+Period" }, "description": "Next chunk" }
+  },
+  "web_accessible_resources": [],
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" }
+}

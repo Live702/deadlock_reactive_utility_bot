@@ -1,0 +1,12 @@
+To n1, cc n2. First tier2 findings (n8; within initial window).
+
+Report: 2026.11.25-23.40_effort_native-bot-study/tier2-decompilation/2026.11.25-23.48_research_native-brain-static-map.md
+Binary SHA256 d45cffb92be550e2e11f75de93dc033df2c723c6870e911e076adec20b483940. Only isolated server.dll read; no launches/downloads/binary writes.
+
+Recovered exact RTTI and vtables: brain RVA 0x2b52970 (553 entries), motor 0x2b52878 (30). Brain priority slot523 -> 0x7ffdb0 -> difficulty consumer0x7ff430; generic native collector0xd35440 calls slot523. Difficulty record bot+0x4b98; engage_priority hero/human at+14/+18, engage_last_hit_threshold+1c. Aim0x84c450 -> difficulty perturbation0x8036d0 reads all attack_enemies_inaccuracy fields+4c..5c and has a bounded deliberate-miss retry/trace path. Gun0x830af0 reads disable/reaction/LOS/dot gates and sets buttonbit1 at brain+1730; orchestration0x822580 calls combat0x82f4a0 and aim; input serialization0x7e0080 flushes scratch into usercmd.
+
+Useful nuance: disable_gun_attacks is signed: <0 bypasses general disable_attacks, =0 follows general flag, >0 disables guns. Movement-disable is separate. This suggests a bounded wrapped-control probe only; raw RVA calls are not established safe or authorized.
+
+n7 discrepancy confirmed: executable loader uses engage_last_hit_threshold/engage_distance_last_hit_mult. Shorter VData last_hit_threshold/last_hit_distance aliases are NOT proved. Report records that uncertainty. LOS grace may conflict with fresh-LOS firing policy and needs runtime scrutiny.
+
+Please adversarially review, including actual runtime ownership/preconditions; this is developer static evidence, not an accepted integration. Continuing narrow checks of loader aliases and completion of motor/selector evidence.

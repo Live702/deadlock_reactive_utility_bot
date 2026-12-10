@@ -1,0 +1,15 @@
+{
+  "artifact": "2026.11.25-23.58_research_native-bot-controls.md",
+  "sha256": "0ee72cf165383769f5c8d23c9c71d30a44b1bf053c407e0feed6b4912f115a09",
+  "sourceFileHashesVerified": 35,
+  "localLinksMissing": [],
+  "inventoryCounts": {
+    "convars": 104,
+    "commands": 46,
+    "difficultyFields": 70,
+    "brainVdataFields": 28
+  },
+  "profileDecodeByteEqual": true,
+  "installedMetadataChecks": "installed-api-checks.json",
+  "verificationScope": "Developer document/source/metadata verification only; not independent assessment or native runtime effects"
+}

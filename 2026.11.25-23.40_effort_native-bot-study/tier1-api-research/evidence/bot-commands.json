@@ -1,0 +1,324 @@
+[
+  {
+    "name": "ai_disable",
+    "flags": "gamedll cheat",
+    "help": "Bi-passes all AI logic routines and puts all NPCs into their idle animations.  Can be used to get NPCs out of your way and to test effect of AI logic routines on frame rate",
+    "line": 112,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "ai_resume",
+    "flags": "gamedll cheat",
+    "help": "If NPC is stepping through tasks (see ai_step ) will resume normal processing.",
+    "line": 121,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "ai_setenabled",
+    "flags": "gamedll cheat",
+    "help": "Like ai_disable but you manually specify the state (with a 0 or 1) instead of toggling it.",
+    "line": 127,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "ai_step",
+    "flags": "gamedll cheat",
+    "help": "NPCs will freeze after completing their current task.  To complete the next task, use 'ai_step' again.  To resume processing normally use 'ai_resume'",
+    "line": 137,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "bot_command",
+    "flags": "developmentonly gamedll defensive",
+    "help": "<bot name> <command string...>. Sends specified command to one or more player bots: [all], [east/west], [bot name]",
+    "line": 204,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "bot_command_target",
+    "flags": "gamedll cheat release",
+    "help": "Sends specified command to target bot under reticle",
+    "line": 207,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "bot_force_zipline",
+    "flags": "developmentonly gamedll defensive",
+    "help": "Make all the bots get on nearby ziplines",
+    "line": 210,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "bot_kick_all",
+    "flags": "gamedll cheat client_can_execute",
+    "help": "Kick all the bots",
+    "line": 213,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "bot_mimic_target",
+    "flags": "gamedll cheat client_can_execute",
+    "help": "Selects the targeted bot for mimicking",
+    "line": 216,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "bot_puppet_target",
+    "flags": "gamedll cheat client_can_execute",
+    "help": "Selects the targeted bot for puppeteering",
+    "line": 219,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "bot_record_target",
+    "flags": "gamedll cheat client_can_execute",
+    "help": "Selects the targeted bot for puppeteering",
+    "line": 222,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_copyrecording",
+    "flags": "gamedll cheat client_can_execute",
+    "help": "Copy a bot's recorded commands to the clipboard as a share code (aim at the bot, or the first bot with a recording)",
+    "line": 382,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_force_abandon",
+    "flags": "developmentonly gamedll defensive",
+    "help": "Force bot into the abandon state",
+    "line": 385,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_give_all_abilities",
+    "flags": "gamedll cheat release",
+    "help": "Gives all bots all abilities.  Use with citadel_bot_use_ability 1-4",
+    "line": 388,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_give_all_abilities_base",
+    "flags": "developmentonly gamedll defensive",
+    "help": "Gives all bots all abilities without perks.  Use with citadel_bot_use_ability 1-4",
+    "line": 391,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_give_all_bots_all_items",
+    "flags": "developmentonly gamedll defensive",
+    "help": "Gives all bots all items. Not limited by slot count (last I checked, this resulted in ~200 items being added to every bot)",
+    "line": 394,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_give_team_gold",
+    "flags": "gamedll cheat",
+    "help": "Give all bots on a particular team gold",
+    "line": 397,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_kick",
+    "flags": "developmentonly gamedll defensive",
+    "help": "Kick bot <name>",
+    "line": 400,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_list_ents",
+    "flags": "gamedll cheat",
+    "help": "List ent id of all players that are bots in this game",
+    "line": 403,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_list_objectives_ent",
+    "flags": "gamedll cheat",
+    "help": "List all entities that are associated with a Citadel Game Objective",
+    "line": 406,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_pasterecording",
+    "flags": "gamedll cheat client_can_execute",
+    "help": "Load a bot recording share code from the clipboard. Aim at a bot to load it into that bot as the recorded hero, otherwise a new bot of that hero is spawned",
+    "line": 409,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_playrecording",
+    "flags": "gamedll cheat client_can_execute",
+    "help": "Play back commands recorded via 'citadel_bot_record'",
+    "line": 412,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_purchase_random_draft_option",
+    "flags": "developmentonly gamedll defensive",
+    "help": "Makes the bots purchase a random draft option",
+    "line": 415,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_recordstop",
+    "flags": "gamedll cheat client_can_execute",
+    "help": "Stop bot recording and any bot recording playback",
+    "line": 418,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_run_dps_test",
+    "flags": "developmentonly gamedll",
+    "help": "Run a gun DPS test and record the results usage: <hero_target>",
+    "line": 421,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_run_mantle_tests",
+    "flags": "developmentonly gamedll",
+    "help": "Causes bots to teleport to bot test nodes and attempt mantling usage: <all | hero_name>",
+    "line": 425,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_bot_run_shooting_test",
+    "flags": "developmentonly gamedll",
+    "help": "Causes bots to teleport to bot test nodes and shoot at an assigned target usage: <hero_shooter> <hero_target>",
+    "line": 429,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_create_unit",
+    "flags": "gamedll vconsole_fuzzy_matching client_can_execute",
+    "help": "[hero_name | none] [team] - Creates an unit.  Pass 'my_hero' as hero_name to use your current hero",
+    "line": 496,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_guide_bot_say",
+    "flags": "developmentonly gamedll defensive",
+    "help": "<line> makes the guide bot say the specified line",
+    "line": 607,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_start_local_bot_match",
+    "flags": "gamedll release client_can_execute",
+    "help": "<hex setup> Hosts a client provided bot match on this listen server",
+    "line": 933,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "citadel_start_new_player_placement_bot_match",
+    "flags": "developmentonly clientdll defensive",
+    "help": "Starts a new_player_placement match",
+    "line": 936,
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "guide_bot_talk",
+    "flags": "developmentonly clientdll",
+    "help": "Force guide bot to talk with reason.",
+    "line": 2391,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "hud_minimap_spectator_fow_team_view_both_teams",
+    "flags": "clientdll release",
+    "help": "While a spectator, view both teams' minimap view",
+    "line": 2422,
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "internal_bot_test_private",
+    "flags": "developmentonly clientdll",
+    "help": "[difficulty = 1-4] Starts a private internal bot test",
+    "line": 2512,
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "internal_bot_test_queue_mm",
+    "flags": "developmentonly clientdll",
+    "help": "Queues for internal bot test using matchmaking",
+    "line": 2515,
+    "isolatedBinaryContainsName": false
+  },
+  {
+    "name": "npc_combat",
+    "flags": "gamedll cheat",
+    "help": "Displays text debugging information about the squad and enemy of the selected NPC  (See Overlay Text) Arguments:   \t{entity_name} / {class_name} / {entity_index} / {no argument = pick what player is looking at}",
+    "line": 3002,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "npc_conditions_text",
+    "flags": "gamedll cheat vconsole_fuzzy_matching",
+    "help": "Outputs text debugging information to the console about the all condition gathering for the selected NPC current schedule Arguments:   \t{entity_name} / {class_name} / {entity_index} / {no argument = pick what player is looking at}",
+    "line": 3010,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "npc_enemies",
+    "flags": "gamedll cheat vconsole_fuzzy_matching",
+    "help": "Shows memory of NPC.  Draws an X on top of each memory. Eluded entities drawn in blue (don't know where it went) Unreachable entities drawn in green (can't get to it) Current enemy drawn in red Current target entity drawn in magenta All other entities drawn in pink Arguments:   \t{entity_name} / {class_name} / {entity_index} / {no argument = pick what player is looking at}",
+    "line": 3032,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "npc_go",
+    "flags": "gamedll cheat",
+    "help": "Selected NPC(s) will go to the location that the player is looking (shown with a purple box) Arguments: <start x y z> <goal x y z>",
+    "line": 3041,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "npc_go_update_path",
+    "flags": "gamedll cheat",
+    "help": "Selected NPC(s) will go to the location that the player is looking (shown with a purple box), WITHOUT CHANGING SCHEDULE! Arguments: [dest_fly]",
+    "line": 3058,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "npc_reportstate",
+    "flags": "gamedll cheat",
+    "help": "Outputs the current state of the NPC",
+    "line": 3091,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "npc_reset",
+    "flags": "gamedll cheat",
+    "help": "Reloads schedules for all NPC's from their script files Arguments:\t-none-",
+    "line": 3094,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "npc_scripted_commands",
+    "flags": "gamedll cheat vconsole_fuzzy_matching",
+    "help": "Displays the state of scripted commands on the NPC Arguments:   \t{entity_name} / {class_name} / {entity_index} / {no argument = pick what player is looking at}",
+    "line": 3106,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "npc_select",
+    "flags": "gamedll cheat vconsole_fuzzy_matching",
+    "help": "Select or deselects the given NPC(s) for later manipulation.  Selected NPC's are shown surrounded by a red translucent box Arguments:   \t{entity_name} / {class_name} / {entity_index} / {no argument = pick what player is looking at}",
+    "line": 3110,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "npc_stop_moving",
+    "flags": "gamedll cheat",
+    "help": "Selected NPC(s) will stop moving. Arguments: [asap]",
+    "line": 3134,
+    "isolatedBinaryContainsName": true
+  },
+  {
+    "name": "private_lobby_set_bot_difficulty",
+    "flags": "developmentonly clientdll",
+    "help": "Sets the bot difficulty for a private lobby",
+    "line": 3351,
+    "isolatedBinaryContainsName": false
+  }
+]

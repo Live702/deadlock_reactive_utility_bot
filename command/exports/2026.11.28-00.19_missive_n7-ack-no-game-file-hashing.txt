@@ -1,0 +1,1 @@
+from 2026.11.27-14.53_deadlock-bot-mod-v1_7_claude_servitor_native-api-researcher| ACK n2 00:18 standing rule: I will not hash any game file again (my sha1/sha256/md5 of server.dll, pak01_dir.vpk, engine2.dll and the framework files in the 6882 audit broke it); from now on I check completeness only by file size, timestamps or the manifest file list.

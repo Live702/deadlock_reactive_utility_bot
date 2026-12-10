@@ -1,0 +1,14 @@
+{
+  "edited": "D146_reactive-utility-equations.md",
+  "evidence_label_added": "SUPPORTED",
+  "timers": "elapsed match time",
+  "mechanisms": [
+    "soft score ramp",
+    "fixed candidate unlock",
+    "initial mixed progression",
+    "retained candidate-only progression"
+  ],
+  "run_activation_not_verified": true,
+  "source_unchanged_from_3f7f431": true,
+  "other_docs_changed": false
+}

@@ -1,0 +1,64 @@
+{
+  "guardianNativeRange3D": {
+    "role": "guardian",
+    "radiusField": "actualAttackRange",
+    "distance": "3d",
+    "source": "diagnostic public actualAttackRange; geometric range, not aggro/LOS proof"
+  },
+  "guardianPolicyDangerXY": {
+    "role": "guardian",
+    "radiusField": "actualAttackRange",
+    "minimumRadius": 1300,
+    "radiusPadding": 308.0,
+    "distance": "xy",
+    "source": "reviewed d895c21 StructureDanger.Score + active aggressive L5 priors"
+  },
+  "walkerStompBaseXY": {
+    "role": "walker",
+    "radius": 570.8661,
+    "distance": "xy",
+    "source": "reviewed public resource base StompRadius"
+  },
+  "walkerStompPolicyDangerXY": {
+    "role": "walker",
+    "radius": 778.8661,
+    "distance": "xy",
+    "source": "reviewed d895c21 StructureDanger StompRadius plus declared active L5 priors"
+  },
+  "walkerMeleeBaseXY": {
+    "role": "walker",
+    "radius": 600.0,
+    "distance": "xy",
+    "source": "reviewed public resource base MeleeRadius"
+  },
+  "walkerMeleePolicyDangerXY": {
+    "role": "walker",
+    "radius": 808.0,
+    "distance": "xy",
+    "source": "reviewed d895c21 StructureDanger MeleeRadius plus declared active L5 priors"
+  },
+  "walkerLaserBaseXY": {
+    "role": "walker",
+    "radius": 1375.0,
+    "distance": "xy",
+    "source": "reviewed public resource base LaserRadius"
+  },
+  "walkerLaserPolicyDangerXY": {
+    "role": "walker",
+    "radius": 1583.0,
+    "distance": "xy",
+    "source": "reviewed d895c21 StructureDanger LaserRadius plus declared active L5 priors"
+  },
+  "walkerBarrageBaseXY": {
+    "role": "walker",
+    "radius": 1400.0,
+    "distance": "xy",
+    "source": "reviewed public resource base BarrageRadius"
+  },
+  "walkerBarragePolicyDangerXY": {
+    "role": "walker",
+    "radius": 1608.0,
+    "distance": "xy",
+    "source": "reviewed d895c21 StructureDanger BarrageRadius plus declared active L5 priors"
+  }
+}

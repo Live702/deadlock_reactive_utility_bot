@@ -1,0 +1,53 @@
+// Capability status map at 2026.11.30 12:39 (chapter 07, section 7.2). Colour = status class.
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.25, ranksep=0.5, labelloc=t,
+         label="Capability status map (chapter 07): green demonstrated, amber partial, blue built not run, grey unimplemented, purple unverified"];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=9, color="#4a5568"];
+  edge  [color="#a0aec0", arrowhead=none];
+
+  root [label="Bot system", fillcolor="#ffffff", fontsize=11];
+  infra [label="Infrastructure", fillcolor="#ffffff"];
+  par   [label="Behavioural parity\n(replica vs Valve)", fillcolor="#ffffff"];
+  ctl   [label="Operational control", fillcolor="#ffffff"];
+  gaps  [label="Not covered", fillcolor="#ffffff"];
+  root -> infra; root -> par; root -> ctl; root -> gaps;
+
+  node [fillcolor="#c6f6d5"];
+  d1 [label="D1 isolated launch + guards\nall runs"];
+  d2 [label="D2 native brain observation\nruns 146-183"];
+  d4 [label="D4 replica shadow rows\nruns 154-161"];
+  d5 [label="D5 control seating 6/6\nruns 175-183"];
+  d6 [label="D6 replica orders applied\nruns 168-183"];
+  d7 [label="D7 zipline loop fix\nrun 182 (one run)"];
+  d8 [label="D8 stuck-Yield fix\nrun 177 (one run)"];
+  d9 [label="D9 homebrew brain, Valve AI off,\nnative match ends\nruns 109,125,127,130,133"];
+
+  node [fillcolor="#feebc8"];
+  p1 [label="P1 replica steering of team 2\n43-62% frames; 183 hold 261 s"];
+  p2 [label="P2 front drop\n183: 18.1% fail after 61 s (bar 10%)"];
+  p3 [label="P3 goal nav snap\nsnapNull 29 / 14 (bar 5)"];
+  p4 [label="P4 rule (A) harness\nruns, but 0 VALID rows"];
+  p6 [label="P6 4x speed\nachieved 0.93-1.66x"];
+
+  node [fillcolor="#bee3f8"];
+  n1 [label="N1-N3 same-goal no-resend,\nzipline align, floor retry"];
+  n5 [label="N5 replica aim + gun model\n(unit tests only)"];
+  n7 [label="N6-N7 replica buy / ability rules,\nkill switches"];
+
+  node [fillcolor="#e2e8f0"];
+  u1 [label="U1 Valve navigator / pathing replica"];
+  u2 [label="U2 replica control with Valve AI off\n(refused: ReplicaSeating.cs:12)"];
+  u3 [label="U3 final aim smoothing, recoil"];
+  u4 [label="U4 camps, mantle, dash,\nclass masks, other heroes"];
+  u6 [label="U6 live build 6890 support"];
+
+  node [fillcolor="#e9d8fd"];
+  v1 [label="V1 rule (A) parity: NOT SHOWN\n(runs 154-161)"];
+  v2 [label="V2 bots follow replica goal\n(36% vs decoy 29%, run 183)"];
+  v5 [label="V5 demo playback / live join"];
+
+  infra -> d1; infra -> d2; infra -> p6; infra -> d6;
+  par -> d4; par -> p4; par -> v1; par -> n5; par -> n7;
+  ctl -> d5; ctl -> d6; ctl -> d7; ctl -> d8; ctl -> d9; ctl -> p1; ctl -> p2; ctl -> p3; ctl -> v2; ctl -> n1;
+  gaps -> u1; gaps -> u2; gaps -> u3; gaps -> u4; gaps -> u6; gaps -> v5;
+}

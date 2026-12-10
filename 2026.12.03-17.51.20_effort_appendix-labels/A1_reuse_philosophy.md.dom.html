@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A1_reuse_philosophy.md</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/_viewer/assets/viewer.css">
+<script defer="" src="/_viewer/assets/marked-12.0.2.min.js"></script>
+<script defer="" src="/_viewer/assets/viewer.js"></script>
+</head><body data-document-number="A1"><nav><a href="/">bot docs-r4-2026-12-03-17-15</a> / <a href="/A1_reuse_philosophy.md" data-document-number="A1">A1_reuse_philosophy.md</a></nav><main id="m"><div id="g" aria-hidden="true"><span style="top: 31px; height: 23.25px;">1</span><span style="top: 76.875px; height: 23.25px;">2</span><span style="top: 123.375px; height: 23.25px;">3</span><span style="top: 146.625px; height: 23.25px;">4</span><span style="top: 169.875px; height: 23.25px;">5</span><span style="top: 193.125px; height: 23.25px;">6</span><span style="top: 216.375px; height: 23.25px;">7</span><span style="top: 239.625px; height: 23.25px;">8</span><span style="top: 289.538px; height: 20.925px;">11</span><span style="top: 312.788px; height: 20.925px;">12</span><span style="top: 336.038px; height: 20.925px;">13</span><span style="top: 359.288px; height: 20.925px;">14</span><span style="top: 425.172px; height: 34.875px;">17</span><span style="top: 478.719px; height: 23.25px;">19</span><span style="top: 563.469px; height: 23.25px;">21</span><span style="top: 676.562px; height: 46.5px;">23</span><span style="top: 743.156px; height: 23.25px;">25</span><span style="top: 854.828px; height: 34.875px;">27</span><span style="top: 908.375px; height: 23.25px;">29</span><span style="top: 1016.38px; height: 23.25px;">31</span><span style="top: 1104.8px; height: 34.875px;">33</span><span style="top: 1164.84px; height: 23.25px;">35</span><span style="top: 1199.09px; height: 23.25px;">37</span><span style="top: 1256.59px; height: 23.25px;">38</span><span style="top: 1337.34px; height: 23.25px;">39</span><span style="top: 1418.09px; height: 23.25px;">40</span><span style="top: 1485.09px; height: 23.25px;">42</span><span style="top: 1596.77px; height: 34.875px;">44</span><span style="top: 1650.31px; height: 23.25px;">46</span><span style="top: 2178.77px; height: 23.25px;">48</span><span style="top: 2290.44px; height: 34.875px;">50</span><span style="top: 2350.48px; height: 23.25px;">52</span><span style="top: 2384.73px; height: 23.25px;">54</span><span style="top: 2467.5px; height: 23.25px;">55</span><span style="top: 2548.25px; height: 23.25px;">56</span><span style="top: 2631.02px; height: 23.25px;">57</span><span style="top: 2711.77px; height: 23.25px;">58</span><span style="top: 2825.27px; height: 23.25px;">60</span><span style="top: 2913.69px; height: 34.875px;">62</span><span style="top: 2967.23px; height: 23.25px;">64</span><span style="top: 3075.23px; height: 23.25px;">66</span><span style="top: 3163.66px; height: 34.875px;">68</span><span style="top: 3217.2px; height: 23.25px;">70</span><span style="top: 3240.45px; height: 23.25px;">71</span><span style="top: 3263.7px; height: 23.25px;">72</span></div><div aria-hidden="true"><p><strong>Interface:</strong> 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)<br><span></span><strong>Author:</strong> /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15<br><span></span><strong>Created:</strong> 2026.12.03-17.15<br><span></span><strong>Updated:</strong> 2026.12.03-17.51<br><span></span><strong>Purpose:</strong> Explain appendix: reuse philosophy within the eight-page module edition.<br><span></span><strong>Audience:</strong> The attending developer.<br><span></span><strong>PII Exposure:</strong> 0<br><span></span><strong>Machine Exposure:</strong> 1 (scrubbed author root)</p>
+</div><div aria-hidden="true"><pre><code class="language-tags"><span>RM.doc.kind: appendix</span>
+<span>RM.lifecycle.stage: maintained</span>
+<span>RM.prov.author: n3 (Codex), consolidating the existing documentation under USER’s eight-page instruction</span>
+<span>RM.prov.grounding: Existing project documentation, retained bot/code-r2 source and source history; attending developer’s play review; no new game run</span></code></pre>
+</div><div aria-hidden="true"><h2 id="recap">Recap</h2>
+</div><div aria-hidden="true"><p>The project’s goal is reactive utility behavior following the written meta. Custom aim and movement produced useful experiments but inconsistent play. A direct native call and a reconstruction are different ways of reusing Valve’s implementation.</p>
+</div><div aria-hidden="true"><p><strong>Evidence conventions.</strong> TESTED identifies a measurement counted from a named game run by a team script. SUPPORTED identifies code, offline checks or retained reports. UNKNOWN identifies an unestablished result. The attending developer’s play observations are qualitative judgments. This edition reorganizes the existing evidence; it adds no game tests.</p>
+</div><div><h1 id="appendix-reuse-philosophy" data-document-number="A1">A1_Appendix: reuse philosophy</h1>
+</div><div><p>The project’s goal is a reactive utility bot following the written meta. Movement and aiming are necessary to carry its decisions out. Building custom controllers consumed substantial effort and still produced unreliable execution, so the primary path shifted toward Valve’s existing implementation and faithful reconstruction.</p>
+</div><div><h2 id="why-reuse-became-the-primary-path">Why reuse became the primary path</h2>
+</div><div><p>Custom movement could walk lanes but also stalled, held too long and struggled with traversal. Custom aim ran into visibility, state and input-delivery problems. The attending developer judged the overall results poor, while an early hybrid using Valve’s aim produced the first lifelike-play judgment.</p>
+</div><div><p>Those outcomes made execution reuse a practical way to focus effort on the decision system. The custom code remains useful for inspection and experimentation, with its limitations recorded alongside it.</p>
+</div><div><h2 id="what-reuse-means-here">What reuse means here</h2>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Approach</th>
+<th>What is reused</th>
+<th>Responsibility in our code</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Engine services</td>
+<td>Route queries, collision traces and normal character/weapon simulation.</td>
+<td>Choose the intent and interpret the results.</td>
+</tr>
+<tr>
+<td>Direct native routine</td>
+<td>Valve’s compiled calculation called through an adapter.</td>
+<td>Supply valid context, control the allowed inputs and consume the result.</td>
+</tr>
+<tr>
+<td>Faithful reconstruction</td>
+<td>A calculation copied from the binary reading and checked against the original.</td>
+<td>Own the calculation and its state, plus its integration and comparisons.</td>
+</tr>
+<tr>
+<td>Delegating to the live bot</td>
+<td>Valve’s decision and execution machinery together.</td>
+<td>Send goals or requests while Valve continues making choices.</td>
+</tr>
+</tbody></table>
+</div><div><p>The selected reconstruction direction puts the relevant state and calculations in our C++ code, then sends character inputs through the adapter. Valve’s originals serve as comparison references. This follows the distinction between faithfully reconstructing a known implementation and inventing another controller from scratch.</p>
+</div><div><h2 id="the-intended-module-boundary">The intended module boundary</h2>
+</div><div><p><img src="diagrams/intended-modular-architecture.svg" alt="Perception, decisions and execution adapters as separate responsibilities"></p>
+</div><div><p>Perception reports what is observed and what execution can currently do. Reactive utility compares the available actions. Movement and aim carry out the chosen intent and report progress or outcomes. This boundary allows an execution implementation to be investigated without silently changing the decision model.</p>
+</div><div><h2 id="source-versions-and-current-state">Source versions and current state</h2>
+</div><div><table aria-hidden="true">
+<thead>
+<tr>
+<th>Workstream</th>
+<th>Retained source</th>
+<th>Where it stands</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reactive utility, custom execution and contracts</td>
+<td><code>bot/code-r2</code>, legacy <code>FirstBot</code> paths and <code>src/Contracts</code>, <code>src/Perception</code>, <code>src/Utility</code></td>
+<td>Promising behaviors alongside substantial macro, farming, tuning and execution gaps.</td>
+</tr>
+<tr>
+<td>Decision replica/control</td>
+<td>Representative control revisions <code>40a1370</code> and <code>3f7f431</code></td>
+<td>Mixed ownership with Valve; exact decision equivalence unfinished.</td>
+</tr>
+<tr>
+<td>Direct native adapter</td>
+<td><code>n1/native-bridge-3f7f431</code>, retained head <code>bb8d7f0</code>; run 184 at <code>e6db99f</code></td>
+<td>Original aim binding exercised; movement still used Valve tasks.</td>
+</tr>
+<tr>
+<td>Aim reconstruction</td>
+<td><code>n1/aim-reconstruct</code>, <code>eac6877</code></td>
+<td>Selected offline comparisons completed; copied aim did not drive a team through a match.</td>
+</tr>
+<tr>
+<td>Movement reconstruction</td>
+<td><code>n1/move-reconstruct</code>, retained head <code>ab79a34</code>; run 187 at <code>6b57a8a</code></td>
+<td>Copied axes observed against Valve, with mismatches and other command fields still to resolve.</td>
+</tr>
+</tbody></table>
+</div><div><p>A branch head may include work added after the cited run. Use the run’s code revision when reproducing its configuration, and the branch’s later revisions when inspecting the subsequent candidate work.</p>
+</div><div><h2 id="continuing-from-the-useful-pieces">Continuing from the useful pieces</h2>
+</div><div><p>Start with the behavior or module being investigated. Its version map locates the source, and its run table identifies an informative configuration. A calculation comparison needs matched inputs and state; a play-quality comparison needs the intended heroes, controls and workload. Keep those two questions separate when assessing progress.</p>
+</div><div><p>The overall bot remains unfinished. The retained code and observations make the useful pieces, failed approaches and next uncertainties available to the attending developer without restarting the earlier investigations from nothing.</p>
+</div><div><h2 id="navigation">Navigation</h2>
+</div><div><ol>
+<li><a href="D05_movement_controller.md" data-document-number="05">D05_Previous: Movement controller: versions and results</a></li>
+<li><a href="D01_00_README.md" data-document-number="01">D01_Contents</a></li>
+<li><a href="A2_decompilation.md" data-document-number="A2">A2_Next: Appendix: decompilation</a></li>
+</ol>
+</div></main><nav class="pn" aria-hidden="true"><a class="pv" href="/D05_movement_controller.md" data-document-number="05">D05_← Movement controller: versions and results</a><a class="ct" href="/D01_00_README.md" data-document-number="01">D01_Contents</a><a class="nx" href="/A2_decompilation.md" data-document-number="A2">A2_Appendix: decompilation →</a></nav>
+<script id="markdown-source" type="application/json">"**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)\n**Author:** /mnt/c/Users/{username}/source/repos/2026.12.01-18.07_deadlock_bot/bot docs-r4-2026-12-03-17-15\n**Created:** 2026.12.03-17.15\n**Updated:** 2026.12.03-17.51\n**Purpose:** Explain appendix: reuse philosophy within the eight-page module edition.\n**Audience:** The attending developer.\n**PII Exposure:** 0\n**Machine Exposure:** 1 (scrubbed author root)\n\n```tags\nRM.doc.kind: appendix\nRM.lifecycle.stage: maintained\nRM.prov.author: n3 (Codex), consolidating the existing documentation under USER\u2019s eight-page instruction\nRM.prov.grounding: Existing project documentation, retained bot/code-r2 source and source history; attending developer\u2019s play review; no new game run\n```\n\n## Recap\n\nThe project\u2019s goal is reactive utility behavior following the written meta. Custom aim and movement produced useful experiments but inconsistent play. A direct native call and a reconstruction are different ways of reusing Valve\u2019s implementation.\n\n**Evidence conventions.** TESTED identifies a measurement counted from a named game run by a team script. SUPPORTED identifies code, offline checks or retained reports. UNKNOWN identifies an unestablished result. The attending developer\u2019s play observations are qualitative judgments. This edition reorganizes the existing evidence; it adds no game tests.\n\n# Appendix: reuse philosophy\n\nThe project\u2019s goal is a reactive utility bot following the written meta. Movement and aiming are necessary to carry its decisions out. Building custom controllers consumed substantial effort and still produced unreliable execution, so the primary path shifted toward Valve\u2019s existing implementation and faithful reconstruction.\n\n## Why reuse became the primary path\n\nCustom movement could walk lanes but also stalled, held too long and struggled with traversal. Custom aim ran into visibility, state and input-delivery problems. The attending developer judged the overall results poor, while an early hybrid using Valve\u2019s aim produced the first lifelike-play judgment.\n\nThose outcomes made execution reuse a practical way to focus effort on the decision system. The custom code remains useful for inspection and experimentation, with its limitations recorded alongside it.\n\n## What reuse means here\n\n| Approach | What is reused | Responsibility in our code |\n|---|---|---|\n| Engine services | Route queries, collision traces and normal character/weapon simulation. | Choose the intent and interpret the results. |\n| Direct native routine | Valve\u2019s compiled calculation called through an adapter. | Supply valid context, control the allowed inputs and consume the result. |\n| Faithful reconstruction | A calculation copied from the binary reading and checked against the original. | Own the calculation and its state, plus its integration and comparisons. |\n| Delegating to the live bot | Valve\u2019s decision and execution machinery together. | Send goals or requests while Valve continues making choices. |\n\nThe selected reconstruction direction puts the relevant state and calculations in our C++ code, then sends character inputs through the adapter. Valve\u2019s originals serve as comparison references. This follows the distinction between faithfully reconstructing a known implementation and inventing another controller from scratch.\n\n## The intended module boundary\n\n![Perception, decisions and execution adapters as separate responsibilities](diagrams/intended-modular-architecture.svg)\n\nPerception reports what is observed and what execution can currently do. Reactive utility compares the available actions. Movement and aim carry out the chosen intent and report progress or outcomes. This boundary allows an execution implementation to be investigated without silently changing the decision model.\n\n## Source versions and current state\n\n| Workstream | Retained source | Where it stands |\n|---|---|---|\n| Reactive utility, custom execution and contracts | `bot/code-r2`, legacy `FirstBot` paths and `src/Contracts`, `src/Perception`, `src/Utility` | Promising behaviors alongside substantial macro, farming, tuning and execution gaps. |\n| Decision replica/control | Representative control revisions `40a1370` and `3f7f431` | Mixed ownership with Valve; exact decision equivalence unfinished. |\n| Direct native adapter | `n1/native-bridge-3f7f431`, retained head `bb8d7f0`; run 184 at `e6db99f` | Original aim binding exercised; movement still used Valve tasks. |\n| Aim reconstruction | `n1/aim-reconstruct`, `eac6877` | Selected offline comparisons completed; copied aim did not drive a team through a match. |\n| Movement reconstruction | `n1/move-reconstruct`, retained head `ab79a34`; run 187 at `6b57a8a` | Copied axes observed against Valve, with mismatches and other command fields still to resolve. |\n\nA branch head may include work added after the cited run. Use the run\u2019s code revision when reproducing its configuration, and the branch\u2019s later revisions when inspecting the subsequent candidate work.\n\n## Continuing from the useful pieces\n\nStart with the behavior or module being investigated. Its version map locates the source, and its run table identifies an informative configuration. A calculation comparison needs matched inputs and state; a play-quality comparison needs the intended heroes, controls and workload. Keep those two questions separate when assessing progress.\n\nThe overall bot remains unfinished. The retained code and observations make the useful pieces, failed approaches and next uncertainties available to the attending developer without restarting the earlier investigations from nothing.\n\n## Navigation\n\n1. [Previous: Movement controller: versions and results](D05_movement_controller.md)\n2. [Contents](D01_00_README.md)\n3. [Next: Appendix: decompilation](A2_decompilation.md)"</script>
+</body></html>

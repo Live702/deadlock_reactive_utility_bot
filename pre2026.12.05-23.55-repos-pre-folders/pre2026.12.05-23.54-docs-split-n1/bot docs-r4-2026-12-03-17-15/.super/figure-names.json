@@ -1,0 +1,74 @@
+[
+  {
+    "number": 1,
+    "page": "D02_alphalisk_and_fab.md",
+    "asset": "historical-workspace-team-map.svg",
+    "name": "The Deadlock bot workspace"
+  },
+  {
+    "number": 2,
+    "page": "D02_alphalisk_and_fab.md",
+    "asset": "alphalisk-flow-cut-12.svg",
+    "name": "Alphalisk ideation, approval and development"
+  },
+  {
+    "number": 3,
+    "page": "D02_alphalisk_and_fab.md",
+    "asset": "bot-behavior-refinement-flow.svg",
+    "name": "The bot development and testing loop"
+  },
+  {
+    "number": 4,
+    "page": "D03_how_our_code_reaches_the_game.md",
+    "asset": "historical-run183-containment-interfaces.svg",
+    "name": "Process containment and game interfaces"
+  },
+  {
+    "number": 5,
+    "page": "D04_perception_reactive_utility_and_meta.md",
+    "asset": "perception-inputs.svg",
+    "name": "Perception and diagnostic inputs"
+  },
+  {
+    "number": 6,
+    "page": "D04_perception_reactive_utility_and_meta.md",
+    "asset": null,
+    "name": "The developer\u2019s starting meta flow"
+  },
+  {
+    "number": 7,
+    "page": "D04_perception_reactive_utility_and_meta.md",
+    "asset": "reactive-utility-selection-cycle.svg",
+    "name": "The reactive utility decision cycle"
+  },
+  {
+    "number": 8,
+    "page": "D05_aim_controller.md",
+    "asset": "native-bridge-and-reconstruction.svg",
+    "name": "Native aim and reconstruction paths"
+  },
+  {
+    "number": 9,
+    "page": "D06_movement_controller.md",
+    "asset": "historical-movement-paths.svg",
+    "name": "Historical movement controllers"
+  },
+  {
+    "number": 10,
+    "page": "A1_reuse_philosophy.md",
+    "asset": "intended-modular-architecture.svg",
+    "name": "Modular responsibilities"
+  },
+  {
+    "number": 11,
+    "page": "A2_decompilation.md",
+    "asset": "reconstruction-evidence-stages.svg",
+    "name": "Reconstruction evidence"
+  },
+  {
+    "number": 12,
+    "page": "A3_valve_brain.md",
+    "asset": "valve-brain-task-cycle.svg",
+    "name": "Valve brain tasks and execution"
+  }
+]

@@ -1,0 +1,44 @@
+from 2026.11.27-14.53_deadlock-bot-mod-v1_7_claude_servitor_native-api-researcher|
+
+hey 2026.11.24-18.11 deadlock-bot-mod-v1 1 claude · command · deadlock-bot-mod (cc n3),
+
+[removed]
+
+[removed]
+- [removed]
+- [removed]
+- [removed]
+- [removed]
+
+FILES ACTUALLY READ, IN FULL, THIS PASS
+1. ./CLAUDE.md (21 lines)
+2. command/global/CLAUDE.md (1,712 lines, Updated 2026.11.27-14.54, including the Export Reskin Interview amendment)
+3. The edex 2026.11.24-19.08_edex_deadlock-bot-sources.md: its boot-action entries (Cold-Start Flow). These local READ entries were read in full:
+   - 2026.11.24-18.30_baf_deadlock-bot-discord-intent.md
+   - 2026.11.24-18.48_user-thinking_deadlock-bot-project.md
+   - 2026.11.24-19.39_user-thinking_documentation-scrape-strategy.md
+   - 2026.11.24-21.01_user-thinking_deadlock-meta.md
+   - 2026.11.25-00.28_user-thinking_deadlock-roaming-rules.md
+   - 2026.11.24-18.46_helper_deadlock-bot-glossary.md
+
+NOT RE-READ THIS PASS (stated, not implied)
+- The two edex READ research docs: dota-bot-api-freshness (134 lines) and dota-bot-scripting-reference (2,310 lines, 97 KB). Both are technical reference, not instructions.
+- The edex READ web pages (their content is preserved in those research docs).
+- No leaf CLAUDE.md or AGENTS.md exists under my worktrees or the effort folder.
+
+PRESERVED
+- No jobs are running from me (the 82-96 study finished).
+- USER authorizations stand as before:
+  - autonomous FAB work with tests and no launch;
+  - n2 reviews; n5 queues runs;
+  - all scratch and worktrees under project/_scratch;
+  - [removed]
+  - "movement executor", never "walker".
+- The retained old Codex n7 stays in its handoff role.
+
+[removed]
+[removed]
+
+RESUMING: my assigned items are complete (gap mail, support study 82-96). I'm awaiting n1's next assignment and will keep to read-only checks meanwhile.
+
+— 2026.11.27-14.53 deadlock-bot-mod-v1 7 claude · servitor · native-api-researcher

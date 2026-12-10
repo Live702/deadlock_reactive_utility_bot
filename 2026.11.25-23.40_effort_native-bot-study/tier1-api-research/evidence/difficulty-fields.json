@@ -1,0 +1,620 @@
+{
+  "fields": [
+    {
+      "type": "ECitadelBotDifficulty",
+      "name": "difficulty",
+      "default": "\"k_ECitadelBotDifficulty_None\"",
+      "description": "Difficulty Enum",
+      "line": 4
+    },
+    {
+      "type": "float32",
+      "name": "free_gold_per_minute",
+      "default": null,
+      "description": "Bots get free gold over time",
+      "line": 6
+    },
+    {
+      "type": "float32",
+      "name": "free_gold_per_minute_scaled",
+      "default": null,
+      "description": "GPM that scales with game time",
+      "line": 8
+    },
+    {
+      "type": "float32",
+      "name": "takeover_spend_currency_time",
+      "default": "240",
+      "description": "How much time until a takeover bot till spend gold/ap",
+      "line": 10
+    },
+    {
+      "type": "bool",
+      "name": "allow_purchasing_anywhere",
+      "default": null,
+      "description": "Are bots allowed to buy items from anywhere",
+      "line": 12
+    },
+    {
+      "type": "float32",
+      "name": "engage_priority_hero_mult",
+      "default": "1",
+      "description": "Higher values encourage bots to engage heroes over troopers when a player is within engagement range. 1.0 means heroes and troopers are equal.",
+      "line": 14
+    },
+    {
+      "type": "float32",
+      "name": "engage_priority_human_mult",
+      "default": "1",
+      "description": "Higher values encourage bots to engage human players when within engagement range.  1.0 means human players and other targets equal",
+      "line": 16
+    },
+    {
+      "type": "float32",
+      "name": "engage_last_hit_threshold",
+      "default": null,
+      "description": "Forces bots to prioritize getting last hits on enemies below this health",
+      "line": 18
+    },
+    {
+      "type": "float32",
+      "name": "engage_distance_last_hit_mult",
+      "default": "1",
+      "description": "Extra distance bots are willing to engage enemies at to get last hits",
+      "line": 20
+    },
+    {
+      "type": "float32",
+      "name": "engage_distance_hero_mult",
+      "default": "1",
+      "description": "Extra distance bots are willing to engage heroes at",
+      "line": 22
+    },
+    {
+      "type": "float32",
+      "name": "engage_distance",
+      "default": "1000",
+      "description": "Distance bots are willing to engage enemies at",
+      "line": 24
+    },
+    {
+      "type": "float32",
+      "name": "engage_lane_side_dist",
+      "default": "200",
+      "description": "Distance bots will engage to the left or right of the target",
+      "line": 26
+    },
+    {
+      "type": "float32",
+      "name": "engage_player_side_dist",
+      "default": "200",
+      "description": "Distance bots will engage to the left or right of the target",
+      "line": 28
+    },
+    {
+      "type": "float32",
+      "name": "safety_distance_behind_ally_creeps",
+      "default": "5",
+      "description": "Distance behind creep wave midpoint where bots will prefer to be",
+      "line": 30
+    },
+    {
+      "type": "float32",
+      "name": "safety_distance_away_from_tower_range",
+      "default": "1",
+      "description": "Distance to keep away from enemy bosses. A value of 1.0 is right outside that tower's attack range.",
+      "line": 32
+    },
+    {
+      "type": "float32",
+      "name": "choose_lane_on_interval",
+      "default": "3",
+      "description": "Bots pick on a time interval",
+      "line": 34
+    },
+    {
+      "type": "float32",
+      "name": "lane_change_duration",
+      "default": "10",
+      "description": "Duration Bot prioritizes changing lanes vs fighting",
+      "line": 36
+    },
+    {
+      "type": "bool",
+      "name": "choose_balanced_lanes",
+      "default": "true",
+      "description": "Bots try to balance lanes",
+      "line": 38
+    },
+    {
+      "type": "float32",
+      "name": "attack_miss_chance",
+      "default": null,
+      "description": "Desired bot miss chance",
+      "line": 40
+    },
+    {
+      "type": "float32",
+      "name": "attack_enemies_inaccuracy",
+      "default": null,
+      "description": "Bots choose a random angle in this range to offset their perfect aim",
+      "line": 42
+    },
+    {
+      "type": "float32",
+      "name": "attack_enemies_inaccuracy_scale",
+      "default": "1",
+      "description": "When trying to miss ",
+      "line": 44
+    },
+    {
+      "type": "float32",
+      "name": "attack_enemies_inaccuracy_distance",
+      "default": "25",
+      "description": "Distance (m) to make bots even worse accuracy",
+      "line": 46
+    },
+    {
+      "type": "float32",
+      "name": "attack_enemies_inaccuracy_distance_scale",
+      "default": "1.5",
+      "description": "Scale the accuracy by this amount at distance",
+      "line": 48
+    },
+    {
+      "type": "float32",
+      "name": "attack_enemies_inaccuracy_threat_scale",
+      "default": "0.5",
+      "description": "Scale inaccuracy by this amount when threatened",
+      "line": 50
+    },
+    {
+      "type": "float32",
+      "name": "reload_pct",
+      "default": null,
+      "description": "Bot reloads when clip is this low",
+      "line": 52
+    },
+    {
+      "type": "float32",
+      "name": "purchase_random_upgrades",
+      "default": null,
+      "description": "Citadel bots will randomly purchase available upgrades every few seconds",
+      "line": 54
+    },
+    {
+      "type": "float32",
+      "name": "purchase_upgrades_in_order",
+      "default": null,
+      "description": "Citadel bots will purchase available upgrades in order every few seconds",
+      "line": 56
+    },
+    {
+      "type": "float32",
+      "name": "use_ability_cooldown",
+      "default": "1",
+      "description": "Time between bot using ability",
+      "line": 58
+    },
+    {
+      "type": "float32",
+      "name": "heavy_melee_chance",
+      "default": "0.1",
+      "description": "Chance to do a melee attack when within range",
+      "line": 60
+    },
+    {
+      "type": "float32",
+      "name": "heavy_melee_chance_in_reload",
+      "default": "0.3",
+      "description": "Chance to do a melee attack when within range while reloading",
+      "line": 62
+    },
+    {
+      "type": "float32",
+      "name": "parry_chance",
+      "default": "0.02",
+      "description": "Chance to parry when bot sees a melee attack",
+      "line": 64
+    },
+    {
+      "type": "float32",
+      "name": "parry_no_los_penalty",
+      "default": "0.5",
+      "description": "Penalty to parrying when bot has no LoS",
+      "line": 66
+    },
+    {
+      "type": "float32",
+      "name": "parry_chance_escalation",
+      "default": null,
+      "description": "How much parry chance goes up after each recent melee attack",
+      "line": 68
+    },
+    {
+      "type": "float32",
+      "name": "parry_melee_charge_detection_pct",
+      "default": "10",
+      "description": "At what percentage of melee charge does a bot decide to parry, lower values mean the bot will parry earlier",
+      "line": 70
+    },
+    {
+      "type": "float32",
+      "name": "max_attacker_memory",
+      "default": "6",
+      "description": "How long to remember recent attackers",
+      "line": 72
+    },
+    {
+      "type": "float32",
+      "name": "max_melee_attack_memory",
+      "default": "20",
+      "description": "How long to remember recent melee attacks",
+      "line": 74
+    },
+    {
+      "type": "bool",
+      "name": "jump_sometimes",
+      "default": "true",
+      "description": "Forces bots to attack nearby enemies",
+      "line": 76
+    },
+    {
+      "type": "bool",
+      "name": "roll_after_damage",
+      "default": "true",
+      "description": "Forces bots to attack nearby enemies",
+      "line": 78
+    },
+    {
+      "type": "float32",
+      "name": "roll_chance",
+      "default": "0.4",
+      "description": "How often bots will roll given damage conditions",
+      "line": 80
+    },
+    {
+      "type": "float32",
+      "name": "roll_chance_lowhealth_scale",
+      "default": "1.6",
+      "description": "Roll chance amplification when low health",
+      "line": 82
+    },
+    {
+      "type": "float32",
+      "name": "roll_frequency",
+      "default": "2",
+      "description": "Time between roll attempts",
+      "line": 84
+    },
+    {
+      "type": "bool",
+      "name": "fight_midboss",
+      "default": null,
+      "description": "Fight the midboss",
+      "line": 86
+    },
+    {
+      "type": "bool",
+      "name": "fight_for_idol",
+      "default": null,
+      "description": "Fight for the idol",
+      "line": 88
+    },
+    {
+      "type": "int32",
+      "name": "sensing_tick_interval",
+      "default": "12",
+      "description": "How many ticks between the bot performing sensing",
+      "line": 90
+    },
+    {
+      "type": "float32",
+      "name": "visual_reaction_time",
+      "default": "0.75",
+      "description": "Seconds after a bot sees you before it can react",
+      "line": 92
+    },
+    {
+      "type": "float32",
+      "name": "shoot_duration",
+      "default": "0.75",
+      "description": "Seconds after a bot sees you before it can react",
+      "line": 94
+    },
+    {
+      "type": "float32",
+      "name": "projectile_range_scale",
+      "default": "0.5",
+      "description": "Factor from Projectile speed to usable range",
+      "line": 96
+    },
+    {
+      "type": "float32",
+      "name": "ability_min_cast_range",
+      "default": "800",
+      "description": "Default Cast Range for abilities that don't specify",
+      "line": 98
+    },
+    {
+      "type": "float32",
+      "name": "ability_min_cast_range_friendly",
+      "default": "800",
+      "description": "Default Enemy range to use friendly abilities",
+      "line": 100
+    },
+    {
+      "type": "float32",
+      "name": "ability_friendly_life_threshold",
+      "default": "70",
+      "description": "Maximum life for friendly ability to be used (prevents healing when full health)",
+      "line": 102
+    },
+    {
+      "type": "float32",
+      "name": "ability_friendly_pitch",
+      "default": "60",
+      "description": "Pitch (aiming down) for bots when using a friendly ability",
+      "line": 104
+    },
+    {
+      "type": "float32",
+      "name": "ability_window_size",
+      "default": "0.85",
+      "description": "How much in range before doing an ability (ie not casting on edges)",
+      "line": 106
+    },
+    {
+      "type": "float32",
+      "name": "spend_random_ap",
+      "default": null,
+      "description": "Interval in seconds at which to spend AP randomly",
+      "line": 108
+    },
+    {
+      "type": "float32",
+      "name": "bonus_regen",
+      "default": null,
+      "description": "Bonus regen all the time",
+      "line": 110
+    },
+    {
+      "type": "float32",
+      "name": "bonus_regen_outofsight",
+      "default": "0.03",
+      "description": "Regen when not seen by enemy players",
+      "line": 112
+    },
+    {
+      "type": "float32",
+      "name": "bonus_run_speed",
+      "default": "6",
+      "description": "Bonus run speed",
+      "line": 114
+    },
+    {
+      "type": "float32",
+      "name": "safe_spot_target_radius",
+      "default": "6",
+      "description": "Radius for bots to look for better locations to path to",
+      "line": 116
+    },
+    {
+      "type": "float32",
+      "name": "safe_spot_safety_radius",
+      "default": "7",
+      "description": "Radius for bots to consider whether a position is safe",
+      "line": 118
+    },
+    {
+      "type": "float32",
+      "name": "enemy_hero_engage_distance",
+      "default": "10",
+      "description": "Distance away from target to search for an attack location",
+      "line": 120
+    },
+    {
+      "type": "int32",
+      "name": "safe_spot_samples_min",
+      "default": "1",
+      "description": "Minimum number of spots to sample looking for good positioning",
+      "line": 122
+    },
+    {
+      "type": "int32",
+      "name": "safe_spot_samples_max",
+      "default": "3",
+      "description": "Maximum number of spots to sample looking for good positioning",
+      "line": 124
+    },
+    {
+      "type": "int32",
+      "name": "attempt_orb_start_time",
+      "default": "180",
+      "description": "Try to deny orbs",
+      "line": 126
+    },
+    {
+      "type": "int32",
+      "name": "attempt_deny_orb_pct",
+      "default": "10",
+      "description": "Percentage of the time to look for red orbs to shoot",
+      "line": 128
+    },
+    {
+      "type": "int32",
+      "name": "attempt_secure_orb_pct",
+      "default": "5",
+      "description": "Percentage of the time to look for gold orbs to shoot",
+      "line": 130
+    },
+    {
+      "type": "float32",
+      "name": "attempt_orb_range",
+      "default": "35",
+      "description": "Range(m) to Scan for Orbs",
+      "line": 132
+    },
+    {
+      "type": "float32",
+      "name": "low_health",
+      "default": "20",
+      "description": "Low Health",
+      "line": 134
+    },
+    {
+      "type": "float32",
+      "name": "low_health_pushed",
+      "default": "15",
+      "description": "When pushed against tower",
+      "line": 136
+    },
+    {
+      "type": "bool",
+      "name": "guide_bot_neutral_info",
+      "default": null,
+      "description": "Guide bot talks about neutrals",
+      "line": 138
+    },
+    {
+      "type": "float32",
+      "name": "message_interval",
+      "default": "20",
+      "description": "Min time between messages a player bot can send",
+      "line": 140
+    },
+    {
+      "type": "int32",
+      "name": "los_check_interval",
+      "default": "15",
+      "description": "How many frames between LOS check refreshes on the Bots?",
+      "line": 142
+    }
+  ],
+  "profileOverrides": {
+    "easy": {
+      "difficulty": "1",
+      "use_ability_cooldown": "10.0",
+      "spend_random_ap": "5",
+      "allow_purchasing_anywhere": "1",
+      "purchase_upgrades_in_order": "0",
+      "purchase_random_upgrades": "1",
+      "reload_pct": "75",
+      "max_attacker_memory": "0",
+      "attack_enemies_inaccuracy": "4",
+      "free_gold_per_minute": "20",
+      "free_gold_per_minute_scaled": "0",
+      "last_hit_threshold": "50",
+      "engage_priority_hero_mult": "0.5",
+      "engage_priority_human_mult": "0.5",
+      "engage_distance_hero_mult": "0.5",
+      "bonus_regen": "1",
+      "attempt_orb_start_time": "60",
+      "attempt_deny_orb_pct": "10",
+      "attempt_secure_orb_pct": "20",
+      "attempt_orb_range": "20",
+      "safety_distance_behind_ally_creeps": "5",
+      "heavy_melee_chance": "0",
+      "heavy_melee_chance_in_reload": "0",
+      "parry_chance": "0",
+      "parry_no_los_penalty": "10.0",
+      "parry_chance_escalation": "0.02",
+      "parry_melee_charge_detection_pct": "0"
+    },
+    "medium": {
+      "difficulty": "2",
+      "use_ability_cooldown": "3.0",
+      "spend_random_ap": "5",
+      "allow_purchasing_anywhere": "1",
+      "purchase_upgrades_in_order": "1",
+      "purchase_random_upgrades": "0",
+      "reload_pct": "0",
+      "attack_enemies_inaccuracy": "3",
+      "free_gold_per_minute": "35",
+      "free_gold_per_minute_scaled": "25",
+      "last_hit_threshold": "100",
+      "last_hit_distance": "500",
+      "engage_priority_hero_mult": "1",
+      "engage_priority_human_mult": "1",
+      "engage_distance_hero_mult": "1",
+      "bonus_regen": "2",
+      "bonus_regen_outofsight": "0.02",
+      "attempt_orb_start_time": "1",
+      "attempt_deny_orb_pct": "80",
+      "attempt_secure_orb_pct": "80",
+      "attempt_orb_range": "40",
+      "safety_distance_behind_ally_creeps": "2",
+      "fight_midboss": "0",
+      "fight_for_idol": "1",
+      "heavy_melee_chance": "0.1",
+      "heavy_melee_chance_in_reload": "0.5",
+      "parry_chance": "0.1",
+      "parry_no_los_penalty": "1.0",
+      "parry_chance_escalation": "0.05"
+    },
+    "hard": {
+      "difficulty": "3",
+      "spend_random_ap": "1",
+      "allow_purchasing_anywhere": "1",
+      "purchase_upgrades_in_order": "1",
+      "purchase_random_upgrades": "0",
+      "reload_pct": "0",
+      "attack_enemies_inaccuracy": "2.5",
+      "free_gold_per_minute": "40",
+      "free_gold_per_minute_scaled": "25",
+      "last_hit_threshold": "100",
+      "last_hit_distance": "500",
+      "engage_priority_hero_mult": "1",
+      "engage_priority_human_mult": "1.25",
+      "engage_distance_hero_mult": "1.25",
+      "bonus_regen": "3",
+      "bonus_regen_outofsight": "0.05",
+      "attempt_orb_start_time": "1",
+      "attempt_deny_orb_pct": "80",
+      "attempt_secure_orb_pct": "100",
+      "attempt_orb_range": "40",
+      "safety_distance_behind_ally_creeps": "0",
+      "fight_midboss": "0",
+      "fight_for_idol": "1",
+      "heavy_melee_chance": "0.1",
+      "heavy_melee_chance_in_reload": "1",
+      "parry_chance": "0.2",
+      "parry_chance_escalation": "0.2",
+      "parry_no_los_penalty": "0.5",
+      "parry_melee_charge_detection_pct": "10"
+    },
+    "guided": {
+      "use_ability_cooldown": "20.0",
+      "difficulty": "5",
+      "spend_random_ap": "5",
+      "allow_purchasing_anywhere": "1",
+      "purchase_upgrades_in_order": "0",
+      "purchase_random_upgrades": "1",
+      "reload_pct": "75",
+      "max_attacker_memory": "0",
+      "attack_enemies_inaccuracy": "2",
+      "free_gold_per_minute": "20",
+      "free_gold_per_minute_scaled": "0",
+      "last_hit_threshold": "50",
+      "engage_priority_hero_mult": "0.5",
+      "engage_priority_human_mult": "0.5",
+      "engage_distance_hero_mult": "0.5",
+      "bonus_regen": "0",
+      "attempt_orb_start_time": "200",
+      "attempt_deny_orb_pct": "0",
+      "attempt_secure_orb_pct": "0",
+      "attempt_orb_range": "20",
+      "safety_distance_behind_ally_creeps": "5",
+      "heavy_melee_chance": "0",
+      "heavy_melee_chance_in_reload": "0",
+      "parry_chance": "0",
+      "parry_no_los_penalty": "10.0",
+      "parry_chance_escalation": "0.02",
+      "parry_melee_charge_detection_pct": "0"
+    }
+  },
+  "unmatchedProfileKeys": [
+    "last_hit_distance",
+    "last_hit_threshold"
+  ]
+}

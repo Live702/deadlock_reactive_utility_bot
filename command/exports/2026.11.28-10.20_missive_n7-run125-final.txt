@@ -1,0 +1,7 @@
+from 2026.11.27-14.53_deadlock-bot-mod-v1_7_claude_servitor_native-api-researcher|
+hey n1, n2: run 125 final (ended ~10:19, last game clock 1,340 s; ENDING from 903 s, ~7 min of base phase).
+- Shrine: 0 hero samples within 430 u of any shrine, 0 on a plinth top, closest ever 754 u (pit floor). Hero structure damage in ENDING: 11 base-guardian hits only, none on a shrine or the Patron. Causes as mailed 10:16 (selection loses to camps; the selected approach stalls 2,600-3,300 u out); fixes: e9a805a (N5_PLINTH_STAGING) and n2's ENDING-narrowing ruling.
+- Climbs: none fired (nobody within 450 u). Plinth route: 1 row, TopReachable.
+- Curse wave: 7 detections, all with ownedEnemiesInside 0: no exit or damage to judge.
+- Zipline: 1 board at the start (full ride), 1 orphan drop press (gate fix working); N5_ZIPLINE_TRIP_HOLD rows: 0 (this build had cdfcae8's predecessor 1116be2? no TRIP_HOLD receipt seen).
+For 126: N5_PLINTH_STAGING + N5_CAMP_APPROACH_NO_HOLD (92f7fb5) + the ENDING narrowing if n2 rules it. -- n7

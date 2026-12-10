@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="780" viewBox="0 0 1000 780" role="img"><title>From game observations to a useful decision</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#35465e"/></marker></defs>
+<rect width="1000" height="780" fill="white"/>
+<style>text{font-family:Arial,sans-serif;fill:#1b293e}.t{font-size:25px;font-weight:700}.s{font-size:16px;fill:#52627a}.h{font-size:21px;font-weight:700}.b{font-size:18px}.a{font-size:16px;fill:#435875}</style>
+<text class="t" x="500" y="38" text-anchor="middle">From game observations to a useful decision</text>
+<text class="s" x="500" y="68" text-anchor="middle">Intended module boundary; retained code includes legacy migration paths</text>
+<rect x="70" y="110" width="860" height="115" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="h" x="500.0" y="142" text-anchor="middle">Game observations</text>
+<text class="b" x="500.0" y="171" text-anchor="middle">Entities, self state, public map information and collision queries</text>
+<rect x="70" y="295" width="405" height="140" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="h" x="272.5" y="327" text-anchor="middle">Policy perception</text>
+<text class="b" x="272.5" y="356" text-anchor="middle">Allowed observations and identities</text>
+<text class="b" x="272.5" y="381" text-anchor="middle">Visibility, range and shot assessments</text>
+<rect x="525" y="295" width="405" height="140" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="h" x="727.5" y="327" text-anchor="middle">Diagnostic capture</text>
+<text class="b" x="727.5" y="356" text-anchor="middle">Broad server snapshots and logs</text>
+<text class="b" x="727.5" y="381" text-anchor="middle">Used for investigation</text>
+<rect x="70" y="520" width="405" height="130" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="h" x="272.5" y="552" text-anchor="middle">Reactive utility</text>
+<text class="b" x="272.5" y="581" text-anchor="middle">Build candidates, compare scores</text>
+<text class="b" x="272.5" y="606" text-anchor="middle">Choose a target or destination</text>
+<rect x="525" y="520" width="405" height="130" rx="12" fill="#eff6ff" stroke="#477ab0" stroke-width="2"/>
+<text class="h" x="727.5" y="552" text-anchor="middle">Movement and aim</text>
+<text class="b" x="727.5" y="581" text-anchor="middle">Execute the chosen intent</text>
+<text class="b" x="727.5" y="606" text-anchor="middle">Report progress and outcomes</text>
+<polyline points="270,225 270,295" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="a" x="410" y="264" text-anchor="middle">admission and assessments</text>
+<polyline points="730,225 730,295" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="a" x="860" y="264" text-anchor="middle">diagnostic stream</text>
+<polyline points="270,435 270,520" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="a" x="390" y="480" text-anchor="middle">policy inputs</text>
+<polyline points="475,580 525,580" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="a" x="500" y="562" text-anchor="middle">intent</text>
+<polyline points="730,650 730,710 35,710 35,365 70,365" fill="none" stroke="#35465e" stroke-width="2" marker-end="url(#arrow)"/>
+<text class="a" x="510" y="738" text-anchor="middle">execution feedback returns through perception</text>
+</svg>

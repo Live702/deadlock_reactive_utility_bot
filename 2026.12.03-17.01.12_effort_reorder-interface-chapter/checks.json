@@ -1,0 +1,16 @@
+{
+  "chapter_order": [
+    "D01_2026-12-02-00-25_helper_ch01-goal-and-reactive-utility.md",
+    "D02_2026-12-02-00-38_helper_ch02-what-the-utility-brain-did.md",
+    "D03_2026-12-02-00-30_helper_ch03-exposed-api-layer.md",
+    "D04_2026-12-02-00-25_helper_ch04-homebrew-pathing-and-movement.md",
+    "D05_2026-12-02-00-25_helper_ch05-homebrew-pathing-and-movement-run-history.md",
+    "D06_2026-12-02-00-25_helper_ch06-homebrew-aim.md",
+    "D07_2026-12-02-00-25_helper_ch07-why-valve-code.md",
+    "D08_2026-12-02-00-25_helper_ch08-what-the-decompilation-gave-us.md"
+  ],
+  "old_urls_redirect": 5,
+  "alias_targets": 248,
+  "document_numbers": 153,
+  "errors": []
+}

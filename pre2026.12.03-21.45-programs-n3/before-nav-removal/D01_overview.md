@@ -28,7 +28,7 @@ The project explored our own controllers, reuse of Valve’s bot code through ex
 
 ## Planned bundle and quickstart
 
-The documentation is intended to ship with **Alphalisk 4.1**, the development-agent framework; the documentation viewer and its optional Wicked Reader extension; the bot source and available history; and the supporting setup, project records and selected run evidence. Alphalisk supplies the work and coordination conventions. The preserved project records supply the bot’s design intent and engineering findings.
+The documentation is intended to ship with **Alphalisk 4.1**, the development-agent framework; the documentation viewer and its optional {other-project} Reader extension; the bot source and available history; and the supporting setup, project records and selected run evidence. Alphalisk supplies the work and coordination conventions. The preserved project records supply the bot’s design intent and engineering findings.
 
 A portable bundle can use this layout. It describes the intended arrangement; an existing export may have different folder names.
 

@@ -1,0 +1,8 @@
+[
+  {
+    "rva": "0x836df0",
+    "old_analyst_label": "PostGatherVirtual407",
+    "corrected_label": "TaskCallbackMapBuilderSlot398",
+    "reason": "Independent RTTI pointer inspection and n8 assembly show slot398 is836df0; the separate post-gather slot407 at611426 resolves5ed7d0. This corrects an n4 annotation, not native code or an n8 finding."
+  }
+]

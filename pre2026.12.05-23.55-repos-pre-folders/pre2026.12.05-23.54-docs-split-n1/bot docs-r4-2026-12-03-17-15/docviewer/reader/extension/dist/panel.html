@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WTTS</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<div id="bar">
+  <button id="start" title="Read the page from the top">Begin</button>
+  <label>Speed <input id="rate" type="range" min="0.5" max="4" step="0.05" value="1"><span id="rateText">1.00x</span></label>
+  <button id="enable">Enable audio</button>
+</div>
+<div id="word" class="dim"><span id="wordText">{other-project} Reader</span><div id="spin"></div></div>
+<div id="transport">
+  <button id="back" class="secondary" title="Previous chunk (Alt+Shift+,)">Back</button>
+  <button id="pause" class="green" title="Pause while playing; Read starts at the caret or the clicked text (Alt+Shift+R)">Read</button>
+  <button id="forward" class="secondary" title="Next chunk (Alt+Shift+.)">Forward</button>
+</div>
+<div id="pos"></div>
+<div id="now"></div>
+<div id="notice"></div>
+<div id="svc">
+  <span id="svcState"></span>
+  <button id="svcBtn" class="green" title="Start or end the Kokoro service">Start service</button>
+</div>
+<details id="settings">
+  <summary>Settings</summary>
+  <label>Verbosity for code <button id="verbosity" class="secondary">normal</button></label>
+  <label>Kokoro pace <input id="pace" type="number" min="0.5" max="2" step="0.05" value="1.3"></label>
+  <label>Voice <input id="voice" type="text" value="af_heart" size="10"></label>
+  <label><input id="hl" type="checkbox" checked> Highlight on the page</label>
+</details>
+<audio id="a" preload="auto"></audio>
+<script src="panel.js"></script>
+</body>
+</html>

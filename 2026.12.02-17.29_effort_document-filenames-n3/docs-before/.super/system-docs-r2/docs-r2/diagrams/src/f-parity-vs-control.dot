@@ -1,0 +1,33 @@
+// Who decides, who moves, who aims, per arrangement (chapter 07 section 7.3). Source lines cited in node labels.
+digraph G {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=11, nodesep=0.3, ranksep=0.45, labelloc=t,
+         label="Parity versus control: which code decides, moves and aims in each arrangement"];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=9, color="#4a5568"];
+  edge  [fontname="Helvetica", fontsize=8, color="#4a5568"];
+
+  subgraph cluster_shadow { label="Shadow / EXACT (REF runs 146-161): parity question"; style="rounded,dashed"; color="#718096";
+    s_valve [label="Valve brain decides, moves, aims, fires", fillcolor="#fde8c8"];
+    s_rep   [label="Replica computes a choice\nbeside Valve (logged only)", fillcolor="#e9d8fd"];
+    s_score [label="identity.py: VALID 0 of 4,831-9,100\nrule (A) NOT SHOWN", fillcolor="#fed7d7"];
+    s_valve -> s_rep [label="captured inputs\n(some derived / circular)"];
+    s_rep -> s_score; s_valve -> s_score;
+  }
+  subgraph cluster_ctl { label="REPLICA_CONTROL (runs 168-183): delegation, Valve AI required ON"; style="rounded,dashed"; color="#718096";
+    c_rep   [label="Replica ladder picks schedule,\ngoal, enemy (ReplicaControl.cs:192)", fillcolor="#e9d8fd"];
+    c_exec  [label="Delegation executor\nGoalDelegationAdapter.cs", fillcolor="#f4f6fa"];
+    c_valve [label="Valve brain: MoveTo path + steer,\naim, fire; takes over on Hold / Yield\n(ReplicaControl.cs:7, Delegation.cs:54)", fillcolor="#fde8c8"];
+    c_rep -> c_exec [label="Move goal"];
+    c_exec -> c_valve [label="brain.MoveTo(goal)"];
+    c_rep -> c_valve [label="Hold / Yield = release", style=dashed];
+  }
+  subgraph cluster_b { label="Option B (runs 107-134, 6882): independent control, Valve AI OFF"; style="rounded,dashed"; color="#718096";
+    b_util [label="Homebrew utility brain decides\n(src/Utility/*Policy.cs)", fillcolor="#c6f6d5"];
+    b_mv   [label="Our movement executor (Ours)", fillcolor="#c6f6d5"];
+    b_aim  [label="Our B-aim fires (N5_B_AIM=1)", fillcolor="#c6f6d5"];
+    b_off  [label="Valve AI off: aiByte false on\nevery guard readback (LeashAiGuard.cs)", fillcolor="#e2e8f0"];
+    b_util -> b_mv; b_util -> b_aim;
+  }
+  gap [label="Not built: replica deciding + our executor + our aim\nwith Valve AI off (ReplicaSeating.cs:12 refuses)", fillcolor="#e2e8f0", style="rounded,filled,dashed"];
+  c_rep -> gap [style=dotted, arrowhead=none];
+  b_mv -> gap [style=dotted, arrowhead=none];
+}

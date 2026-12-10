@@ -1,0 +1,64 @@
+// One native -> Deadworks -> C# -> native round trip in the Delegation configuration used by run 183 (source 3f7f431).
+// Numbers give call order inside one server frame (steps 1-12) and one usercmd batch (steps 13-17).
+// Source lines are relative to the source snapshot. Steps through deadworks.exe native code are ASSUMED (closed binary, team docs).
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.25, ranksep=0.45, labelloc=t, newrank=true,
+         label="Round trip: game frame -> our goal -> Valve MoveTo -> readback; usercmd -> our enemy -> Valve SetEnemy"];
+  node  [shape=box, style="rounded,filled", fillcolor="#f4f6fa", color="#4a5568", fontname="Helvetica", fontsize=9];
+  edge  [fontname="Helvetica", fontsize=8.5, color="#4a5568"];
+
+  subgraph cluster_v { label="Valve server.dll / engine"; style="rounded,filled"; fillcolor="#fff5f5"; color="#c53030";
+    vframe [label="server frame\n(GameFrame)"];
+    vnpc   [label="brain CAI_BaseNPC\nnav order -> SCHED_FORCED_GO\n(npc_go behaviour)"];
+    vcmd   [label="ProcessUsercmds for\nbot slot (usercmds built\nby the brain: ASSUMED)"];
+    venemy [label="brain enemy services\n(m_pEnemyServices)"];
+  }
+  subgraph cluster_dn { label="Deadworks native (deadworks.exe)"; style="rounded,filled"; fillcolor="#fffaf0"; color="#c05621";
+    hframe [label="frame hook ->\nEntryPoint.OnGameFrame"];
+    hcmd   [label="usercmd hook ->\nEntryPoint.OnProcessUsercmds\n(protobuf batch bytes)"];
+    fmove  [label="native helper\nNpcMoveTo"];
+    fenemy [label="native helper\nNpcSetEnemy"];
+  }
+  subgraph cluster_dm { label="Deadworks managed API"; style="rounded,filled"; fillcolor="#fffff0"; color="#b7791f";
+    disp   [label="PluginLoader dispatch\nIDeadworksPlugin.OnGameFrame"];
+    dmove  [label="CAI_BaseNPC.MoveTo(goal,\nrun, tolerance)"];
+    dsch   [label="brain.Schema (generated view)\nm_Scheduler.m_ScheduleState,\nm_pNavigator.m_pPath.m_goal"];
+    dcmd   [label="ProcessUsercmdsEvent\n(List<CCitadelUserCmdPB>)"];
+    denemy [label="CAI_BaseNPC.SetEnemy(e)"];
+  }
+  subgraph cluster_us { label="Our C# (FirstBot.dll + src/)"; style="rounded,filled"; fillcolor="#f0fff4"; color="#2f855a";
+    fbf   [label="N5PluginBase.OnGameFrame\n-> FirstBot.OnGameFrameCore\nFirstBot.cs:370"];
+    pci   [label="PlanCommandIntents\nFirstBot.cs:340\nHost.Pump -> Pump/Plan\nLeashingNativeController.cs:169"];
+    apply [label="ComposeForFrame -> Apply\n-> ApplyNativeAim\nNativeAim.cs:95"];
+    deleg [label="ApplyDelegatedMovement\nDelegation.cs:17\nGoalDelegationAdapter.Update\n(our goal, 1000 u legs)"];
+    req   [label="RequestValveMove\nValveAimResearchAdapter.cs:66"];
+    rb    [label="ReadDelegationState\nDelegation.cs:134\n-> N5_DELEGATION_RECEIPT"];
+    fbc   [label="FirstBot.OnProcessUsercmdsCore\nFirstBot.cs:238\n-> ApplyNativeInput\nNativeAim.cs:267"];
+    sne   [label="SetNativeEnemy\nNativeAim.cs:58 ->\nTickTarget (SetEnemy only\nif native enemy differs)"];
+    obs   [label="ObserveCommand: usercmd\nread, not modified\nValveAimResearchAdapter.cs:114"];
+  }
+
+  vframe -> hframe [label="1"];
+  hframe -> disp [label="2 (unmanaged\ncall into CLR)"];
+  disp -> fbf [label="3"];
+  fbf -> pci [label="4"];
+  pci -> apply [label="5"];
+  apply -> deleg [label="6"];
+  deleg -> req [label="7 MoveTo\naction"];
+  req -> dmove [label="8"];
+  dmove -> fmove [label="9 NativeInterop\nfunction pointer"];
+  fmove -> vnpc [label="10"];
+  deleg -> rb [label="11 same frame"];
+  rb -> dsch [label="12 schema\nfield reads"];
+  dsch -> vnpc [style=dotted, label="pointer+offset"];
+
+  vcmd -> hcmd [label="13"];
+  hcmd -> dcmd [label="14 parsed\nprotobufs"];
+  dcmd -> fbc [label="15"];
+  fbc -> sne [label="16"];
+  sne -> denemy [label="17a"];
+  denemy -> fenemy;
+  fenemy -> venemy;
+  fbc -> obs [label="17b"];
+  obs -> dcmd [style=dashed, label="unchanged batch\nre-serialized"];
+}
